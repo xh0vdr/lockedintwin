@@ -20,6 +20,7 @@ import {
   useTogglePinAdmin,
   useResetFreezeCooldownAdmin,
   useGiveFreezeAdmin,
+  useAdminResetPassword,
 } from "@/lib/api/admin";
 
 export const Route = createFileRoute("/admin")({
