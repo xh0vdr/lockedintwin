@@ -125,10 +125,16 @@ export function useCreatePost() {
       if (!user) throw new Error("not signed in");
       let media_path: string | null = null;
       if (input.contentType === "photo" && input.file) {
-        const ext = input.file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+        const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
+        const ext = input.file.name.split(".").pop()?.toLowerCase() ?? "";
+        if (!allowedTypes.includes(input.file.type) || !allowedExts.includes(ext)) {
+          throw new Error("Unsupported file type. Use JPEG, PNG, GIF, or WebP.");
+        }
+        const safeExt = ext === "jpeg" ? "jpg" : ext;
+        const path = `${user.id}/${crypto.randomUUID()}.${safeExt}`;
         const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, input.file, {
-          contentType: input.file.type || "image/jpeg",
+          contentType: input.file.type,
           upsert: false,
         });
         if (upErr) throw upErr;
