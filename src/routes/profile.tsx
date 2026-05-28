@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2, Pin } from "lucide-react";
+import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2, Pin, Gift } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
@@ -52,7 +52,9 @@ function Profile() {
   const freezeUsedAt = profile.data?.streak_freeze_used_at
     ? new Date(profile.data.streak_freeze_used_at).getTime()
     : 0;
-  const freezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
+  const weeklyFreezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
+  const bonusFreezes = profile.data?.bonus_freezes ?? 0;
+  const freezeAvailable = weeklyFreezeAvailable || bonusFreezes > 0;
 
   async function handleFreeze() {
     setFreezeErr(null);
@@ -135,6 +137,16 @@ function Profile() {
             </button>
             {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
           </>
+        )}
+
+        {(profile.data?.bonus_freezes ?? 0) > 0 && (
+          <div className="mt-3 flex w-full items-center justify-between rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+            <span className="flex items-center gap-2">
+              <Gift className="h-4 w-4 text-primary" />
+              {profile.data?.bonus_freezes} bonus freeze{profile.data?.bonus_freezes !== 1 ? 's' : ''} available
+            </span>
+            <span className="text-[11px] text-muted-foreground">from admin</span>
+          </div>
         )}
       </section>
 

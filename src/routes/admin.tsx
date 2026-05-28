@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History, Snowflake } from "lucide-react";
+import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History, Snowflake, Gift } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import {
   useAllRevealComments,
   useDeleteCommentAdmin,
   useTogglePinAdmin,
-  useGrantFreezeAdmin,
+  useResetFreezeCooldownAdmin,
+  useGiveFreezeAdmin,
 } from "@/lib/api/admin";
 
 export const Route = createFileRoute("/admin")({
@@ -93,7 +94,8 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
   const { data, isLoading } = useAllProfiles();
   const update = useUpdateProfileAdmin();
   const del = useDeleteUserAdmin();
-  const grantFreeze = useGrantFreezeAdmin();
+  const resetCooldown = useResetFreezeCooldownAdmin();
+  const giveFreeze = useGiveFreezeAdmin();
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<any>({});
 
@@ -164,6 +166,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                   </div>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {p.display_name} · score {p.vault_score} · streak {p.streak}
+                    {(p as any).bonus_freezes > 0 && ` · ${(p as any).bonus_freezes} bonus freeze${(p as any).bonus_freezes > 1 ? 's' : ''}`}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -171,8 +174,16 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    title="Grant streak freeze (reset cooldown)"
-                    onClick={() => grantFreeze.mutate(p.id)}
+                    title="Give bonus freeze"
+                    onClick={() => giveFreeze.mutate(p.id)}
+                  >
+                    <Gift className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    title="Reset weekly cooldown"
+                    onClick={() => resetCooldown.mutate(p.id)}
                   >
                     <Snowflake className="h-3.5 w-3.5" />
                   </Button>

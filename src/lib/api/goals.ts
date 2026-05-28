@@ -25,6 +25,7 @@ export type ProfileRow = {
   vault_score: number;
   streak: number;
   streak_freeze_used_at: string | null;
+  bonus_freezes: number;
   post_cadence: "daily" | "every_other" | "weekly";
   daily_cutoff_hour: number;
 };
