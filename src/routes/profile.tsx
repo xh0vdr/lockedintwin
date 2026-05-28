@@ -46,6 +46,7 @@ function Profile() {
   const now = Date.now();
   const active = myGoals.data.filter(g => new Date(g.deadline).getTime() > now);
   const revealed = myGoals.data.filter(g => new Date(g.deadline).getTime() <= now);
+  const pinned = revealed.filter(g => (g as { pinned?: boolean }).pinned);
   const totalSealed = myGoals.data.reduce((acc, g) => acc + (counts.data?.[g.id] ?? 0), 0);
 
   const freezeUsedAt = profile.data?.streak_freeze_used_at
