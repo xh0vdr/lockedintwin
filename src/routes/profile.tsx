@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2 } from "lucide-react";
+import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2, Pin } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
