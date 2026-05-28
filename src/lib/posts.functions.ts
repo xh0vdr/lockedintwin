@@ -1,15 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 // Returns sealed content ONLY if the goal's deadline has passed.
-// Server-side enforcement keeps every post locked, including for its author.
+// Uses the admin client because the sensitive columns (caption, text_content,
+// media_path) are no longer readable by the `authenticated` role — the reveal
+// gate is enforced here, not by base RLS.
 export const fetchPostContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ postId: z.string().uuid() }))
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: post, error } = await supabase
+  .handler(async ({ data }) => {
+    const { data: post, error } = await supabaseAdmin
       .from("sealed_posts")
       .select(
         "id, user_id, goal_id, content_type, text_content, media_path, caption, created_at, goals!inner(deadline)",
@@ -26,7 +28,7 @@ export const fetchPostContent = createServerFn({ method: "POST" })
 
     let mediaUrl: string | null = null;
     if (post.media_path) {
-      const { data: signed } = await supabase.storage
+      const { data: signed } = await supabaseAdmin.storage
         .from("sealed-media")
         .createSignedUrl(post.media_path, 60 * 60);
       mediaUrl = signed?.signedUrl ?? null;
