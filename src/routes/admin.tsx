@@ -205,6 +205,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                     }}
                   >
                     <KeyRound className="h-3.5 w-3.5" />
+                  </Button>
                   {p.id !== currentUserId && (
                     <Button
                       size="sm"
