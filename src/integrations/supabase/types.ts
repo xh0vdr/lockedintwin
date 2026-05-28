@@ -67,6 +67,7 @@ export type Database = {
           deadline: string
           format: string
           id: string
+          pinned: boolean
           status: string
           title: string
           user_id: string
@@ -79,6 +80,7 @@ export type Database = {
           deadline: string
           format?: string
           id?: string
+          pinned?: boolean
           status?: string
           title: string
           user_id: string
@@ -91,6 +93,7 @@ export type Database = {
           deadline?: string
           format?: string
           id?: string
+          pinned?: boolean
           status?: string
           title?: string
           user_id?: string
@@ -225,6 +228,30 @@ export type Database = {
           endpoint?: string
           id?: string
           p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reveal_comments: {
+        Row: {
+          body: string
+          created_at: string
+          goal_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          goal_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          goal_id?: string
+          id?: string
           user_id?: string
         }
         Relationships: []
