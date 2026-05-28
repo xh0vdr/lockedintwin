@@ -1,0 +1,68 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+// Fetches all sealed posts for a goal, ONLY if the goal's deadline has passed.
+// Returns full content (caption, text, signed media URLs) for the reveal screen.
+export const fetchRevealedGoal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ goalId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const { data: goal, error: gErr } = await supabaseAdmin
+      .from("goals")
+      .select("id, user_id, title, category, why, deadline, format, created_at")
+      .eq("id", data.goalId)
+      .single();
+    if (gErr || !goal) return { revealed: false as const };
+    const deadlineMs = new Date(goal.deadline).getTime();
+    if (deadlineMs > Date.now()) return { revealed: false as const };
+
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("username, display_name, avatar_url")
+      .eq("id", goal.user_id)
+      .single();
+
+    const { data: posts, error: pErr } = await supabaseAdmin
+      .from("sealed_posts")
+      .select("id, content_type, text_content, media_path, caption, created_at")
+      .eq("goal_id", data.goalId)
+      .order("created_at", { ascending: true });
+    if (pErr) throw pErr;
+
+    const enriched = await Promise.all(
+      (posts ?? []).map(async (p) => {
+        let mediaUrl: string | null = null;
+        if (p.media_path) {
+          const { data: signed } = await supabaseAdmin.storage
+            .from("sealed-media")
+            .createSignedUrl(p.media_path, 60 * 60);
+          mediaUrl = signed?.signedUrl ?? null;
+        }
+        return {
+          id: p.id,
+          content_type: p.content_type,
+          text_content: p.text_content,
+          caption: p.caption,
+          created_at: p.created_at,
+          mediaUrl,
+        };
+      }),
+    );
+
+    return {
+      revealed: true as const,
+      goal: {
+        id: goal.id,
+        title: goal.title,
+        category: goal.category,
+        why: goal.why,
+        deadline: goal.deadline,
+        created_at: goal.created_at,
+        format: goal.format,
+      },
+      profile: profile ?? null,
+      posts: enriched,
+    };
+  });

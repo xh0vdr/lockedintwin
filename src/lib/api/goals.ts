@@ -21,8 +21,12 @@ export type ProfileRow = {
   username: string;
   display_name: string | null;
   avatar_emoji: string | null;
+  avatar_url: string | null;
   vault_score: number;
   streak: number;
+  streak_freeze_used_at: string | null;
+  post_cadence: "daily" | "every_other" | "weekly";
+  daily_cutoff_hour: number;
 };
 
 export function useGoals() {
