@@ -1,11 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut, Check } from "lucide-react";
+import { Flame, Trophy, Lock, LogOut, Check, Shield } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/lib/api/admin";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/profile")({
 function Profile() {
   const { signOut } = useAuth();
   const profile = useMyProfile();
+  const isAdmin = useIsAdmin();
   const myGoals = useMyGoals();
   const counts = useGoalPostCounts();
   const now = Date.now();
@@ -102,6 +104,21 @@ function Profile() {
           </div>
         )}
       </section>
+
+      {isAdmin.data && (
+        <section className="mt-8 px-5">
+          <Link
+            to="/admin"
+            className="flex items-center justify-between rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm"
+          >
+            <span className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-primary" />
+              Admin console
+            </span>
+            <span className="text-[11px] text-muted-foreground">manage everything →</span>
+          </Link>
+        </section>
+      )}
     </div>
   );
 }
