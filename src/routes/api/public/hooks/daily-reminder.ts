@@ -96,11 +96,11 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
         }
 
         if (reminderRows.length > 0) {
-          await supabaseAdmin.from("notifications").insert(reminderRows);
+          await supabaseAdmin.from("notifications").insert(reminderRows as never);
         }
         if (buddyPings.length > 0) {
           await supabaseAdmin.from("notifications").insert(
-            buddyPings.map((b) => ({ ...b, type: "buddy_missed" })),
+            buddyPings.map((b) => ({ ...b, type: "buddy_missed" })) as never,
           );
         }
         if (updatedUsers.length > 0) {
