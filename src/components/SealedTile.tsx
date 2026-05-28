@@ -1,5 +1,6 @@
 import { Lock, Flame, Eye, Image as ImageIcon, FileText } from "lucide-react";
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CountdownTimer } from "./CountdownTimer";
 import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ export interface TileGoal {
 export interface TileProfile {
   username: string;
   avatar_emoji: string | null;
+  avatar_url?: string | null;
 }
 
 export function SealedTile({
@@ -111,7 +113,7 @@ export function SealedTile({
       )}
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <div className="flex items-center gap-2.5">
-          <Avatar name={profile?.username} size="sm" />
+          <Avatar name={profile?.username} url={profile?.avatar_url} size="sm" />
           <div>
             <div className="text-sm font-medium leading-tight">
               @{profile?.username ?? "…"}
@@ -122,7 +124,17 @@ export function SealedTile({
             </div>
           </div>
         </div>
-        <TypeIcon className="h-4 w-4 text-muted-foreground" />
+        {isRevealed ? (
+          <Link
+            to="/reveal/$goalId"
+            params={{ goalId: goal.id }}
+            className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-foreground"
+          >
+            open
+          </Link>
+        ) : (
+          <TypeIcon className="h-4 w-4 text-muted-foreground" />
+        )}
       </div>
 
       <div className="relative mx-4 aspect-square overflow-hidden rounded-xl border border-border bg-muted">
