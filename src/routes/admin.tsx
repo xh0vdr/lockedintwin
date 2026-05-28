@@ -259,3 +259,101 @@ function PostsPanel() {
     </div>
   );
 }
+
+function CommentsPanel() {
+  const { data, isLoading } = useAllRevealComments();
+  const { data: profiles } = useAllProfiles();
+  const del = useDeleteCommentAdmin();
+  if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
+  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
+  return (
+    <div className="space-y-2">
+      {(data ?? []).length === 0 && (
+        <p className="mt-6 text-center text-xs text-muted-foreground">No comments yet.</p>
+      )}
+      {(data ?? []).map((c) => (
+        <div key={c.id} className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm">{c.body}</p>
+            <p className="mt-1 truncate text-[11px] text-muted-foreground">
+              @{pmap[c.user_id]?.username ?? c.user_id.slice(0, 6)} · on goal {c.goal_id.slice(0, 8)} · {new Date(c.created_at).toLocaleString()}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={() => confirm("Delete this comment?") && del.mutate(c.id)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const LOG_TABLES = ["all", "goals", "sealed_posts", "friend_requests", "hype_reactions", "reveal_comments", "profiles"] as const;
+
+function DeletionLogPanel() {
+  const [filter, setFilter] = useState<string>("all");
+  const { data, isLoading } = useDeletionLog(filter);
+  const { data: profiles } = useAllProfiles();
+  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <History className="h-3.5 w-3.5" />
+        Audit trail · last 200
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {LOG_TABLES.map((t) => (
+          <button
+            key={t}
+            onClick={() => setFilter(t)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+              filter === t ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      {isLoading ? (
+        <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />
+      ) : (data ?? []).length === 0 ? (
+        <p className="mt-6 text-center text-xs text-muted-foreground">Nothing deleted yet.</p>
+      ) : (
+        <div className="space-y-2">
+          {(data ?? []).map((row) => {
+            const who = row.deleted_by ? pmap[row.deleted_by]?.username ?? row.deleted_by.slice(0, 6) : "system";
+            const owner = row.row_user_id ? pmap[row.row_user_id]?.username ?? row.row_user_id.slice(0, 6) : "—";
+            const preview =
+              (row.row_data?.title as string) ??
+              (row.row_data?.body as string) ??
+              (row.row_data?.caption as string) ??
+              (row.row_data?.username as string) ??
+              (row.row_data?.text_content as string) ??
+              "";
+            return (
+              <details key={row.id} className="rounded-lg border border-border bg-card p-3">
+                <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{row.table_name}</span>
+                  {row.deleted_by_is_admin && (
+                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] text-primary">admin</span>
+                  )}
+                  <span className="truncate text-muted-foreground">
+                    by @{who} · owner @{owner} · {new Date(row.deleted_at).toLocaleString()}
+                  </span>
+                  {preview && <span className="truncate text-foreground/80">— {preview.slice(0, 80)}</span>}
+                </summary>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[10px] leading-snug text-muted-foreground">
+                  {JSON.stringify(row.row_data, null, 2)}
+                </pre>
+              </details>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
