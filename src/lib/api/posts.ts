@@ -1,0 +1,153 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+export type PostRow = {
+  id: string;
+  goal_id: string;
+  user_id: string;
+  content_type: string;
+  created_at: string;
+};
+
+export type ReactionCounts = { lock: number; fire: number; eyes: number };
+
+export function useFeedPosts() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["feed-posts"],
+    queryFn: async () => {
+      // Sealed metadata only — never select text_content/media_path/caption in feed
+      const { data, error } = await supabase
+        .from("sealed_posts")
+        .select("id, goal_id, user_id, content_type, created_at")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      return data as PostRow[];
+    },
+  });
+  useEffect(() => {
+    const ch = supabase.channel("posts-rt")
+      .on("postgres_changes", { event: "*", schema: "public", table: "sealed_posts" }, () => {
+        qc.invalidateQueries({ queryKey: ["feed-posts"] });
+        qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+  return q;
+}
+
+export function usePostReactions(postIds: string[]) {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const key = ["reactions", [...postIds].sort()];
+  const q = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      if (postIds.length === 0) return { counts: {} as Record<string, ReactionCounts>, mine: {} as Record<string, Set<string>> };
+      const { data, error } = await supabase
+        .from("hype_reactions")
+        .select("post_id, user_id, reaction")
+        .in("post_id", postIds);
+      if (error) throw error;
+      const counts: Record<string, ReactionCounts> = {};
+      const mine: Record<string, Set<string>> = {};
+      for (const id of postIds) { counts[id] = { lock: 0, fire: 0, eyes: 0 }; mine[id] = new Set(); }
+      for (const r of data as { post_id: string; user_id: string; reaction: string }[]) {
+        const c = counts[r.post_id]; if (c && r.reaction in c) (c as any)[r.reaction]++;
+        if (user && r.user_id === user.id) mine[r.post_id].add(r.reaction);
+      }
+      return { counts, mine };
+    },
+    enabled: postIds.length > 0,
+  });
+  useEffect(() => {
+    if (postIds.length === 0) return;
+    const ch = supabase.channel("hype-rt")
+      .on("postgres_changes", { event: "*", schema: "public", table: "hype_reactions" }, () => {
+        qc.invalidateQueries({ queryKey: ["reactions"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc, postIds.length]);
+  return q;
+}
+
+export function useToggleReaction() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ postId, reaction, on }: { postId: string; reaction: "lock" | "fire" | "eyes"; on: boolean }) => {
+      if (!user) throw new Error("not signed in");
+      if (on) {
+        const { error } = await supabase.from("hype_reactions").insert({ post_id: postId, user_id: user.id, reaction });
+        if (error && !error.message.includes("duplicate")) throw error;
+      } else {
+        const { error } = await supabase.from("hype_reactions")
+          .delete()
+          .eq("post_id", postId).eq("user_id", user.id).eq("reaction", reaction);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["reactions"] }); },
+  });
+}
+
+export function useGoalPostCounts() {
+  return useQuery({
+    queryKey: ["goal-post-counts"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("sealed_posts")
+        .select("goal_id");
+      if (error) throw error;
+      const counts: Record<string, number> = {};
+      for (const r of data as { goal_id: string }[]) counts[r.goal_id] = (counts[r.goal_id] ?? 0) + 1;
+      return counts;
+    },
+  });
+}
+
+export function useCreatePost() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: {
+      goalId: string;
+      contentType: "photo" | "text";
+      textContent?: string;
+      caption?: string;
+      file?: File | null;
+    }) => {
+      if (!user) throw new Error("not signed in");
+      let media_path: string | null = null;
+      if (input.contentType === "photo" && input.file) {
+        const ext = input.file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, input.file, {
+          contentType: input.file.type || "image/jpeg",
+          upsert: false,
+        });
+        if (upErr) throw upErr;
+        media_path = path;
+      }
+      const { data, error } = await supabase.from("sealed_posts").insert({
+        goal_id: input.goalId,
+        user_id: user.id,
+        content_type: input.contentType,
+        text_content: input.textContent || null,
+        caption: input.caption || null,
+        media_path,
+      }).select().single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["feed-posts"] });
+      qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
+    },
+  });
+}
