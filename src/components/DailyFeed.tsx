@@ -144,13 +144,17 @@ function DailyCard({
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between px-3 py-2">
-        <div className="flex items-center gap-2">
+        <Link
+          to={isMine ? "/profile" : "/u/$username"}
+          params={isMine ? undefined : { username: username ?? "" }}
+          className="flex items-center gap-2 hover:opacity-80"
+        >
           <span className="text-base">{emoji}</span>
           <span className="font-mono text-[12px]">@{username ?? "user"}</span>
           <span className="text-[10px] text-muted-foreground">
             · {new Date(post.created_at).toLocaleDateString()}
           </span>
-        </div>
+        </Link>
         {isMine && (
           <button
             onClick={() => {
