@@ -125,3 +125,75 @@ export function useDeleteUserAdmin() {
     },
   });
 }
+
+export type DeletionLogRow = {
+  id: string;
+  table_name: string;
+  row_id: string | null;
+  row_user_id: string | null;
+  row_data: Record<string, unknown>;
+  deleted_by: string | null;
+  deleted_by_is_admin: boolean;
+  deleted_at: string;
+};
+
+export function useDeletionLog(tableFilter?: string) {
+  return useQuery({
+    queryKey: ["admin-deletion-log", tableFilter ?? "all"],
+    queryFn: async () => {
+      let q = supabase
+        .from("deletion_log")
+        .select("*")
+        .order("deleted_at", { ascending: false })
+        .limit(200);
+      if (tableFilter && tableFilter !== "all") q = q.eq("table_name", tableFilter);
+      const { data, error } = await q;
+      if (error) throw error;
+      return (data ?? []) as DeletionLogRow[];
+    },
+  });
+}
+
+export function useAllRevealComments() {
+  return useQuery({
+    queryKey: ["admin-reveal-comments"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reveal_comments")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useDeleteCommentAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("reveal_comments").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-reveal-comments"] });
+      qc.invalidateQueries({ queryKey: ["reveal-comments"] });
+      qc.invalidateQueries({ queryKey: ["admin-deletion-log"] });
+    },
+  });
+}
+
+export function useTogglePinAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, pinned }: { id: string; pinned: boolean }) => {
+      const { error } = await supabase.from("goals").update({ pinned }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-goals"] });
+      qc.invalidateQueries({ queryKey: ["my-goals"] });
+    },
+  });
+}
