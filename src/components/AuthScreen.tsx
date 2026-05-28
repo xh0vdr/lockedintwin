@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveUsernameEmail } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
+
+// Synthetic email so users can sign up & sign in with just a username.
+function syntheticEmail(username: string) {
+  return `${username}@lockedin.local`;
+}
 
 export function AuthScreen() {
   const [mode, setMode] = useState<"login" | "signup">("signup");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -15,11 +20,13 @@ export function AuthScreen() {
     e.preventDefault();
     setBusy(true); setErr(null);
     try {
+      const clean = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (clean.length < 3) throw new Error("username must be 3+ chars (a-z, 0-9, _)");
+
       if (mode === "signup") {
-        const clean = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
-        if (clean.length < 3) throw new Error("username must be 3+ chars (a-z, 0-9, _)");
         const { error } = await supabase.auth.signUp({
-          email, password,
+          email: syntheticEmail(clean),
+          password,
           options: {
             emailRedirectTo: window.location.origin,
             data: { username: clean, display_name: clean },
@@ -27,11 +34,22 @@ export function AuthScreen() {
         });
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        // Try synthetic email first (new users); fall back to looking up legacy real emails.
+        let email = syntheticEmail(clean);
+        let { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          try {
+            const res = await resolveUsernameEmail({ data: { username: clean } });
+            email = res.email;
+          } catch {
+            throw error;
+          }
+          const retry = await supabase.auth.signInWithPassword({ email, password });
+          if (retry.error) throw retry.error;
+        }
       }
-    } catch (e: any) {
-      setErr(e.message ?? "something broke");
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "something broke");
     } finally {
       setBusy(false);
     }
@@ -67,22 +85,11 @@ export function AuthScreen() {
         </div>
 
         <form onSubmit={submit} className="flex flex-col gap-3">
-          {mode === "signup" && (
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="username"
-              autoComplete="username"
-              className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
-              required
-            />
-          )}
           <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="email"
-            autoComplete="email"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="username"
+            autoComplete="username"
             className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
             required
           />
