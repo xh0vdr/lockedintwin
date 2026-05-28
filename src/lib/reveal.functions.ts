@@ -53,14 +53,17 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
 
     return {
       revealed: true as const,
+      isOwner: context.userId === goal.user_id,
       goal: {
         id: goal.id,
+        user_id: goal.user_id,
         title: goal.title,
         category: goal.category,
         why: goal.why,
         deadline: goal.deadline,
         created_at: goal.created_at,
         format: goal.format,
+        pinned: goal.pinned ?? false,
       },
       profile: profile ?? null,
       posts: enriched,
