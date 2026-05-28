@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      deletion_log: {
+        Row: {
+          deleted_at: string
+          deleted_by: string | null
+          deleted_by_is_admin: boolean
+          id: string
+          row_data: Json
+          row_id: string | null
+          row_user_id: string | null
+          table_name: string
+        }
+        Insert: {
+          deleted_at?: string
+          deleted_by?: string | null
+          deleted_by_is_admin?: boolean
+          id?: string
+          row_data: Json
+          row_id?: string | null
+          row_user_id?: string | null
+          table_name: string
+        }
+        Update: {
+          deleted_at?: string
+          deleted_by?: string | null
+          deleted_by_is_admin?: boolean
+          id?: string
+          row_data?: Json
+          row_id?: string | null
+          row_user_id?: string | null
+          table_name?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
