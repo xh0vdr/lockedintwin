@@ -112,9 +112,11 @@ function Vault() {
         )}
       </section>
 
-      <section className="mt-7 px-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Fresh seals</h2>
+      <section className="mt-7 px-5 pb-6">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            {tab === "daily" ? "Daily" : "Fresh seals"}
+          </h2>
           <div className="surface-subtle flex rounded-full p-0.5 text-[11px]">
             <TabButton active={tab === "friends"} onClick={() => setTab("friends")}>
               Friends
@@ -122,10 +124,15 @@ function Vault() {
             <TabButton active={tab === "discover"} onClick={() => setTab("discover")}>
               Discover
             </TabButton>
+            <TabButton active={tab === "daily"} onClick={() => setTab("daily")}>
+              Daily
+            </TabButton>
           </div>
         </div>
 
-        {posts.isLoading ? (
+        {tab === "daily" ? (
+          <DailyFeed scope="all" />
+        ) : posts.isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
@@ -163,14 +170,6 @@ function Vault() {
             })}
           </div>
         )}
-      </section>
-
-      <section className="mt-7 px-5 pb-6">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Daily</h2>
-          <span className="font-mono text-[10px] text-muted-foreground">unsealed · {tab}</span>
-        </div>
-        <DailyFeed scope={tab} />
       </section>
     </div>
   );
