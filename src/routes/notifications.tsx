@@ -36,6 +36,20 @@ function timeAgo(iso: string) {
   return `${Math.floor(s / 86400)}d`;
 }
 
+function renderTitle(type: string, data: Record<string, unknown> | null | undefined): string {
+  if (type === "reminder") {
+    const goal = (data?.goal_title as string) ?? "your lock";
+    const hrs = data?.hours_left as number | undefined;
+    return `${hrs != null ? `${hrs}h left` : "Heads up"} — haven't sealed for "${goal}" today`;
+  }
+  if (type === "buddy_missed") {
+    const friend = (data?.friend_username as string) ?? "your buddy";
+    const goal = (data?.goal_title as string) ?? "their lock";
+    return `@${friend} hasn't posted for "${goal}" today`;
+  }
+  return (data?.title as string) ?? type;
+}
+
 function Notifications() {
   const q = useNotifications();
 
@@ -61,7 +75,7 @@ function Notifications() {
                 <Icon className="h-4 w-4" strokeWidth={1.8} />
               </div>
               <div className="flex-1">
-                <div className="text-sm leading-snug">{n.data?.title ?? n.type}</div>
+                <div className="text-sm leading-snug">{renderTitle(n.type, n.data)}</div>
                 {n.data?.meta && (
                   <div className="mt-0.5 text-[11px] text-muted-foreground">{n.data.meta}</div>
                 )}
