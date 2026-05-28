@@ -97,3 +97,54 @@ export function useDeleteDailyPost() {
     },
   });
 }
+
+export type DailyCommentRow = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+};
+
+export function useDailyComments(postId: string) {
+  return useQuery({
+    queryKey: ["daily-comments", postId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("daily_comments")
+        .select("*")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as DailyCommentRow[];
+    },
+  });
+}
+
+export function useAddDailyComment(postId: string) {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (body: string) => {
+      const text = body.trim();
+      if (!user) throw new Error("Not signed in");
+      if (!text) throw new Error("Empty");
+      const { error } = await supabase
+        .from("daily_comments")
+        .insert({ post_id: postId, user_id: user.id, body: text });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["daily-comments", postId] }),
+  });
+}
+
+export function useDeleteDailyComment(postId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("daily_comments").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["daily-comments", postId] }),
+  });
+}
