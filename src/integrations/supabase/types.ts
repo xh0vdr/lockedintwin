@@ -101,6 +101,13 @@ export type Database = {
             referencedRelation: "sealed_posts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "hype_reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "sealed_posts_feed"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notifications: {
@@ -203,7 +210,38 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      sealed_posts_feed: {
+        Row: {
+          content_type: string | null
+          created_at: string | null
+          goal_id: string | null
+          id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          content_type?: string | null
+          created_at?: string | null
+          goal_id?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string | null
+          goal_id?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sealed_posts_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
