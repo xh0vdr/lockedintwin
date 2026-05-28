@@ -162,7 +162,7 @@ function FriendsPage() {
                   </div>
                   <div className="flex items-center gap-1">
                     <Link
-                      to="/messages_/$friendId"
+                      to="/messages/$friendId"
                       params={{ friendId: otherId }}
                       className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
                       aria-label="Message"

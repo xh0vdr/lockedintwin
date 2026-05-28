@@ -8,7 +8,6 @@ import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
 import {
-  useUpdateProfileSettings,
   useUploadAvatar,
   useUseStreakFreeze,
 } from "@/lib/api/profile-settings";
@@ -25,19 +24,12 @@ export const Route = createFileRoute("/profile")({
   }),
 });
 
-const cadences = [
-  { id: "daily", label: "Daily" },
-  { id: "every_other", label: "Every other day" },
-  { id: "weekly", label: "Weekly" },
-] as const;
-
 function Profile() {
   const { signOut } = useAuth();
   const profile = useMyProfile();
   const isAdmin = useIsAdmin();
   const myGoals = useMyGoals();
   const counts = useGoalPostCounts();
-  const updateSettings = useUpdateProfileSettings();
   const uploadAvatar = useUploadAvatar();
   const useFreeze = useUseStreakFreeze();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -238,41 +230,8 @@ function Profile() {
         </section>
       )}
 
-      <section className="mt-8 px-5 pb-8">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Cadence</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {cadences.map(c => {
-            const active = profile.data?.post_cadence === c.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => updateSettings.mutate({ post_cadence: c.id })}
-                className={cn(
-                  "rounded-xl border px-2 py-2 text-[11px] transition-colors",
-                  active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground",
-                )}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-3 flex items-center justify-between rounded-2xl border border-border px-4 py-3">
-          <div>
-            <div className="text-sm">Daily cutoff</div>
-            <div className="text-[11px] text-muted-foreground">When we nudge you (UTC hour)</div>
-          </div>
-          <select
-            value={profile.data?.daily_cutoff_hour ?? 22}
-            onChange={(e) => updateSettings.mutate({ daily_cutoff_hour: +e.target.value })}
-            className="rounded-lg border border-border bg-input px-2 py-1 text-sm"
-          >
-            {Array.from({ length: 24 }, (_, i) => (
-              <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
-            ))}
-          </select>
-        </div>
-      </section>
+      <section className="mt-8 px-5 pb-8" />
+
     </div>
   );
 }
