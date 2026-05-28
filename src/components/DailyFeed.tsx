@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
-import { Loader2, Image as ImageIcon, X, Trash2 } from "lucide-react";
+import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
 import {
   dailyImageUrl,
+  useAddDailyComment,
   useCreateDailyPost,
+  useDailyComments,
   useDailyFeed,
+  useDeleteDailyComment,
   useDeleteDailyPost,
   useMyDailyToday,
   type DailyPostRow,
@@ -11,6 +14,7 @@ import {
 import { useProfiles } from "@/lib/api/goals";
 import { useFriendIds } from "@/lib/api/friends";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsAdmin } from "@/lib/api/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -189,6 +193,78 @@ function DailyCard({
       </div>
       {post.caption && (
         <p className="px-3 py-2 text-[13px] text-foreground">{post.caption}</p>
+      )}
+      <DailyComments postId={post.id} />
+    </div>
+  );
+}
+
+function DailyComments({ postId }: { postId: string }) {
+  const { user } = useAuth();
+  const isAdmin = useIsAdmin();
+  const comments = useDailyComments(postId);
+  const add = useAddDailyComment(postId);
+  const del = useDeleteDailyComment(postId);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const list = comments.data ?? [];
+  const profiles = useProfiles(list.map((c) => c.user_id));
+
+  return (
+    <div className="border-t border-border px-3 py-2">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+      >
+        <MessageCircle className="h-3.5 w-3.5" />
+        {list.length > 0 ? `${list.length} comment${list.length === 1 ? "" : "s"}` : "Comment"}
+      </button>
+      {open && (
+        <div className="mt-2 flex flex-col gap-2">
+          {list.map((c) => {
+            const p = profiles.data?.[c.user_id];
+            const mine = c.user_id === user?.id;
+            const canDelete = mine || isAdmin.data;
+            return (
+              <div key={c.id} className="flex items-start justify-between gap-2 text-[12px]">
+                <div className="min-w-0">
+                  <span className="font-mono text-muted-foreground">@{p?.username ?? "user"}</span>{" "}
+                  <span className="break-words">{c.body}</span>
+                </div>
+                {canDelete && (
+                  <button
+                    onClick={() => del.mutate(c.id)}
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                    aria-label="Delete comment"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!draft.trim() || add.isPending) return;
+              const text = draft;
+              setDraft("");
+              add.mutateAsync(text).catch(() => setDraft(text));
+            }}
+            className="flex items-center gap-2"
+          >
+            <Input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Add a comment…"
+              maxLength={300}
+              className="h-8 text-[12px]"
+            />
+            <Button type="submit" size="sm" disabled={!draft.trim() || add.isPending}>
+              {add.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+            </Button>
+          </form>
+        </div>
       )}
     </div>
   );
