@@ -9,7 +9,7 @@ import { useFriendIds } from "@/lib/api/friends";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/messages/$friendId")({
+export const Route = createFileRoute("/messages_/$friendId")({
   component: ChatPage,
   head: () => ({
     meta: [

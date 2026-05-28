@@ -19,7 +19,7 @@ import { Route as CreateRouteImport } from './routes/create'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
-import { Route as MessagesFriendIdRouteImport } from './routes/messages.$friendId'
+import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -73,9 +73,9 @@ const RevealGoalIdRoute = RevealGoalIdRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
-  id: '/$friendId',
-  path: '/$friendId',
-  getParentRoute: () => MessagesRoute,
+  id: '/messages_/$friendId',
+  path: '/messages/$friendId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksDailyReminderRoute =
   ApiPublicHooksDailyReminderRouteImport.update({
@@ -90,7 +90,7 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/messages': typeof MessagesRouteWithChildren
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -104,7 +104,7 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/messages': typeof MessagesRouteWithChildren
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -119,11 +119,11 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/messages': typeof MessagesRouteWithChildren
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/messages/$friendId': typeof MessagesFriendIdRoute
+  '/messages_/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
 }
@@ -167,7 +167,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/sitemap.xml'
-    | '/messages/$friendId'
+    | '/messages_/$friendId'
     | '/reveal/$goalId'
     | '/api/public/hooks/daily-reminder'
   fileRoutesById: FileRoutesById
@@ -178,10 +178,11 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   DropsRoute: typeof DropsRoute
   FriendsRoute: typeof FriendsRoute
-  MessagesRoute: typeof MessagesRouteWithChildren
+  MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  MessagesFriendIdRoute: typeof MessagesFriendIdRoute
   RevealGoalIdRoute: typeof RevealGoalIdRoute
   ApiPublicHooksDailyReminderRoute: typeof ApiPublicHooksDailyReminderRoute
 }
@@ -258,12 +259,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RevealGoalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/messages/$friendId': {
-      id: '/messages/$friendId'
-      path: '/$friendId'
+    '/messages_/$friendId': {
+      id: '/messages_/$friendId'
+      path: '/messages/$friendId'
       fullPath: '/messages/$friendId'
       preLoaderRoute: typeof MessagesFriendIdRouteImport
-      parentRoute: typeof MessagesRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/daily-reminder': {
       id: '/api/public/hooks/daily-reminder'
@@ -275,28 +276,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface MessagesRouteChildren {
-  MessagesFriendIdRoute: typeof MessagesFriendIdRoute
-}
-
-const MessagesRouteChildren: MessagesRouteChildren = {
-  MessagesFriendIdRoute: MessagesFriendIdRoute,
-}
-
-const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
-  MessagesRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CreateRoute: CreateRoute,
   DropsRoute: DropsRoute,
   FriendsRoute: FriendsRoute,
-  MessagesRoute: MessagesRouteWithChildren,
+  MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  MessagesFriendIdRoute: MessagesFriendIdRoute,
   RevealGoalIdRoute: RevealGoalIdRoute,
   ApiPublicHooksDailyReminderRoute: ApiPublicHooksDailyReminderRoute,
 }
