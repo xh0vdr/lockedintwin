@@ -1,12 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut, Check, Shield } from "lucide-react";
+import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2 } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
+import {
+  useUpdateProfileSettings,
+  useUploadAvatar,
+  useUseStreakFreeze,
+} from "@/lib/api/profile-settings";
+import { useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
@@ -14,15 +21,15 @@ export const Route = createFileRoute("/profile")({
     meta: [
       { title: "Profile — Your Vault Stats" },
       { name: "description", content: "View your vault score, streak, sealed posts, active locks, and revealed goals on LOCKEDIN." },
-      { property: "og:title", content: "Profile — Your Vault Stats" },
-      { property: "og:description", content: "View your vault score, streak, sealed posts, active locks, and revealed goals on LOCKEDIN." },
-      { property: "og:url", content: "https://vault-drop-time.lovable.app/profile" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://vault-drop-time.lovable.app/profile" },
     ],
   }),
 });
+
+const cadences = [
+  { id: "daily", label: "Daily" },
+  { id: "every_other", label: "Every other day" },
+  { id: "weekly", label: "Weekly" },
+] as const;
 
 function Profile() {
   const { signOut } = useAuth();
@@ -30,10 +37,30 @@ function Profile() {
   const isAdmin = useIsAdmin();
   const myGoals = useMyGoals();
   const counts = useGoalPostCounts();
+  const updateSettings = useUpdateProfileSettings();
+  const uploadAvatar = useUploadAvatar();
+  const useFreeze = useUseStreakFreeze();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [freezeErr, setFreezeErr] = useState<string | null>(null);
+
   const now = Date.now();
   const active = myGoals.data.filter(g => new Date(g.deadline).getTime() > now);
   const revealed = myGoals.data.filter(g => new Date(g.deadline).getTime() <= now);
   const totalSealed = myGoals.data.reduce((acc, g) => acc + (counts.data?.[g.id] ?? 0), 0);
+
+  const freezeUsedAt = profile.data?.streak_freeze_used_at
+    ? new Date(profile.data.streak_freeze_used_at).getTime()
+    : 0;
+  const freezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
+
+  async function handleFreeze() {
+    setFreezeErr(null);
+    try {
+      await useFreeze.mutateAsync();
+    } catch (e: unknown) {
+      setFreezeErr(e instanceof Error ? e.message : "couldn't use freeze");
+    }
+  }
 
   return (
     <div>
@@ -49,7 +76,32 @@ function Profile() {
 
       <section className="px-5 pt-6">
         <div className="flex items-center gap-4">
-          <Avatar name={profile.data?.username} size="lg" />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative"
+            aria-label="Change avatar"
+          >
+            <Avatar name={profile.data?.username} url={profile.data?.avatar_url} size="lg" />
+            <div className="absolute -bottom-1 -right-1 rounded-full border border-border bg-background p-1.5">
+              {uploadAvatar.isPending ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Camera className="h-3 w-3" />
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) uploadAvatar.mutate(f);
+                e.target.value = "";
+              }}
+            />
+          </button>
           <div className="flex-1">
             <h2 className="font-display text-3xl leading-tight">@{profile.data?.username ?? "…"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">Building, quietly.</p>
@@ -60,6 +112,60 @@ function Profile() {
           <Stat icon={Trophy} label="Score" value={(profile.data?.vault_score ?? 0).toLocaleString()} />
           <Stat icon={Flame} label="Streak" value={`${profile.data?.streak ?? 0}d`} />
           <Stat icon={Lock} label="Sealed" value={String(totalSealed)} />
+        </div>
+
+        <button
+          onClick={handleFreeze}
+          disabled={!freezeAvailable || useFreeze.isPending}
+          className={cn(
+            "mt-3 flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors",
+            freezeAvailable
+              ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
+              : "border-border bg-muted/40 text-muted-foreground",
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <Snowflake className="h-4 w-4" />
+            {freezeAvailable ? "Use streak freeze" : "Freeze used this week"}
+          </span>
+          <span className="text-[11px] text-muted-foreground">1 / week</span>
+        </button>
+        {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
+      </section>
+
+      <section className="mt-8 px-5">
+        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Cadence</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {cadences.map(c => {
+            const active = profile.data?.post_cadence === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => updateSettings.mutate({ post_cadence: c.id })}
+                className={cn(
+                  "rounded-xl border px-2 py-2 text-[11px] transition-colors",
+                  active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground",
+                )}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex items-center justify-between rounded-2xl border border-border px-4 py-3">
+          <div>
+            <div className="text-sm">Daily cutoff</div>
+            <div className="text-[11px] text-muted-foreground">When we nudge you (UTC hour)</div>
+          </div>
+          <select
+            value={profile.data?.daily_cutoff_hour ?? 22}
+            onChange={(e) => updateSettings.mutate({ daily_cutoff_hour: +e.target.value })}
+            className="rounded-lg border border-border bg-input px-2 py-1 text-sm"
+          >
+            {Array.from({ length: 24 }, (_, i) => (
+              <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
+            ))}
+          </select>
         </div>
       </section>
 
@@ -90,16 +196,21 @@ function Profile() {
         ) : (
           <div className="flex flex-col gap-2">
             {revealed.map(g => (
-              <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
+              <Link
+                to="/reveal/$goalId"
+                params={{ goalId: g.id }}
+                key={g.id}
+                className="surface flex items-center justify-between rounded-2xl px-4 py-3 transition-colors hover:border-foreground/40"
+              >
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
                   <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
                 </div>
                 <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Check className="h-3 w-3" /> revealed
+                  <Check className="h-3 w-3" /> open
                 </span>
-              </div>
+              </Link>
             ))}
           </div>
         )}

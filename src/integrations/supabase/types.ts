@@ -160,30 +160,72 @@ export type Database = {
       profiles: {
         Row: {
           avatar_emoji: string | null
+          avatar_url: string | null
           created_at: string
+          daily_cutoff_hour: number
           display_name: string | null
           id: string
+          last_reminded_at: string | null
+          post_cadence: string
           streak: number
+          streak_freeze_used_at: string | null
           username: string
           vault_score: number
         }
         Insert: {
           avatar_emoji?: string | null
+          avatar_url?: string | null
           created_at?: string
+          daily_cutoff_hour?: number
           display_name?: string | null
           id: string
+          last_reminded_at?: string | null
+          post_cadence?: string
           streak?: number
+          streak_freeze_used_at?: string | null
           username: string
           vault_score?: number
         }
         Update: {
           avatar_emoji?: string | null
+          avatar_url?: string | null
           created_at?: string
+          daily_cutoff_hour?: number
           display_name?: string | null
           id?: string
+          last_reminded_at?: string | null
+          post_cadence?: string
           streak?: number
+          streak_freeze_used_at?: string | null
           username?: string
           vault_score?: number
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -263,6 +305,7 @@ export type Database = {
         Returns: boolean
       }
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
+      use_streak_freeze: { Args: never; Returns: string }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
