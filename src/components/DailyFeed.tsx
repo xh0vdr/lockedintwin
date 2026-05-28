@@ -63,16 +63,13 @@ function DailyComposer() {
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
 
-
-  }
-
   const previews = files.map((f) => URL.createObjectURL(f));
 
   return (
     <div className="rounded-2xl border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Post your day</span>
-        <span className="text-[10px] text-muted-foreground">up to 4 photos · once a day</span>
+        <span className="text-[10px] text-muted-foreground">up to 2 photos</span>
       </div>
       {previews.length > 0 && (
         <div className="mb-2 grid grid-cols-2 gap-2">
