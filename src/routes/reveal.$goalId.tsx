@@ -2,9 +2,26 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Lock, ChevronUp, ChevronDown } from "lucide-react";
+import {
+  ArrowLeft,
+  Lock,
+  ChevronUp,
+  ChevronDown,
+  Pin,
+  PinOff,
+  Send,
+  Trash2,
+  MessageCircle,
+} from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { fetchRevealedGoal } from "@/lib/reveal.functions";
+import {
+  useRevealComments,
+  useAddRevealComment,
+  useDeleteRevealComment,
+  useTogglePin,
+} from "@/lib/api/reveal";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/reveal/$goalId")({
@@ -16,6 +33,7 @@ export const Route = createFileRoute("/reveal/$goalId")({
 
 function RevealScreen() {
   const { goalId } = Route.useParams();
+  const { user } = useAuth();
   const fetcher = useServerFn(fetchRevealedGoal);
   const { data, isLoading } = useQuery({
     queryKey: ["reveal", goalId],
@@ -23,6 +41,11 @@ function RevealScreen() {
   });
 
   const [idx, setIdx] = useState(0);
+  const [draft, setDraft] = useState("");
+  const comments = useRevealComments(goalId);
+  const addComment = useAddRevealComment(goalId);
+  const delComment = useDeleteRevealComment(goalId);
+  const togglePin = useTogglePin();
 
   if (isLoading) {
     return (
@@ -53,9 +76,20 @@ function RevealScreen() {
   const next = () => setIdx((i) => Math.min(total - 1, i + 1));
   const prev = () => setIdx((i) => Math.max(0, i - 1));
 
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    try {
+      await addComment.mutateAsync(draft);
+      setDraft("");
+    } catch {
+      /* surface via mutation state below */
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background">
-      <div className="flex items-center justify-between px-4 py-3">
+    <div className="min-h-screen bg-background pb-24">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-4 py-3 backdrop-blur">
         <Link to="/" className="rounded-full border border-border p-2 text-muted-foreground">
           <ArrowLeft className="h-4 w-4" />
         </Link>
@@ -68,12 +102,25 @@ function RevealScreen() {
             </div>
           </div>
         </div>
-        <div className="font-mono text-xs text-muted-foreground tabular-nums">
-          {idx + 1}/{total}
-        </div>
+        {data.isOwner ? (
+          <button
+            onClick={() => togglePin.mutate({ goalId, pinned: !goal.pinned })}
+            className={cn(
+              "rounded-full border p-2 transition-colors",
+              goal.pinned
+                ? "border-primary/60 bg-primary/15 text-primary"
+                : "border-border text-muted-foreground",
+            )}
+            aria-label={goal.pinned ? "Unpin from profile" : "Pin to profile"}
+          >
+            {goal.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+          </button>
+        ) : (
+          <div className="w-9" />
+        )}
       </div>
 
-      <div className="flex gap-1 px-4 pb-2">
+      <div className="flex gap-1 px-4 pt-3">
         {posts.map((_, i) => (
           <div
             key={i}
@@ -85,20 +132,23 @@ function RevealScreen() {
         ))}
       </div>
 
-      <div className="px-5 pb-2">
+      <div className="px-5 pt-3">
         <h1 className="font-display text-3xl leading-tight">{goal.title}</h1>
-        {goal.why && (
-          <p className="mt-1 text-[12px] text-muted-foreground">"{goal.why}"</p>
+        {goal.why && <p className="mt-1 text-[12px] text-muted-foreground">&ldquo;{goal.why}&rdquo;</p>}
+        {goal.pinned && (
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">
+            <Pin className="h-3 w-3" /> pinned
+          </span>
         )}
       </div>
 
       {total === 0 ? (
-        <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+        <div className="mx-5 mt-6 rounded-2xl border border-border bg-muted/40 px-6 py-12 text-center text-sm text-muted-foreground">
           Sealed but nothing was posted.
         </div>
       ) : (
-        <div className="relative flex flex-1 flex-col">
-          <div className="relative mx-5 flex-1 overflow-hidden rounded-2xl border border-border bg-muted">
+        <div className="relative mt-3 px-5">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-muted">
             {current.mediaUrl ? (
               <img src={current.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : current.text_content ? (
@@ -126,16 +176,14 @@ function RevealScreen() {
             />
           </div>
 
-          <div className="px-5 py-4">
-            {current.caption && (
-              <p className="text-sm text-foreground">{current.caption}</p>
-            )}
+          <div className="mt-3">
+            {current.caption && <p className="text-sm text-foreground">{current.caption}</p>}
             <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
-              sealed {new Date(current.created_at).toLocaleDateString()}
+              sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
             </p>
           </div>
 
-          <div className="flex items-center justify-between px-5 pb-6 text-muted-foreground">
+          <div className="mt-2 flex items-center justify-between text-muted-foreground">
             <button
               onClick={prev}
               disabled={idx === 0}
@@ -153,6 +201,66 @@ function RevealScreen() {
           </div>
         </div>
       )}
+
+      <section className="mt-8 px-5">
+        <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <MessageCircle className="h-3.5 w-3.5" />
+          Comments
+          <span className="text-foreground/60">{comments.data?.length ?? 0}</span>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {(comments.data ?? []).length === 0 && (
+            <p className="text-[12px] text-muted-foreground">Be the first to leave a receipt.</p>
+          )}
+          {(comments.data ?? []).map((c) => (
+            <div key={c.id} className="flex items-start gap-3">
+              <Avatar name={c.author?.username} url={c.author?.avatar_url ?? null} size="sm" />
+              <div className="flex-1">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-sm font-medium">@{c.author?.username ?? "user"}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(c.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/90">{c.body}</p>
+              </div>
+              {user?.id === c.user_id && (
+                <button
+                  onClick={() => delComment.mutate(c.id)}
+                  className="rounded-full p-1.5 text-muted-foreground hover:text-destructive"
+                  aria-label="Delete comment"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={submit} className="mt-5 flex items-center gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={500}
+            placeholder="Drop a comment…"
+            className="flex-1 rounded-full border border-border bg-input px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+          />
+          <button
+            type="submit"
+            disabled={!draft.trim() || addComment.isPending}
+            className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40"
+            aria-label="Post comment"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
+        {addComment.error && (
+          <p className="mt-2 text-[12px] text-destructive">
+            {(addComment.error as Error).message}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
