@@ -11,16 +11,14 @@ export const fetchPostContent = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data: post, error } = await supabase
       .from("sealed_posts")
-      .select("id, user_id, goal_id, content_type, text_content, media_path, caption, created_at, goals!inner(deadline)")
+      .select(
+        "id, user_id, goal_id, content_type, text_content, media_path, caption, created_at, goals!inner(deadline)",
+      )
       .eq("id", data.postId)
       .single();
     if (error || !post) return { revealed: false as const };
-    const goalData = (
-      post as { goals: { deadline: string } | { deadline: string }[] }
-    ).goals;
-    const deadlineValue = Array.isArray(goalData)
-      ? goalData[0]?.deadline
-      : goalData.deadline;
+    const goalData = (post as { goals: { deadline: string } | { deadline: string }[] }).goals;
+    const deadlineValue = Array.isArray(goalData) ? goalData[0]?.deadline : goalData.deadline;
     if (!deadlineValue) return { revealed: false as const };
     const deadline = new Date(deadlineValue).getTime();
     const isRevealed = deadline <= Date.now();

@@ -28,7 +28,11 @@ export interface TileProfile {
 }
 
 export function SealedTile({
-  post, goal, profile, reactions, myReactions,
+  post,
+  goal,
+  profile,
+  reactions,
+  myReactions,
 }: {
   post: TilePost;
   goal: TileGoal;
@@ -62,7 +66,8 @@ export function SealedTile({
           <Avatar name={profile?.username} size="sm" />
           <div>
             <div className="text-sm font-medium leading-tight">
-              @{profile?.username ?? "…"}{isMine && <span className="ml-1 text-[10px] text-muted-foreground">· you</span>}
+              @{profile?.username ?? "…"}
+              {isMine && <span className="ml-1 text-[10px] text-muted-foreground">· you</span>}
             </div>
             <div className="mt-0.5 text-[11px] text-muted-foreground">
               {goal.category.toLowerCase()} · {goal.title}
@@ -74,7 +79,11 @@ export function SealedTile({
 
       <div className="relative mx-4 aspect-square overflow-hidden rounded-xl border border-border bg-muted">
         {revealedContent?.mediaUrl ? (
-          <img src={revealedContent.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            src={revealedContent.mediaUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
         ) : revealedContent?.text_content ? (
           <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
             <p className="font-display text-2xl leading-snug">{revealedContent.text_content}</p>
@@ -93,7 +102,9 @@ export function SealedTile({
               <div className="rounded-full border border-border/60 bg-background/60 p-3 backdrop-blur-sm">
                 <Lock className="h-7 w-7 text-foreground/80 animate-pulse-soft" strokeWidth={1.5} />
               </div>
-              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">sealed</div>
+              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                sealed
+              </div>
               <CountdownTimer target={deadlineMs} size="md" />
             </div>
             {/* Progress bar — fills as deadline approaches */}
@@ -108,16 +119,33 @@ export function SealedTile({
       </div>
 
       <div className="px-4 pt-3 text-sm text-muted-foreground">
-        {revealedContent?.caption
-          ? <span className="text-foreground">{revealedContent.caption}</span>
-          : <span className="italic">sealed until reveal</span>}
+        {revealedContent?.caption ? (
+          <span className="text-foreground">{revealedContent.caption}</span>
+        ) : (
+          <span className="italic">sealed until reveal</span>
+        )}
       </div>
 
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-1.5">
-          <HypeBtn icon={Lock} count={reactions.lock} active={myReactions.has("lock")} onClick={() => handleHype("lock")} />
-          <HypeBtn icon={Flame} count={reactions.fire} active={myReactions.has("fire")} onClick={() => handleHype("fire")} />
-          <HypeBtn icon={Eye} count={reactions.eyes} active={myReactions.has("eyes")} onClick={() => handleHype("eyes")} />
+          <HypeBtn
+            icon={Lock}
+            count={reactions.lock}
+            active={myReactions.has("lock")}
+            onClick={() => handleHype("lock")}
+          />
+          <HypeBtn
+            icon={Flame}
+            count={reactions.fire}
+            active={myReactions.has("fire")}
+            onClick={() => handleHype("fire")}
+          />
+          <HypeBtn
+            icon={Eye}
+            count={reactions.eyes}
+            active={myReactions.has("eyes")}
+            onClick={() => handleHype("eyes")}
+          />
         </div>
         <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
           {isRevealed ? "hype" : "blind hype"}
@@ -127,13 +155,25 @@ export function SealedTile({
   );
 }
 
-function HypeBtn({ icon: Icon, count, active, onClick }: { icon: typeof Lock; count: number; active: boolean; onClick: () => void }) {
+function HypeBtn({
+  icon: Icon,
+  count,
+  active,
+  onClick,
+}: {
+  icon: typeof Lock;
+  count: number;
+  active: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors",
-        active ? "border-foreground/40 bg-foreground/5 text-foreground" : "border-border bg-transparent text-muted-foreground hover:text-foreground"
+        active
+          ? "border-foreground/40 bg-foreground/5 text-foreground"
+          : "border-border bg-transparent text-muted-foreground hover:text-foreground",
       )}
     >
       <Icon className="h-3.5 w-3.5" strokeWidth={active ? 2.2 : 1.8} />
@@ -164,7 +204,10 @@ function SealProgress({ goalId, deadlineMs }: { goalId: string; deadlineMs: numb
   const pct = Math.max(0, Math.min(100, ((now - startMs) / windowMs) * 100));
   return (
     <div className="absolute inset-x-0 bottom-0 h-1 bg-foreground/5" aria-hidden data-goal={goalId}>
-      <div className="h-full bg-foreground/40 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+      <div
+        className="h-full bg-foreground/40 transition-[width] duration-1000"
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }
