@@ -30,12 +30,12 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type FeedTab = "friends" | "discover" | "daily";
+type FeedTab = "seals" | "daily";
 
 function Vault() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<FeedTab>("friends");
+  const [tab, setTab] = useState<FeedTab>("seals");
   const myProfile = useMyProfile();
   const goals = useGoals();
   const myGoals = useMyGoals();
@@ -45,10 +45,10 @@ function Vault() {
   const friendSet = new Set(friendIds.data);
   const unread = useUnreadNotificationCount();
 
-  const visiblePosts = (posts.data ?? []).filter((p) => {
-    if (p.user_id === user?.id) return true; // always see your own
-    return tab === "friends" ? friendSet.has(p.user_id) : true;
-  });
+  // Vault shows your own seals + your accepted friends' seals.
+  const visiblePosts = (posts.data ?? []).filter(
+    (p) => p.user_id === user?.id || friendSet.has(p.user_id)
+  );
   const postIds = visiblePosts.map((p) => p.id);
   const reactions = usePostReactions(postIds);
   const userIds = visiblePosts.map((p) => p.user_id);
@@ -118,11 +118,8 @@ function Vault() {
             {tab === "daily" ? "Daily" : "Fresh seals"}
           </h2>
           <div className="surface-subtle flex rounded-full p-0.5 text-[11px]">
-            <TabButton active={tab === "friends"} onClick={() => setTab("friends")}>
-              Friends
-            </TabButton>
-            <TabButton active={tab === "discover"} onClick={() => setTab("discover")}>
-              Discover
+            <TabButton active={tab === "seals"} onClick={() => setTab("seals")}>
+              Seals
             </TabButton>
             <TabButton active={tab === "daily"} onClick={() => setTab("daily")}>
               Daily
@@ -138,19 +135,13 @@ function Vault() {
           </div>
         ) : visiblePosts.length === 0 ? (
           <div className="surface-subtle rounded-2xl px-4 py-8 text-center">
-            {tab === "friends" ? (
-              <>
-                <p className="text-[12px] text-muted-foreground">No seals from your circle yet.</p>
-                <Link
-                  to="/friends"
-                  className="mt-3 inline-block text-[12px] font-medium text-foreground underline-offset-4 hover:underline"
-                >
-                  Find friends →
-                </Link>
-              </>
-            ) : (
-              <p className="text-[12px] text-muted-foreground">The vault is quiet. Seal something.</p>
-            )}
+            <p className="text-[12px] text-muted-foreground">No seals from your circle yet.</p>
+            <Link
+              to="/friends"
+              className="mt-3 inline-block text-[12px] font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Find friends →
+            </Link>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
