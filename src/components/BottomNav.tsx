@@ -6,9 +6,9 @@ type Tab = { to: string; icon: typeof Home; label: string; primary?: boolean };
 const tabs: Tab[] = [
   { to: "/", icon: Home, label: "Vault" },
   { to: "/drops", icon: Zap, label: "Drops" },
-  { to: "/create", icon: Plus, label: "LOCK IT", primary: true },
+  { to: "/create", icon: Plus, label: "Seal", primary: true },
   { to: "/notifications", icon: Bell, label: "Alerts" },
-  { to: "/profile", icon: User, label: "Profile" },
+  { to: "/profile", icon: User, label: "You" },
 ];
 
 export function BottomNav() {
@@ -22,17 +22,17 @@ export function BottomNav() {
           if (t.primary) {
             return (
               <Link key={t.to} to={t.to} className="flex flex-col items-center gap-1">
-                <div className="flex h-12 w-12 -translate-y-3 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_0_24px_rgba(0,255,136,0.45)]">
-                  <Icon className="h-6 w-6" strokeWidth={2.5} />
+                <div className="flex h-11 w-11 -translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Icon className="h-5 w-5" strokeWidth={2.2} />
                 </div>
-                <span className="font-display text-[10px] tracking-widest text-primary">{t.label}</span>
+                <span className="text-[10px] text-muted-foreground">{t.label}</span>
               </Link>
             );
           }
           return (
             <Link key={t.to} to={t.to} className="flex flex-col items-center gap-1 py-1">
-              <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2.5 : 1.8} />
-              <span className={cn("font-display text-[10px] tracking-widest", active ? "text-primary" : "text-muted-foreground")}>{t.label}</span>
+              <Icon className={cn("h-5 w-5", active ? "text-foreground" : "text-muted-foreground")} strokeWidth={active ? 2.2 : 1.6} />
+              <span className={cn("text-[10px]", active ? "text-foreground" : "text-muted-foreground")}>{t.label}</span>
             </Link>
           );
         })}
