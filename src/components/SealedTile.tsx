@@ -80,12 +80,23 @@ export function SealedTile({
           </div>
         ) : (
           <>
-            <div className="absolute inset-0 grid-noise opacity-50" />
+            {/* Blurred ghost preview — hints there's something underneath */}
+            <div
+              className="absolute inset-0 scale-125 blur-2xl opacity-60"
+              style={{ background: ghostGradient(post.id) }}
+              aria-hidden
+            />
+            <div className="absolute inset-0 bg-background/30 backdrop-blur-md" aria-hidden />
+            <div className="absolute inset-0 grid-noise opacity-20" aria-hidden />
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-              <Lock className="h-10 w-10 text-foreground/70 animate-pulse-soft" strokeWidth={1.4} />
+              <div className="rounded-full border border-border/60 bg-background/60 p-3 backdrop-blur-sm">
+                <Lock className="h-7 w-7 text-foreground/80 animate-pulse-soft" strokeWidth={1.5} />
+              </div>
               <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">sealed</div>
               <CountdownTimer target={deadlineMs} size="md" />
             </div>
+            {/* Progress bar — fills as deadline approaches */}
+            <SealProgress goalId={goal.id} deadlineMs={deadlineMs} />
           </>
         )}
         {isRevealed && content?.revealed && (
