@@ -55,7 +55,7 @@ function AdminPage() {
 
   return (
     <div>
-      <TopBar />
+      <TopBar title="Admin" subtitle="god mode" />
       <div className="px-4 pt-2">
         <div className="mb-3 flex items-center gap-2">
           <Shield className="h-4 w-4 text-primary" />
