@@ -166,6 +166,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                   </div>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {p.display_name} · score {p.vault_score} · streak {p.streak}
+                    {(p as any).bonus_freezes > 0 && ` · ${(p as any).bonus_freezes} bonus freeze${(p as any).bonus_freezes > 1 ? 's' : ''}`}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -173,8 +174,16 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    title="Grant streak freeze (reset cooldown)"
-                    onClick={() => grantFreeze.mutate(p.id)}
+                    title="Give bonus freeze"
+                    onClick={() => giveFreeze.mutate(p.id)}
+                  >
+                    <Gift className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    title="Reset weekly cooldown"
+                    onClick={() => resetCooldown.mutate(p.id)}
                   >
                     <Snowflake className="h-3.5 w-3.5" />
                   </Button>
