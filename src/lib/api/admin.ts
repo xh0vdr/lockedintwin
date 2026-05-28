@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { adminDeleteUser } from "@/lib/admin.functions";
+import { adminDeleteUser, adminResetPassword } from "@/lib/admin.functions";
 
 export function useIsAdmin() {
   const { user } = useAuth();
