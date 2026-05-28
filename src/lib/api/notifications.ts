@@ -32,7 +32,7 @@ export function useNotifications() {
   });
   useEffect(() => {
     if (!user) return;
-    const ch = supabase.channel("notif-rt")
+    const ch = supabase.channel(`notif-rt-${user.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => {
         qc.invalidateQueries({ queryKey: ["notifications", user.id] });
       })

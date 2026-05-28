@@ -80,12 +80,23 @@ export function SealedTile({
           </div>
         ) : (
           <>
-            <div className="absolute inset-0 grid-noise opacity-50" />
+            {/* Blurred ghost preview — hints there's something underneath */}
+            <div
+              className="absolute inset-0 scale-125 blur-2xl opacity-60"
+              style={{ background: ghostGradient(post.id) }}
+              aria-hidden
+            />
+            <div className="absolute inset-0 bg-background/30 backdrop-blur-md" aria-hidden />
+            <div className="absolute inset-0 grid-noise opacity-20" aria-hidden />
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-              <Lock className="h-10 w-10 text-foreground/70 animate-pulse-soft" strokeWidth={1.4} />
+              <div className="rounded-full border border-border/60 bg-background/60 p-3 backdrop-blur-sm">
+                <Lock className="h-7 w-7 text-foreground/80 animate-pulse-soft" strokeWidth={1.5} />
+              </div>
               <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">sealed</div>
               <CountdownTimer target={deadlineMs} size="md" />
             </div>
+            {/* Progress bar — fills as deadline approaches */}
+            <SealProgress goalId={goal.id} deadlineMs={deadlineMs} />
           </>
         )}
         {isRevealed && content?.revealed && (
@@ -127,5 +138,32 @@ function HypeBtn({ icon: Icon, count, active, onClick }: { icon: typeof Lock; co
       <Icon className="h-3.5 w-3.5" strokeWidth={active ? 2.2 : 1.8} />
       <span className="font-mono text-xs tabular-nums">{count}</span>
     </button>
+  );
+}
+
+// Deterministic gradient from post id — gives each sealed tile a unique
+// "something is under there" ghost without leaking the actual content.
+function ghostGradient(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const a = h % 360;
+  const b = (a + 60 + (h % 80)) % 360;
+  const c = (a + 200) % 360;
+  return `radial-gradient(circle at 30% 20%, hsl(${a} 40% 45%), transparent 60%), radial-gradient(circle at 70% 80%, hsl(${b} 45% 40%), transparent 55%), linear-gradient(135deg, hsl(${c} 25% 18%), hsl(${a} 30% 12%))`;
+}
+
+// Progress bar across the bottom of a sealed tile — fills from 0 → 100% as
+// the deadline approaches, so the lock visibly "records progress" over time.
+function SealProgress({ goalId, deadlineMs }: { goalId: string; deadlineMs: number }) {
+  // We don't know the goal's created_at here; approximate from a 7-day window
+  // back from the deadline. Good enough for visual progress feedback.
+  const windowMs = 7 * 86_400_000;
+  const startMs = deadlineMs - windowMs;
+  const now = Date.now();
+  const pct = Math.max(0, Math.min(100, ((now - startMs) / windowMs) * 100));
+  return (
+    <div className="absolute inset-x-0 bottom-0 h-1 bg-foreground/5" aria-hidden data-goal={goalId}>
+      <div className="h-full bg-foreground/40 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+    </div>
   );
 }
