@@ -1,0 +1,9 @@
+# Lockedin
+
+> A minimalist social vault where you set goals, seal posts, and unlock them when deadlines hit. Share progress without spoiling the reveal.
+
+Lockedin is a goal-driven content-sharing experience. Users create "locks" — goals with deadlines — and post sealed photos or text tied to those locks. Content stays blurred and locked until the goal deadline passes, creating anticipation and celebrating completion. The feed shows active locks, upcoming drops, and recently unlocked moments from the community.
+
+## Pages
+
+- [Vault](/): Browse active locks, upcoming drops, and newly unlocked posts from the community.
