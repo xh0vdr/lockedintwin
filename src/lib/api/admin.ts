@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { adminDeleteUser } from "@/lib/admin.functions";
+import { adminDeleteUser, adminResetPassword } from "@/lib/admin.functions";
 
 export function useIsAdmin() {
   const { user } = useAuth();
@@ -234,6 +234,14 @@ export function useGiveFreezeAdmin() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-profiles"] });
       qc.invalidateQueries({ queryKey: ["my-profile"] });
+    },
+  });
+}
+
+export function useAdminResetPassword() {
+  return useMutation({
+    mutationFn: async ({ userId, newPassword }: { userId: string; newPassword: string }) => {
+      await adminResetPassword({ data: { userId, newPassword } });
     },
   });
 }
