@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { SealedTile } from "@/components/SealedTile";
 import { GoalChip } from "@/components/GoalChip";
@@ -11,6 +12,7 @@ import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { DailyFeed } from "@/components/DailyFeed";
+import { PullToRefresh } from "@/components/PullToRefresh";
 
 export const Route = createFileRoute("/")({
   component: Vault,
@@ -28,10 +30,11 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type FeedTab = "friends" | "discover";
+type FeedTab = "friends" | "discover" | "daily";
 
 function Vault() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [tab, setTab] = useState<FeedTab>("friends");
   const myProfile = useMyProfile();
   const goals = useGoals();
@@ -53,8 +56,21 @@ function Vault() {
 
   const goalById = new Map((goals.data ?? []).map((g) => [g.id, g]));
 
+  const handleRefresh = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["feed-posts"] }),
+      qc.invalidateQueries({ queryKey: ["goals"] }),
+      qc.invalidateQueries({ queryKey: ["goal-post-counts"] }),
+      qc.invalidateQueries({ queryKey: ["daily-feed"] }),
+      qc.invalidateQueries({ queryKey: ["daily-today"] }),
+      qc.invalidateQueries({ queryKey: ["friend-requests", user?.id] }),
+      qc.invalidateQueries({ queryKey: ["my-profile", user?.id] }),
+    ]);
+  };
+
   return (
     <div>
+      <PullToRefresh onRefresh={handleRefresh} />
       <TopBar
         title="Lockedin"
         subtitle="the vault"
