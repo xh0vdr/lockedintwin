@@ -84,7 +84,7 @@ function ErrorBoundary({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div>
         <h1 className="font-display text-3xl tracking-widest">vault jammed</h1>
-        <p className="mt-2 font-mono text-[10px] text-muted-foreground">{error.message}</p>
+        <p className="mt-2 font-mono text-[10px] text-muted-foreground">Something went wrong. Please try again.</p>
         <button
           onClick={() => { router.invalidate(); reset(); }}
           className="mt-4 rounded-md bg-primary px-4 py-2 font-mono text-xs uppercase tracking-widest text-primary-foreground"
