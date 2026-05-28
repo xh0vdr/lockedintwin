@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Loader2, Shield, Trash2, Save, ArrowLeft } from "lucide-react";
+import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,10 @@ import {
   useDeleteGoalAdmin,
   useDeletePostAdmin,
   useDeleteUserAdmin,
+  useDeletionLog,
+  useAllRevealComments,
+  useDeleteCommentAdmin,
+  useTogglePinAdmin,
 } from "@/lib/api/admin";
 
 export const Route = createFileRoute("/admin")({
