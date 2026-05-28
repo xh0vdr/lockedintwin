@@ -68,12 +68,18 @@ export function useSearchUsers(query: string) {
     queryFn: async () => {
       const q = query.trim().toLowerCase();
       if (q.length < 2) return [] as ProfileRow[];
-      const { data, error } = await supabase
+      const { data: adminIdsRaw } = await (supabase.rpc as any)("get_admin_user_ids");
+      const adminIds = ((adminIdsRaw as unknown as string[]) ?? []);
+      let req = supabase
         .from("profiles")
         .select("*")
         .ilike("username", `%${q}%`)
         .neq("id", user?.id ?? "00000000-0000-0000-0000-000000000000")
         .limit(20);
+      if (adminIds.length > 0) {
+        req = req.not("id", "in", `(${adminIds.join(",")})`);
+      }
+      const { data, error } = await req;
       if (error) throw error;
       return data as ProfileRow[];
     },
