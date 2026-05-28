@@ -197,6 +197,7 @@ export type Database = {
         Row: {
           avatar_emoji: string | null
           avatar_url: string | null
+          bonus_freezes: number
           created_at: string
           daily_cutoff_hour: number
           display_name: string | null
@@ -211,6 +212,7 @@ export type Database = {
         Insert: {
           avatar_emoji?: string | null
           avatar_url?: string | null
+          bonus_freezes?: number
           created_at?: string
           daily_cutoff_hour?: number
           display_name?: string | null
@@ -225,6 +227,7 @@ export type Database = {
         Update: {
           avatar_emoji?: string | null
           avatar_url?: string | null
+          bonus_freezes?: number
           created_at?: string
           daily_cutoff_hour?: number
           display_name?: string | null
