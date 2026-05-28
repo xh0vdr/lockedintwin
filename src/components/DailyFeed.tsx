@@ -159,7 +159,7 @@ function DailyCard({
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between px-3 py-2">
         <div className="flex items-center gap-2">
-          <Avatar emoji={emoji} size="sm" />
+          <span className="text-base">{emoji}</span>
           <span className="font-mono text-[12px]">@{username ?? "user"}</span>
           <span className="text-[10px] text-muted-foreground">
             · {new Date(post.created_at).toLocaleDateString()}
