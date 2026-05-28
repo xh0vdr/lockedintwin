@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_posts: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          image_paths: string[]
+          post_date: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          image_paths: string[]
+          post_date?: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          image_paths?: string[]
+          post_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       deletion_log: {
         Row: {
           deleted_at: string
