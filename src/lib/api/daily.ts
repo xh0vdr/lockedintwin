@@ -58,11 +58,17 @@ export function useCreateDailyPost() {
     mutationFn: async ({ files, caption }: { files: File[]; caption: string }) => {
       if (!user) throw new Error("Not signed in");
       if (files.length < 1 || files.length > 2) throw new Error("Pick 1 or 2 photos");
+      const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+      const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
       const paths: string[] = [];
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
-        const path = `${user.id}/${Date.now()}-${i}.${ext}`;
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        if (!allowedTypes.includes(f.type) || !allowedExts.includes(ext)) {
+          throw new Error("Unsupported file type. Use JPEG, PNG, GIF, or WebP.");
+        }
+        const safeExt = ext === "jpeg" ? "jpg" : ext;
+        const path = `${user.id}/${Date.now()}-${i}.${safeExt}`;
         const { error: upErr } = await supabase.storage
           .from("daily-posts")
           .upload(path, f, { contentType: f.type, upsert: false });
