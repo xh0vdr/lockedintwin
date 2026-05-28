@@ -13,7 +13,6 @@ import { useFriendIds } from "@/lib/api/friends";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar } from "@/components/Avatar";
 
 export function DailyFeed({ scope }: { scope: "friends" | "discover" }) {
   const { user } = useAuth();
