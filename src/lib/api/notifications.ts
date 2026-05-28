@@ -60,12 +60,3 @@ export function useUnreadNotificationCount() {
     enabled: !!user,
   });
 }
-    const ch = supabase.channel(`notif-rt-${user.id}-${crypto.randomUUID()}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => {
-        qc.invalidateQueries({ queryKey: ["notifications", user.id] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [qc, user]);
-  return q;
-}
