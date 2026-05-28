@@ -189,6 +189,22 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                   >
                     <Snowflake className="h-3.5 w-3.5" />
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    title="Reset password"
+                    onClick={async () => {
+                      const pw = prompt(`Set new password for @${p.username} (min 6 chars). Share it with them so they can sign in and change it.`);
+                      if (!pw || pw.length < 6) return;
+                      try {
+                        await resetPw.mutateAsync({ userId: p.id, newPassword: pw });
+                        alert(`Password updated for @${p.username}.`);
+                      } catch (e: any) {
+                        alert(`Failed: ${e?.message ?? e}`);
+                      }
+                    }}
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
                   {p.id !== currentUserId && (
                     <Button
                       size="sm"
