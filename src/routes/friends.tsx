@@ -1,10 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Check, X, UserPlus, Loader2, Search } from "lucide-react";
+import { Check, X, UserPlus, Loader2, Search, MessageSquare } from "lucide-react";
 import { useProfiles } from "@/lib/api/goals";
 import {
   useFriendRequests,
@@ -69,7 +69,19 @@ function FriendsPage() {
 
   return (
     <div>
-      <TopBar title="Friends" subtitle="your circle" />
+      <TopBar
+        title="Friends"
+        subtitle="your circle"
+        right={
+          <Link
+            to="/messages"
+            className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+            aria-label="Messages"
+          >
+            <MessageSquare className="h-4 w-4" />
+          </Link>
+        }
+      />
 
 
       <section className="px-5 pt-6">
@@ -148,12 +160,22 @@ function FriendsPage() {
                       </div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => remove.mutate(otherId)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to="/messages_/$friendId"
+                      params={{ friendId: otherId }}
+                      className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+                      aria-label="Message"
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                    </Link>
+                    <button
+                      onClick={() => remove.mutate(otherId)}
+                      className="text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               );
             })}
