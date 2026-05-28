@@ -10,6 +10,7 @@ import { useFriendIds } from "@/lib/api/friends";
 import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { DailyFeed } from "@/components/DailyFeed";
 
 export const Route = createFileRoute("/")({
   component: Vault,
