@@ -45,10 +45,11 @@ export function SealedTile({
 
   const fetchContent = useServerFn(fetchPostContent);
   const { data: content } = useQuery({
-    queryKey: ["post-content", post.id, isRevealed, isMine],
+    queryKey: ["post-content", post.id, isRevealed],
     queryFn: () => fetchContent({ data: { postId: post.id } }),
-    enabled: isRevealed || isMine,
+    enabled: isRevealed,
   });
+  const revealedContent = isRevealed && content?.revealed ? content : null;
 
   function handleHype(r: "lock" | "fire" | "eyes") {
     toggle.mutate({ postId: post.id, reaction: r, on: !myReactions.has(r) });
@@ -72,11 +73,11 @@ export function SealedTile({
       </div>
 
       <div className="relative mx-4 aspect-square overflow-hidden rounded-xl border border-border bg-muted">
-        {content?.revealed && content.mediaUrl ? (
-          <img src={content.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        ) : content?.revealed && content.text_content ? (
+        {revealedContent?.mediaUrl ? (
+          <img src={revealedContent.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : revealedContent?.text_content ? (
           <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
-            <p className="font-display text-2xl leading-snug">{content.text_content}</p>
+            <p className="font-display text-2xl leading-snug">{revealedContent.text_content}</p>
           </div>
         ) : (
           <>
@@ -99,7 +100,7 @@ export function SealedTile({
             <SealProgress goalId={goal.id} deadlineMs={deadlineMs} />
           </>
         )}
-        {isRevealed && content?.revealed && (
+        {revealedContent && (
           <div className="absolute right-2 top-2 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground backdrop-blur">
             unlocked
           </div>
@@ -107,8 +108,8 @@ export function SealedTile({
       </div>
 
       <div className="px-4 pt-3 text-sm text-muted-foreground">
-        {content?.revealed && content.caption
-          ? <span className="text-foreground">{content.caption}</span>
+        {revealedContent?.caption
+          ? <span className="text-foreground">{revealedContent.caption}</span>
           : <span className="italic">sealed until reveal</span>}
       </div>
 
