@@ -1,6 +1,9 @@
 import { Outlet, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { AuthScreen } from "@/components/AuthScreen";
+import { Loader2 } from "lucide-react";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -36,13 +39,30 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
-        <main className="flex-1 pb-28">
-          <Outlet />
-        </main>
-        <BottomNav />
-      </div>
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+function AuthGate() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (!user) return <AuthScreen />;
+  return (
+    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
+      <main className="flex-1 pb-28">
+        <Outlet />
+      </main>
+      <BottomNav />
+    </div>
   );
 }
 
@@ -64,6 +84,7 @@ function ErrorBoundary({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div>
         <h1 className="font-display text-3xl tracking-widest">vault jammed</h1>
+        <p className="mt-2 font-mono text-[10px] text-muted-foreground">{error.message}</p>
         <button
           onClick={() => { router.invalidate(); reset(); }}
           className="mt-4 rounded-md bg-primary px-4 py-2 font-mono text-xs uppercase tracking-widest text-primary-foreground"
