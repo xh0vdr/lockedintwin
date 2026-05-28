@@ -31,36 +31,36 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-danger: var(--danger);
-  --font-display: "Bebas Neue", "Impact", sans-serif;
+  --font-display: "Instrument Serif", "Times New Roman", serif;
   --font-mono: "JetBrains Mono", "Menlo", monospace;
 }
 
-/* LOCKEDIN — dark, raw, brutalist vault */
+/* LOCKEDIN — quiet, considered, monochrome with a single warm accent */
 :root, .dark {
-  --radius: 0.5rem;
-  --background: oklch(0.13 0 0);            /* #0A0A0A near-black */
-  --foreground: oklch(0.98 0 0);            /* near white */
-  --card: oklch(0.17 0 0);                  /* #141414 */
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.17 0 0);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.88 0.27 152);          /* electric green ~#00FF88 */
-  --primary-foreground: oklch(0.13 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.62 0 0);
-  --accent: oklch(0.88 0.27 152);
-  --accent-foreground: oklch(0.13 0 0);
-  --destructive: oklch(0.62 0.24 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --danger: oklch(0.62 0.24 25);
-  --border: oklch(0.28 0 0);
-  --input: oklch(0.22 0 0);
-  --ring: oklch(0.88 0.27 152);
+  --radius: 0.75rem;
+  --background: oklch(0.15 0 0);            /* deep charcoal */
+  --foreground: oklch(0.96 0 0);            /* warm off-white */
+  --card: oklch(0.185 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.185 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.96 0.005 80);          /* near-white, slight warmth */
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.23 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.21 0 0);
+  --muted-foreground: oklch(0.6 0 0);
+  --accent: oklch(0.78 0.09 70);            /* muted warm sand, used sparingly */
+  --accent-foreground: oklch(0.15 0 0);
+  --destructive: oklch(0.6 0.18 25);
+  --destructive-foreground: oklch(0.96 0 0);
+  --danger: oklch(0.6 0.18 25);
+  --border: oklch(0.27 0 0);
+  --input: oklch(0.21 0 0);
+  --ring: oklch(0.78 0.09 70);
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
 
 @layer base {
   * { border-color: var(--color-border); }
@@ -71,42 +71,28 @@
     font-family: "Inter", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  .font-display { font-family: var(--font-display); letter-spacing: 0.02em; }
+  .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
   .font-mono { font-family: var(--font-mono); }
 }
 
 @layer utilities {
-  .frost {
-    background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.06);
+  .surface {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
   }
-  .frost-strong {
-    background: linear-gradient(135deg, rgba(0,255,136,0.06), rgba(255,255,255,0.02));
-    backdrop-filter: blur(24px);
-    border: 1px solid rgba(0,255,136,0.15);
+  .surface-subtle {
+    background: color-mix(in oklab, var(--color-card) 70%, transparent);
+    border: 1px solid var(--color-border);
   }
   .grid-noise {
     background-image:
-      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
     background-size: 32px 32px;
   }
-  .text-glow {
-    text-shadow: 0 0 24px oklch(0.88 0.27 152 / 0.45);
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
   }
-  @keyframes pulse-lock {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.6; transform: scale(1.05); }
-  }
-  .animate-pulse-lock { animation: pulse-lock 2s ease-in-out infinite; }
-  @keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-  }
-  .shimmer::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-    animation: shimmer 3s ease-in-out infinite;
-  }
+  .animate-pulse-soft { animation: pulse-soft 2.4s ease-in-out infinite; }
 }

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
 import { CountdownTimer } from "@/components/CountdownTimer";
-import { Zap } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
+import { Zap, Unlock, X, Check } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useGoals, useProfiles } from "@/lib/api/goals";
@@ -29,7 +30,7 @@ function Drops() {
 
   return (
     <div>
-      <TopBar title="DROPS" subtitle="live reveal feed" right={<Zap className="h-5 w-5 text-primary" />} />
+      <TopBar title="Drops" subtitle="live reveal feed" right={<Zap className="h-4 w-4 text-muted-foreground" />} />
 
       <div className="flex gap-2 px-5 pt-4">
         {filters.map(f => (
@@ -37,8 +38,8 @@ function Drops() {
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-all",
-              filter === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary/30 text-muted-foreground"
+              "rounded-full border px-3.5 py-1.5 text-[11px] transition-colors",
+              filter === f ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
             )}
           >
             {f}
@@ -48,18 +49,18 @@ function Drops() {
 
       {filter === "Soon" && (
         <section className="px-5 pt-6">
-          <h2 className="mb-3 font-display text-sm tracking-[0.25em] text-muted-foreground">DROPPING SOON</h2>
+          <h2 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Dropping soon</h2>
           <div className="flex flex-col gap-2">
-            {upcoming.length === 0 && <Empty msg="nothing scheduled. start a lock." />}
+            {upcoming.length === 0 && <Empty msg="Nothing scheduled." />}
             {upcoming.map(g => {
               const u = profiles.data?.[g.user_id];
               return (
-                <div key={g.id} className="frost flex items-center justify-between rounded-xl px-4 py-3">
+                <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary">{u?.avatar_emoji ?? "🔥"}</div>
+                    <Avatar name={u?.username} size="sm" />
                     <div>
-                      <div className="text-sm font-semibold">@{u?.username ?? "…"}</div>
-                      <div className="font-mono text-[10px] uppercase text-muted-foreground">{g.title}</div>
+                      <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
+                      <div className="text-[11px] text-muted-foreground">{g.title}</div>
                     </div>
                   </div>
                   <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
@@ -73,36 +74,40 @@ function Drops() {
       {filter === "Just Unlocked" && (
         <section className="px-5 pt-6">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-display text-sm tracking-[0.25em] text-muted-foreground">JUST UNLOCKED</h2>
-            <span className="font-mono text-[10px] text-primary animate-pulse-lock">● LIVE</span>
+            <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Just unlocked</h2>
+            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse-soft" /> live
+            </span>
           </div>
           <div className="flex flex-col gap-3">
-            {unlocked.length === 0 && <Empty msg="no reveals yet. be the first to crack." />}
+            {unlocked.length === 0 && <Empty msg="No reveals yet." />}
             {unlocked.map(g => {
               const u = profiles.data?.[g.user_id];
               const c = counts.data?.[g.id] ?? 0;
               const won = c > 0;
+              const Icon = won ? Unlock : X;
               return (
-                <article key={g.id} className={cn("relative overflow-hidden rounded-2xl border bg-card", won ? "border-primary/30" : "border-destructive/40")}>
-                  <div className={cn("relative aspect-[16/9] overflow-hidden", won ? "bg-gradient-to-br from-primary/20 via-card to-card" : "bg-gradient-to-br from-destructive/30 via-card to-card")}>
-                    <div className="absolute inset-0 grid-noise opacity-30" />
-                    <div className="relative flex h-full flex-col items-center justify-center gap-2">
-                      <div className="text-7xl">{won ? "🔓" : "💀"}</div>
-                      <div className={cn("font-display text-xl tracking-widest", won ? "text-primary text-glow" : "text-destructive")}>
-                        {won ? "VAULT CRACKED ✓" : "GOAL MISSED ✗"}
+                <article key={g.id} className="surface relative overflow-hidden rounded-2xl">
+                  <div className="relative aspect-[16/9] overflow-hidden border-b border-border bg-muted">
+                    <div className="absolute inset-0 grid-noise opacity-40" />
+                    <div className="relative flex h-full flex-col items-center justify-center gap-3">
+                      <Icon className={cn("h-9 w-9", won ? "text-foreground" : "text-destructive")} strokeWidth={1.4} />
+                      <div className={cn("text-[11px] uppercase tracking-[0.3em]", won ? "text-muted-foreground" : "text-destructive")}>
+                        {won ? "vault opened" : "goal missed"}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary">{u?.avatar_emoji ?? "🔥"}</div>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={u?.username} size="sm" />
                       <div>
-                        <div className="text-sm font-semibold">@{u?.username ?? "…"}</div>
-                        <div className="font-mono text-[10px] uppercase text-muted-foreground">{g.title}</div>
+                        <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
+                        <div className="text-[11px] text-muted-foreground">{g.title}</div>
                       </div>
                     </div>
-                    <div className="text-right font-mono text-[10px] uppercase text-muted-foreground">
-                      <div>{c} posts</div>
+                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      {won && <Check className="h-3 w-3" />}
+                      <span>{c} posts</span>
                     </div>
                   </div>
                 </article>
@@ -117,8 +122,8 @@ function Drops() {
 
 function Empty({ msg }: { msg: string }) {
   return (
-    <div className="frost rounded-xl px-4 py-6 text-center">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{msg}</p>
+    <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
+      <p className="text-[12px] text-muted-foreground">{msg}</p>
     </div>
   );
 }

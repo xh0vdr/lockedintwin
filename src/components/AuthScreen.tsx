@@ -40,28 +40,28 @@ export function AuthScreen() {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background px-6 py-10">
       <div className="flex flex-1 flex-col justify-center">
-        <div className="mb-10 flex flex-col items-center gap-3">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-[0_0_40px_rgba(0,255,136,0.5)]">
-            <Lock className="h-8 w-8 text-primary-foreground" strokeWidth={3} />
+        <div className="mb-12 flex flex-col items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-card">
+            <Lock className="h-5 w-5 text-foreground" strokeWidth={1.8} />
           </div>
-          <h1 className="font-display text-5xl tracking-[0.2em] text-glow">LOCKEDIN</h1>
-          <p className="text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            post to commit · not perform
+          <h1 className="font-display text-5xl leading-none">Lockedin</h1>
+          <p className="text-center text-[12px] text-muted-foreground">
+            Post to commit, not to perform.
           </p>
         </div>
 
-        <div className="mb-5 flex gap-2 rounded-xl border border-border bg-secondary/30 p-1">
+        <div className="mb-5 flex gap-1 rounded-full border border-border bg-card p-1">
           {(["signup", "login"] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => { setMode(m); setErr(null); }}
               className={cn(
-                "flex-1 rounded-lg py-2 font-display text-xs tracking-[0.25em]",
-                mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                "flex-1 rounded-full py-2 text-xs transition-colors",
+                mode === m ? "bg-foreground text-background" : "text-muted-foreground"
               )}
             >
-              {m === "signup" ? "NEW LOCK" : "RETURN"}
+              {m === "signup" ? "Sign up" : "Log in"}
             </button>
           ))}
         </div>
@@ -73,7 +73,7 @@ export function AuthScreen() {
               onChange={(e) => setUsername(e.target.value)}
               placeholder="username"
               autoComplete="username"
-              className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-primary"
+              className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
               required
             />
           )}
@@ -83,7 +83,7 @@ export function AuthScreen() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="email"
             autoComplete="email"
-            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-primary"
+            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
             required
           />
           <input
@@ -93,26 +93,26 @@ export function AuthScreen() {
             placeholder="password (8+ chars)"
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             minLength={8}
-            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-primary"
+            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
             required
           />
           {err && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-[11px] text-destructive">
+            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
               {err}
             </div>
           )}
           <button
             type="submit"
             disabled={busy}
-            className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-primary py-4 font-display tracking-[0.3em] text-primary-foreground shadow-[0_0_24px_rgba(0,255,136,0.4)] disabled:opacity-50"
+            className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" strokeWidth={3} />}
-            {mode === "signup" ? "LOCK IN" : "ENTER VAULT"}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" strokeWidth={2} />}
+            {mode === "signup" ? "Lock in" : "Enter vault"}
           </button>
         </form>
 
-        <p className="mt-8 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          no edits · no deletes · just receipts
+        <p className="mt-10 text-center text-[11px] text-muted-foreground">
+          No edits. No deletes. Just receipts.
         </p>
       </div>
     </div>

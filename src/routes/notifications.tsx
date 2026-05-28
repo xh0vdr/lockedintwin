@@ -27,34 +27,32 @@ function Notifications() {
 
   return (
     <div>
-      <TopBar title="ALERTS" subtitle="prioritized · reveals first" />
-      <div className="flex flex-col gap-3 px-5 pt-5">
-        {q.isLoading && <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>}
+      <TopBar title="Alerts" subtitle="reveals first" />
+      <div className="flex flex-col gap-2 px-5 pt-5">
+        {q.isLoading && <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
         {!q.isLoading && (q.data ?? []).length === 0 && (
-          <div className="frost rounded-xl px-4 py-8 text-center">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-              no alerts. the vault is silent.
-            </p>
+          <div className="surface-subtle rounded-2xl px-4 py-8 text-center">
+            <p className="text-[12px] text-muted-foreground">No alerts. The vault is silent.</p>
           </div>
         )}
         {(q.data ?? []).map(n => {
           const Icon = iconFor(n.type);
           const danger = n.type.includes("miss") || n.type.includes("streak");
           return (
-            <div key={n.id} className={cn("frost flex items-start gap-3 rounded-xl px-4 py-3", danger && "border-destructive/40 bg-destructive/5")}>
+            <div key={n.id} className={cn("surface flex items-start gap-3 rounded-2xl px-4 py-3", danger && "border-destructive/30")}>
               <div className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-                danger ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border",
+                danger ? "text-destructive" : "text-foreground"
               )}>
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4" strokeWidth={1.8} />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-semibold leading-snug">{n.data?.title ?? n.type}</div>
+                <div className="text-sm leading-snug">{n.data?.title ?? n.type}</div>
                 {n.data?.meta && (
-                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{n.data.meta}</div>
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">{n.data.meta}</div>
                 )}
               </div>
-              <span className="font-mono text-[10px] uppercase text-muted-foreground">{timeAgo(n.created_at)}</span>
+              <span className="font-mono text-[10px] text-muted-foreground">{timeAgo(n.created_at)}</span>
             </div>
           );
         })}
