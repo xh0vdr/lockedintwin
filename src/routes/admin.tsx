@@ -97,6 +97,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
   const del = useDeleteUserAdmin();
   const resetCooldown = useResetFreezeCooldownAdmin();
   const giveFreeze = useGiveFreezeAdmin();
+  const resetPw = useAdminResetPassword();
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<any>({});
 
