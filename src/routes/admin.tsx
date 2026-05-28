@@ -31,7 +31,7 @@ export const Route = createFileRoute("/admin")({
   }),
 });
 
-type Tab = "users" | "goals" | "posts";
+type Tab = "users" | "goals" | "posts" | "comments" | "log";
 
 function AdminPage() {
   const { user, loading } = useAuth();
