@@ -18,7 +18,7 @@ import { useIsAdmin } from "@/lib/api/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function DailyFeed({ scope }: { scope: "friends" | "discover" }) {
+export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) {
   const { user } = useAuth();
   const feed = useDailyFeed();
   const friendIds = useFriendIds();
@@ -27,6 +27,7 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" }) {
 
   const visible = (feed.data ?? []).filter((p) => {
     if (p.user_id === user?.id) return true;
+    if (scope === "all") return true;
     return scope === "friends" ? friendSet.has(p.user_id) : true;
   });
   const profiles = useProfiles(visible.map((p) => p.user_id));
@@ -86,7 +87,7 @@ function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
     <div className="rounded-2xl border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Post your day</span>
-        <span className="text-[10px] text-muted-foreground">1–2 photos · once a day</span>
+        <span className="text-[10px] text-muted-foreground">up to 4 photos · once a day</span>
       </div>
       {previews.length > 0 && (
         <div className="mb-2 grid grid-cols-2 gap-2">
@@ -119,7 +120,7 @@ function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
           multiple
           className="hidden"
           onChange={(e) => {
-            const picked = Array.from(e.target.files ?? []).slice(0, 2);
+            const picked = Array.from(e.target.files ?? []).slice(0, 4);
             setFiles(picked);
           }}
         />

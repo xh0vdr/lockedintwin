@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { SealedTile } from "@/components/SealedTile";
 import { GoalChip } from "@/components/GoalChip";
@@ -11,6 +12,7 @@ import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { DailyFeed } from "@/components/DailyFeed";
+import { PullToRefresh } from "@/components/PullToRefresh";
 
 export const Route = createFileRoute("/")({
   component: Vault,
@@ -28,10 +30,11 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type FeedTab = "friends" | "discover";
+type FeedTab = "friends" | "discover" | "daily";
 
 function Vault() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [tab, setTab] = useState<FeedTab>("friends");
   const myProfile = useMyProfile();
   const goals = useGoals();
@@ -53,8 +56,21 @@ function Vault() {
 
   const goalById = new Map((goals.data ?? []).map((g) => [g.id, g]));
 
+  const handleRefresh = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["feed-posts"] }),
+      qc.invalidateQueries({ queryKey: ["goals"] }),
+      qc.invalidateQueries({ queryKey: ["goal-post-counts"] }),
+      qc.invalidateQueries({ queryKey: ["daily-feed"] }),
+      qc.invalidateQueries({ queryKey: ["daily-today"] }),
+      qc.invalidateQueries({ queryKey: ["friend-requests", user?.id] }),
+      qc.invalidateQueries({ queryKey: ["my-profile", user?.id] }),
+    ]);
+  };
+
   return (
     <div>
+      <PullToRefresh onRefresh={handleRefresh} />
       <TopBar
         title="Lockedin"
         subtitle="the vault"
@@ -96,9 +112,11 @@ function Vault() {
         )}
       </section>
 
-      <section className="mt-7 px-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Fresh seals</h2>
+      <section className="mt-7 px-5 pb-6">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            {tab === "daily" ? "Daily" : "Fresh seals"}
+          </h2>
           <div className="surface-subtle flex rounded-full p-0.5 text-[11px]">
             <TabButton active={tab === "friends"} onClick={() => setTab("friends")}>
               Friends
@@ -106,10 +124,15 @@ function Vault() {
             <TabButton active={tab === "discover"} onClick={() => setTab("discover")}>
               Discover
             </TabButton>
+            <TabButton active={tab === "daily"} onClick={() => setTab("daily")}>
+              Daily
+            </TabButton>
           </div>
         </div>
 
-        {posts.isLoading ? (
+        {tab === "daily" ? (
+          <DailyFeed scope="all" />
+        ) : posts.isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
@@ -147,14 +170,6 @@ function Vault() {
             })}
           </div>
         )}
-      </section>
-
-      <section className="mt-7 px-5 pb-6">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Daily</h2>
-          <span className="font-mono text-[10px] text-muted-foreground">unsealed · {tab}</span>
-        </div>
-        <DailyFeed scope={tab} />
       </section>
     </div>
   );

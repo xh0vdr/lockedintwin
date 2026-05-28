@@ -57,7 +57,7 @@ export function useCreateDailyPost() {
   return useMutation({
     mutationFn: async ({ files, caption }: { files: File[]; caption: string }) => {
       if (!user) throw new Error("Not signed in");
-      if (files.length < 1 || files.length > 2) throw new Error("Pick 1 or 2 photos");
+      if (files.length < 1 || files.length > 4) throw new Error("Pick 1 to 4 photos");
       const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
       const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
       const paths: string[] = [];
