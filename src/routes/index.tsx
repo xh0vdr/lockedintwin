@@ -10,6 +10,7 @@ import { useFriendIds } from "@/lib/api/friends";
 import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { DailyFeed } from "@/components/DailyFeed";
 
 export const Route = createFileRoute("/")({
   component: Vault,
@@ -146,6 +147,14 @@ function Vault() {
             })}
           </div>
         )}
+      </section>
+
+      <section className="mt-7 px-5 pb-6">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Daily</h2>
+          <span className="font-mono text-[10px] text-muted-foreground">unsealed · {tab}</span>
+        </div>
+        <DailyFeed scope={tab} />
       </section>
     </div>
   );
