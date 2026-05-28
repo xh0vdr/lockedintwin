@@ -115,60 +115,29 @@ function Profile() {
           <Stat icon={Lock} label="Sealed" value={String(totalSealed)} />
         </div>
 
-        <button
-          onClick={handleFreeze}
-          disabled={!freezeAvailable || useFreeze.isPending}
-          className={cn(
-            "mt-3 flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors",
-            freezeAvailable
-              ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
-              : "border-border bg-muted/40 text-muted-foreground",
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <Snowflake className="h-4 w-4" />
-            {freezeAvailable ? "Use streak freeze" : "Freeze used this week"}
-          </span>
-          <span className="text-[11px] text-muted-foreground">1 / week</span>
-        </button>
-        {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
+        {(profile.data?.streak ?? 0) === 0 && (
+          <>
+            <button
+              onClick={handleFreeze}
+              disabled={!freezeAvailable || useFreeze.isPending}
+              className={cn(
+                "mt-3 flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors",
+                freezeAvailable
+                  ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
+                  : "border-border bg-muted/40 text-muted-foreground",
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Snowflake className="h-4 w-4" />
+                {freezeAvailable ? "Streak ended — use freeze to save it" : "Freeze used this week"}
+              </span>
+              <span className="text-[11px] text-muted-foreground">1 / week</span>
+            </button>
+            {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
+          </>
+        )}
       </section>
 
-      <section className="mt-8 px-5">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Cadence</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {cadences.map(c => {
-            const active = profile.data?.post_cadence === c.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => updateSettings.mutate({ post_cadence: c.id })}
-                className={cn(
-                  "rounded-xl border px-2 py-2 text-[11px] transition-colors",
-                  active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground",
-                )}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-3 flex items-center justify-between rounded-2xl border border-border px-4 py-3">
-          <div>
-            <div className="text-sm">Daily cutoff</div>
-            <div className="text-[11px] text-muted-foreground">When we nudge you (UTC hour)</div>
-          </div>
-          <select
-            value={profile.data?.daily_cutoff_hour ?? 22}
-            onChange={(e) => updateSettings.mutate({ daily_cutoff_hour: +e.target.value })}
-            className="rounded-lg border border-border bg-input px-2 py-1 text-sm"
-          >
-            {Array.from({ length: 24 }, (_, i) => (
-              <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
-            ))}
-          </select>
-        </div>
-      </section>
 
       {pinned.length > 0 && (
         <section className="mt-8 px-5">
@@ -256,6 +225,42 @@ function Profile() {
           </Link>
         </section>
       )}
+
+      <section className="mt-8 px-5 pb-8">
+        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Cadence</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {cadences.map(c => {
+            const active = profile.data?.post_cadence === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => updateSettings.mutate({ post_cadence: c.id })}
+                className={cn(
+                  "rounded-xl border px-2 py-2 text-[11px] transition-colors",
+                  active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground",
+                )}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex items-center justify-between rounded-2xl border border-border px-4 py-3">
+          <div>
+            <div className="text-sm">Daily cutoff</div>
+            <div className="text-[11px] text-muted-foreground">When we nudge you (UTC hour)</div>
+          </div>
+          <select
+            value={profile.data?.daily_cutoff_hour ?? 22}
+            onChange={(e) => updateSettings.mutate({ daily_cutoff_hour: +e.target.value })}
+            className="rounded-lg border border-border bg-input px-2 py-1 text-sm"
+          >
+            {Array.from({ length: 24 }, (_, i) => (
+              <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
+            ))}
+          </select>
+        </div>
+      </section>
     </div>
   );
 }
