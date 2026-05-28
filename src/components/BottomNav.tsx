@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Zap, Plus, Bell, User } from "lucide-react";
+import { Home, Zap, Plus, Users, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = { to: string; icon: typeof Home; label: string; primary?: boolean };
@@ -7,7 +7,7 @@ const tabs: Tab[] = [
   { to: "/", icon: Home, label: "Vault" },
   { to: "/drops", icon: Zap, label: "Drops" },
   { to: "/create", icon: Plus, label: "Seal", primary: true },
-  { to: "/notifications", icon: Bell, label: "Alerts" },
+  { to: "/friends", icon: Users, label: "Friends" },
   { to: "/profile", icon: User, label: "You" },
 ];
 
