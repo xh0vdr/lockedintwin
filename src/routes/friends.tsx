@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, X, UserPlus, Loader2, Search } from "lucide-react";
+import { Check, X, UserPlus, Loader2, Search } from "lucide-react";
 import { useProfiles } from "@/lib/api/goals";
 import {
   useFriendRequests,
@@ -69,18 +69,8 @@ function FriendsPage() {
 
   return (
     <div>
-      <TopBar
-        title="Friends"
-        subtitle="your circle"
-        left={
-          <Link
-            to="/"
-            className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        }
-      />
+      <TopBar title="Friends" subtitle="your circle" />
+
 
       <section className="px-5 pt-6">
         <FindPeople />
