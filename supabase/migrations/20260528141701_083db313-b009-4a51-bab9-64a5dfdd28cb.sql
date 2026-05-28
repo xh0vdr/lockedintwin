@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.daily_posts_one_per_day;
