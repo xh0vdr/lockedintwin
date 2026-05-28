@@ -1,4 +1,5 @@
 import { Lock, Flame, Eye, Image as ImageIcon, FileText } from "lucide-react";
+import { useRef, useState } from "react";
 import { CountdownTimer } from "./CountdownTimer";
 import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export interface TileGoal {
   title: string;
   category: string;
   deadline: string;
+  created_at: string;
 }
 export interface TileProfile {
   username: string;
