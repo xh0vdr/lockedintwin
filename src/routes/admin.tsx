@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History, Snowflake } from "lucide-react";
+import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History, Snowflake, Gift } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import {
   useAllRevealComments,
   useDeleteCommentAdmin,
   useTogglePinAdmin,
-  useGrantFreezeAdmin,
+  useResetFreezeCooldownAdmin,
+  useGiveFreezeAdmin,
 } from "@/lib/api/admin";
 
 export const Route = createFileRoute("/admin")({

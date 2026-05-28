@@ -219,7 +219,16 @@ export function useGiveFreezeAdmin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (userId: string) => {
-      const { error } = await supabase.rpc("give_bonus_freeze", { _user_id: userId });
+      const { data: profile, error: fetchErr } = await supabase
+        .from("profiles")
+        .select("bonus_freezes")
+        .eq("id", userId)
+        .single();
+      if (fetchErr) throw fetchErr;
+      const { error } = await supabase
+        .from("profiles")
+        .update({ bonus_freezes: (profile?.bonus_freezes ?? 0) + 1 })
+        .eq("id", userId);
       if (error) throw error;
     },
     onSuccess: () => {
