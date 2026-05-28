@@ -1,0 +1,99 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+export type DailyPostRow = {
+  id: string;
+  user_id: string;
+  caption: string | null;
+  image_paths: string[];
+  created_at: string;
+  post_date: string;
+};
+
+export function useDailyFeed() {
+  return useQuery({
+    queryKey: ["daily-feed"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("daily_posts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data ?? []) as DailyPostRow[];
+    },
+  });
+}
+
+export function useMyDailyToday() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["daily-today", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const today = new Date().toISOString().slice(0, 10);
+      const { data, error } = await supabase
+        .from("daily_posts")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("post_date", today)
+        .maybeSingle();
+      if (error) throw error;
+      return data as DailyPostRow | null;
+    },
+    enabled: !!user,
+  });
+}
+
+export function dailyImageUrl(path: string) {
+  const { data } = supabase.storage.from("daily-posts").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+export function useCreateDailyPost() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ files, caption }: { files: File[]; caption: string }) => {
+      if (!user) throw new Error("Not signed in");
+      if (files.length < 1 || files.length > 2) throw new Error("Pick 1 or 2 photos");
+      const paths: string[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+        const path = `${user.id}/${Date.now()}-${i}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("daily-posts")
+          .upload(path, f, { contentType: f.type, upsert: false });
+        if (upErr) throw upErr;
+        paths.push(path);
+      }
+      const { error } = await supabase.from("daily_posts").insert({
+        user_id: user.id,
+        caption: caption.trim() || null,
+        image_paths: paths,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["daily-feed"] });
+      qc.invalidateQueries({ queryKey: ["daily-today"] });
+    },
+  });
+}
+
+export function useDeleteDailyPost() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (post: DailyPostRow) => {
+      await supabase.storage.from("daily-posts").remove(post.image_paths);
+      const { error } = await supabase.from("daily_posts").delete().eq("id", post.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["daily-feed"] });
+      qc.invalidateQueries({ queryKey: ["daily-today"] });
+    },
+  });
+}
