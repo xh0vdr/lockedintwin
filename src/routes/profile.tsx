@@ -52,7 +52,9 @@ function Profile() {
   const freezeUsedAt = profile.data?.streak_freeze_used_at
     ? new Date(profile.data.streak_freeze_used_at).getTime()
     : 0;
-  const freezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
+  const weeklyFreezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
+  const bonusFreezes = profile.data?.bonus_freezes ?? 0;
+  const freezeAvailable = weeklyFreezeAvailable || bonusFreezes > 0;
 
   async function handleFreeze() {
     setFreezeErr(null);
