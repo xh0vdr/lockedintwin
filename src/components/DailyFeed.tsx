@@ -145,8 +145,8 @@ function DailyCard({
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between px-3 py-2">
         <Link
-          to={isMine ? "/profile" : "/u/$username"}
-          params={isMine ? undefined : { username: username ?? "" }}
+          to="/u/$username"
+          params={{ username: username ?? "" }}
           className="flex items-center gap-2 hover:opacity-80"
         >
           <span className="text-base">{emoji}</span>
