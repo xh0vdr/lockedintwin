@@ -14,13 +14,199 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: []
+      }
+      goals: {
+        Row: {
+          buddy_id: string | null
+          category: string
+          created_at: string
+          deadline: string
+          format: string
+          id: string
+          status: string
+          title: string
+          user_id: string
+          why: string | null
+        }
+        Insert: {
+          buddy_id?: string | null
+          category: string
+          created_at?: string
+          deadline: string
+          format?: string
+          id?: string
+          status?: string
+          title: string
+          user_id: string
+          why?: string | null
+        }
+        Update: {
+          buddy_id?: string | null
+          category?: string
+          created_at?: string
+          deadline?: string
+          format?: string
+          id?: string
+          status?: string
+          title?: string
+          user_id?: string
+          why?: string | null
+        }
+        Relationships: []
+      }
+      hype_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          reaction: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          reaction: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hype_reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "sealed_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          read: boolean
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_emoji: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          streak: number
+          username: string
+          vault_score: number
+        }
+        Insert: {
+          avatar_emoji?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          streak?: number
+          username: string
+          vault_score?: number
+        }
+        Update: {
+          avatar_emoji?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          streak?: number
+          username?: string
+          vault_score?: number
+        }
+        Relationships: []
+      }
+      sealed_posts: {
+        Row: {
+          caption: string | null
+          content_type: string
+          created_at: string
+          goal_id: string
+          id: string
+          media_path: string | null
+          text_content: string | null
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          content_type: string
+          created_at?: string
+          goal_id: string
+          id?: string
+          media_path?: string | null
+          text_content?: string | null
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          content_type?: string
+          created_at?: string
+          goal_id?: string
+          id?: string
+          media_path?: string | null
+          text_content?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sealed_posts_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
