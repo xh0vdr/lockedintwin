@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -63,6 +63,8 @@ function RootComponent() {
 
 function AuthGate() {
   const { user, loading } = useAuth();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const isChat = path.startsWith("/messages/") && path !== "/messages";
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -73,7 +75,7 @@ function AuthGate() {
   if (!user) return <AuthScreen />;
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
-      <main className="flex-1 pb-28">
+      <main className={isChat ? "flex-1" : "flex-1 pb-28"}>
         <Outlet />
       </main>
       <BottomNav />

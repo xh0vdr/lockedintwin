@@ -13,6 +13,8 @@ const tabs: Tab[] = [
 
 export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  // Hide on chat detail so the message composer can sit at the bottom.
+  if (path.startsWith("/messages/") && path !== "/messages") return null;
   return (
     <nav className="fixed bottom-0 left-1/2 z-50 w-full max-w-md -translate-x-1/2 border-t border-border bg-background/95 backdrop-blur-xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="grid grid-cols-5 px-2 pt-2 pb-2">
