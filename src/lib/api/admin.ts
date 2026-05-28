@@ -198,7 +198,7 @@ export function useTogglePinAdmin() {
   });
 }
 
-export function useGrantFreezeAdmin() {
+export function useResetFreezeCooldownAdmin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (userId: string) => {
@@ -206,6 +206,20 @@ export function useGrantFreezeAdmin() {
         .from("profiles")
         .update({ streak_freeze_used_at: null })
         .eq("id", userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-profiles"] });
+      qc.invalidateQueries({ queryKey: ["my-profile"] });
+    },
+  });
+}
+
+export function useGiveFreezeAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc("give_bonus_freeze", { _user_id: userId });
       if (error) throw error;
     },
     onSuccess: () => {
