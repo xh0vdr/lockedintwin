@@ -8,7 +8,6 @@ import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
 import {
-  useUpdateProfileSettings,
   useUploadAvatar,
   useUseStreakFreeze,
 } from "@/lib/api/profile-settings";
@@ -25,19 +24,12 @@ export const Route = createFileRoute("/profile")({
   }),
 });
 
-const cadences = [
-  { id: "daily", label: "Daily" },
-  { id: "every_other", label: "Every other day" },
-  { id: "weekly", label: "Weekly" },
-] as const;
-
 function Profile() {
   const { signOut } = useAuth();
   const profile = useMyProfile();
   const isAdmin = useIsAdmin();
   const myGoals = useMyGoals();
   const counts = useGoalPostCounts();
-  const updateSettings = useUpdateProfileSettings();
   const uploadAvatar = useUploadAvatar();
   const useFreeze = useUseStreakFreeze();
   const fileRef = useRef<HTMLInputElement>(null);
