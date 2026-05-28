@@ -35,9 +35,28 @@ export function useNotifications() {
     const ch = supabase.channel(`notif-rt-${user.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => {
         qc.invalidateQueries({ queryKey: ["notifications", user.id] });
+        qc.invalidateQueries({ queryKey: ["notifications-unread", user.id] });
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [qc, user]);
   return q;
+}
+
+export function useUnreadNotificationCount() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["notifications-unread", user?.id],
+    queryFn: async () => {
+      if (!user) return 0;
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("read", false);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    enabled: !!user,
+  });
 }

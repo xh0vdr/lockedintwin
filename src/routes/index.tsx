@@ -7,6 +7,7 @@ import { Flame, Loader2, Bell } from "lucide-react";
 import { useGoals, useMyGoals, useMyProfile, useProfiles } from "@/lib/api/goals";
 import { useFeedPosts, useGoalPostCounts, usePostReactions } from "@/lib/api/posts";
 import { useFriendIds } from "@/lib/api/friends";
+import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -38,6 +39,7 @@ function Vault() {
   const counts = useGoalPostCounts();
   const friendIds = useFriendIds();
   const friendSet = new Set(friendIds.data);
+  const unread = useUnreadNotificationCount();
 
   const visiblePosts = (posts.data ?? []).filter((p) => {
     if (p.user_id === user?.id) return true; // always see your own
@@ -59,10 +61,13 @@ function Vault() {
           <div className="flex items-center gap-2">
             <Link
               to="/notifications"
-              className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+              className="relative rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
               aria-label="Alerts"
             >
               <Bell className="h-4 w-4" />
+              {(unread.data ?? 0) > 0 && (
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
+              )}
             </Link>
             <div className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
               <Flame className="h-3.5 w-3.5 text-accent" />

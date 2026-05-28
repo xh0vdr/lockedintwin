@@ -1,4 +1,5 @@
 import { Lock, Flame, Eye, Image as ImageIcon, FileText } from "lucide-react";
+import { useRef, useState } from "react";
 import { CountdownTimer } from "./CountdownTimer";
 import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export interface TileGoal {
   title: string;
   category: string;
   deadline: string;
+  created_at: string;
 }
 export interface TileProfile {
   username: string;
@@ -59,8 +61,54 @@ export function SealedTile({
     toggle.mutate({ postId: post.id, reaction: r, on: !myReactions.has(r) });
   }
 
+  // Swipe-to-hype: right-swipe past threshold fires 🔒 reaction
+  const startX = useRef<number | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [flash, setFlash] = useState(false);
+  const SWIPE_THRESHOLD = 80;
+
+  function onTouchStart(e: React.TouchEvent) {
+    startX.current = e.touches[0].clientX;
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    if (startX.current == null) return;
+    const dx = e.touches[0].clientX - startX.current;
+    if (dx > 0) setDragX(Math.min(dx, 140));
+  }
+  function onTouchEnd() {
+    if (dragX > SWIPE_THRESHOLD) {
+      if (!myReactions.has("lock")) {
+        toggle.mutate({ postId: post.id, reaction: "lock", on: true });
+        try { navigator.vibrate?.(30); } catch {}
+      }
+      setFlash(true);
+      setTimeout(() => setFlash(false), 500);
+    }
+    setDragX(0);
+    startX.current = null;
+  }
+
   return (
-    <article className="surface relative overflow-hidden rounded-2xl">
+    <article
+      className="surface relative overflow-hidden rounded-2xl touch-pan-y"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      style={{ transform: dragX ? `translateX(${dragX * 0.3}px)` : undefined, transition: dragX ? "none" : "transform 200ms" }}
+    >
+      {dragX > 20 && (
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-4"
+          style={{ opacity: Math.min(1, dragX / SWIPE_THRESHOLD) }}
+        >
+          <div className="rounded-full bg-foreground/10 p-2 backdrop-blur">
+            <Lock className="h-4 w-4 text-foreground" strokeWidth={2.4} />
+          </div>
+        </div>
+      )}
+      {flash && (
+        <div className="pointer-events-none absolute inset-0 z-10 animate-pulse-soft rounded-2xl ring-2 ring-foreground/40" />
+      )}
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <div className="flex items-center gap-2.5">
           <Avatar name={profile?.username} size="sm" />
@@ -108,7 +156,7 @@ export function SealedTile({
               <CountdownTimer target={deadlineMs} size="md" />
             </div>
             {/* Progress bar — fills as deadline approaches */}
-            <SealProgress goalId={goal.id} deadlineMs={deadlineMs} />
+            <SealProgress goalId={goal.id} deadlineMs={deadlineMs} createdMs={new Date(goal.created_at).getTime()} />
           </>
         )}
         {revealedContent && (
@@ -194,14 +242,11 @@ function ghostGradient(seed: string) {
 }
 
 // Progress bar across the bottom of a sealed tile — fills from 0 → 100% as
-// the deadline approaches, so the lock visibly "records progress" over time.
-function SealProgress({ goalId, deadlineMs }: { goalId: string; deadlineMs: number }) {
-  // We don't know the goal's created_at here; approximate from a 7-day window
-  // back from the deadline. Good enough for visual progress feedback.
-  const windowMs = 7 * 86_400_000;
-  const startMs = deadlineMs - windowMs;
+// the deadline approaches, using the goal's actual created_at window.
+function SealProgress({ goalId, deadlineMs, createdMs }: { goalId: string; deadlineMs: number; createdMs: number }) {
+  const windowMs = Math.max(1, deadlineMs - createdMs);
   const now = Date.now();
-  const pct = Math.max(0, Math.min(100, ((now - startMs) / windowMs) * 100));
+  const pct = Math.max(0, Math.min(100, ((now - createdMs) / windowMs) * 100));
   return (
     <div className="absolute inset-x-0 bottom-0 h-1 bg-foreground/5" aria-hidden data-goal={goalId}>
       <div
