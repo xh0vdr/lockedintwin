@@ -15,15 +15,15 @@ export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="fixed bottom-0 left-1/2 z-50 w-full max-w-md -translate-x-1/2 border-t border-border bg-background/95 backdrop-blur-xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div className="grid grid-cols-5 px-2 pt-2 pb-3">
+      <div className="grid grid-cols-5 px-2 pt-2 pb-2">
         {tabs.map((t) => {
           const active = path === t.to;
           const Icon = t.icon;
           if (t.primary) {
             return (
-              <Link key={t.to} to={t.to} className="flex flex-col items-center gap-1">
-                <div className="flex h-11 w-11 -translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <Icon className="h-5 w-5" strokeWidth={2.2} />
+              <Link key={t.to} to={t.to} className="flex flex-col items-center gap-1 py-1">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Icon className="h-4 w-4" strokeWidth={2.2} />
                 </div>
                 <span className="text-[10px] text-muted-foreground">{t.label}</span>
               </Link>
