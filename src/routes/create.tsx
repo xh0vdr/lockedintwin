@@ -80,6 +80,7 @@ function Create() {
         caption: caption || undefined,
         file: postType === "photo" ? file : null,
       });
+      try { navigator.vibrate?.(200); } catch {}
       setStep("sealed");
     } catch (e: any) { setErr(e.message); }
   }
