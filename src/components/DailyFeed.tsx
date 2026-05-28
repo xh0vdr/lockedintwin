@@ -102,7 +102,7 @@ function DailyComposer() {
           multiple
           className="hidden"
           onChange={(e) => {
-            const picked = Array.from(e.target.files ?? []).slice(0, 4);
+            const picked = Array.from(e.target.files ?? []).slice(0, 2);
             setFiles(picked);
           }}
         />
