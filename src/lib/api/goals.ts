@@ -39,7 +39,7 @@ export function useGoals() {
     },
   });
   useEffect(() => {
-    const ch = supabase.channel("goals-rt")
+    const ch = supabase.channel(`goals-rt-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "goals" }, () => {
         qc.invalidateQueries({ queryKey: ["goals"] });
       })
