@@ -7,7 +7,21 @@ import { useMyGoals, useMyProfile } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/profile")({ component: Profile });
+export const Route = createFileRoute("/profile")({
+  component: Profile,
+  head: () => ({
+    meta: [
+      { title: "Profile — Your Vault Stats" },
+      { name: "description", content: "View your vault score, streak, sealed posts, active locks, and revealed goals on LOCKEDIN." },
+      { property: "og:title", content: "Profile — Your Vault Stats" },
+      { property: "og:description", content: "View your vault score, streak, sealed posts, active locks, and revealed goals on LOCKEDIN." },
+      { property: "og:url", content: "https://vault-drop-time.lovable.app/profile" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://vault-drop-time.lovable.app/profile" },
+    ],
+  }),
+});
 
 function Profile() {
   const { signOut } = useAuth();

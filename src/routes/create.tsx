@@ -6,7 +6,21 @@ import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
 
-export const Route = createFileRoute("/create")({ component: Create });
+export const Route = createFileRoute("/create")({
+  component: Create,
+  head: () => ({
+    meta: [
+      { title: "Seal a Post — LOCKEDIN" },
+      { name: "description", content: "Create a new lock, set a deadline, and seal a photo or text post. No previews until reveal day." },
+      { property: "og:title", content: "Seal a Post — LOCKEDIN" },
+      { property: "og:description", content: "Create a new lock, set a deadline, and seal a photo or text post. No previews until reveal day." },
+      { property: "og:url", content: "https://vault-drop-time.lovable.app/create" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://vault-drop-time.lovable.app/create" },
+    ],
+  }),
+});
 
 const categories = ["Career", "Fitness", "Creative", "Academic", "Personal", "Side Hustle", "Mental Health"] as const;
 const formats = [

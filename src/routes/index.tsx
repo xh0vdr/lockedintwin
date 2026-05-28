@@ -6,7 +6,21 @@ import { Flame, Loader2 } from "lucide-react";
 import { useGoals, useMyGoals, useMyProfile, useProfiles } from "@/lib/api/goals";
 import { useFeedPosts, useGoalPostCounts, usePostReactions } from "@/lib/api/posts";
 
-export const Route = createFileRoute("/")({ component: Vault });
+export const Route = createFileRoute("/")({
+  component: Vault,
+  head: () => ({
+    meta: [
+      { title: "Vault — Your sealed goals & drops" },
+      { name: "description", content: "Browse active locks, fresh seals, and track your streak on LOCKEDIN. Post to commit, not perform." },
+      { property: "og:title", content: "Vault — Your sealed goals & drops" },
+      { property: "og:description", content: "Browse active locks, fresh seals, and track your streak on LOCKEDIN. Post to commit, not perform." },
+      { property: "og:url", content: "https://vault-drop-time.lovable.app/" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://vault-drop-time.lovable.app/" },
+    ],
+  }),
+});
 
 function Vault() {
   const myProfile = useMyProfile();

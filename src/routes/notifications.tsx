@@ -4,7 +4,21 @@ import { Lock, Flame, Zap, Eye, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/api/notifications";
 
-export const Route = createFileRoute("/notifications")({ component: Notifications });
+export const Route = createFileRoute("/notifications")({
+  component: Notifications,
+  head: () => ({
+    meta: [
+      { title: "Alerts — Reveals First" },
+      { name: "description", content: "Get notified when goals unlock, streaks update, and hype rolls in on LOCKEDIN." },
+      { property: "og:title", content: "Alerts — Reveals First" },
+      { property: "og:description", content: "Get notified when goals unlock, streaks update, and hype rolls in on LOCKEDIN." },
+      { property: "og:url", content: "https://vault-drop-time.lovable.app/notifications" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://vault-drop-time.lovable.app/notifications" },
+    ],
+  }),
+});
 
 const iconFor = (t: string) => {
   if (t.includes("reveal")) return Zap;
