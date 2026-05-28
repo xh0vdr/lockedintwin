@@ -289,10 +289,14 @@ function SearchResultRow({ userId, username }: { userId: string; username: strin
 
   return (
     <div className="surface flex items-center justify-between rounded-2xl px-3 py-2.5">
-      <div className="flex items-center gap-3">
+      <Link
+        to="/u/$username"
+        params={{ username }}
+        className="flex min-w-0 flex-1 items-center gap-3"
+      >
         <Avatar name={username} size="sm" />
-        <div className="text-sm font-medium">@{username}</div>
-      </div>
+        <div className="truncate text-sm font-medium">@{username}</div>
+      </Link>
       {action}
     </div>
   );
