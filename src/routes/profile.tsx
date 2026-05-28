@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2 } from "lucide-react";
+import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2, Pin } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
@@ -46,6 +46,7 @@ function Profile() {
   const now = Date.now();
   const active = myGoals.data.filter(g => new Date(g.deadline).getTime() > now);
   const revealed = myGoals.data.filter(g => new Date(g.deadline).getTime() <= now);
+  const pinned = revealed.filter(g => (g as { pinned?: boolean }).pinned);
   const totalSealed = myGoals.data.reduce((acc, g) => acc + (counts.data?.[g.id] ?? 0), 0);
 
   const freezeUsedAt = profile.data?.streak_freeze_used_at
@@ -168,6 +169,31 @@ function Profile() {
           </select>
         </div>
       </section>
+
+      {pinned.length > 0 && (
+        <section className="mt-8 px-5">
+          <h3 className="mb-3 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            <Pin className="h-3 w-3" /> Pinned
+          </h3>
+          <div className="flex flex-col gap-2">
+            {pinned.map(g => (
+              <Link
+                to="/reveal/$goalId"
+                params={{ goalId: g.id }}
+                key={g.id}
+                className="surface flex items-center justify-between rounded-2xl border-primary/40 px-4 py-3 transition-colors hover:border-foreground/40"
+              >
+                <div>
+                  <div className="text-[10px] uppercase tracking-widest text-primary">{g.category}</div>
+                  <div className="mt-0.5 text-sm font-medium">{g.title}</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
+                </div>
+                <Pin className="h-4 w-4 text-primary" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-8 px-5">
         <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">In progress</h3>

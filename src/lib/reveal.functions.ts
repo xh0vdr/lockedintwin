@@ -8,10 +8,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 export const fetchRevealedGoal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ goalId: z.string().uuid() }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { data: goal, error: gErr } = await supabaseAdmin
       .from("goals")
-      .select("id, user_id, title, category, why, deadline, format, created_at")
+      .select("id, user_id, title, category, why, deadline, format, created_at, pinned")
       .eq("id", data.goalId)
       .single();
     if (gErr || !goal) return { revealed: false as const };
@@ -53,14 +53,17 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
 
     return {
       revealed: true as const,
+      isOwner: context.userId === goal.user_id,
       goal: {
         id: goal.id,
+        user_id: goal.user_id,
         title: goal.title,
         category: goal.category,
         why: goal.why,
         deadline: goal.deadline,
         created_at: goal.created_at,
         format: goal.format,
+        pinned: goal.pinned ?? false,
       },
       profile: profile ?? null,
       posts: enriched,
