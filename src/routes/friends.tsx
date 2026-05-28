@@ -1,10 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Check, X, UserPlus, Loader2, Search } from "lucide-react";
+import { Check, X, UserPlus, Loader2, Search, MessageSquare } from "lucide-react";
 import { useProfiles } from "@/lib/api/goals";
 import {
   useFriendRequests,
