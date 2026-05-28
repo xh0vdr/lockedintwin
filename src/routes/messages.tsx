@@ -56,7 +56,7 @@ function MessagesPage() {
               return (
                 <Link
                   key={c.friendId}
-                  to="/messages_/$friendId"
+                  to="/messages/$friendId"
                   params={{ friendId: c.friendId }}
                   className="surface flex items-center gap-3 rounded-2xl px-3 py-3 hover:border-foreground/40"
                 >
@@ -89,7 +89,7 @@ function MessagesPage() {
                   return (
                     <Link
                       key={id}
-                      to="/messages_/$friendId"
+                      to="/messages/$friendId"
                       params={{ friendId: id }}
                       className="surface flex items-center gap-3 rounded-2xl px-3 py-3 hover:border-foreground/40"
                     >
