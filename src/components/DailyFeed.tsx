@@ -18,10 +18,18 @@ import { useIsAdmin } from "@/lib/api/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function DailyFeed({ scope }: { scope: "friends" | "discover" }) {
+export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) {
   const { user } = useAuth();
   const feed = useDailyFeed();
   const friendIds = useFriendIds();
+  const friendSet = new Set(friendIds.data ?? []);
+  const today = useMyDailyToday();
+
+  const visible = (feed.data ?? []).filter((p) => {
+    if (p.user_id === user?.id) return true;
+    if (scope === "all") return true;
+    return scope === "friends" ? friendSet.has(p.user_id) : true;
+  });
   const friendSet = new Set(friendIds.data ?? []);
   const today = useMyDailyToday();
 
