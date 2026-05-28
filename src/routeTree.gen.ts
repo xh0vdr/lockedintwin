@@ -18,6 +18,7 @@ import { Route as DropsRouteImport } from './routes/drops'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
 import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
@@ -67,6 +68,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UUsernameRoute = UUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RevealGoalIdRoute = RevealGoalIdRouteImport.update({
   id: '/reveal/$goalId',
   path: '/reveal/$goalId',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
+  '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
 }
 export interface FileRoutesByTo {
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
+  '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
 }
 export interface FileRoutesById {
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/messages_/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
+  '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
 }
 export interface FileRouteTypes {
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/messages/$friendId'
     | '/reveal/$goalId'
+    | '/u/$username'
     | '/api/public/hooks/daily-reminder'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/messages/$friendId'
     | '/reveal/$goalId'
+    | '/u/$username'
     | '/api/public/hooks/daily-reminder'
   id:
     | '__root__'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/messages_/$friendId'
     | '/reveal/$goalId'
+    | '/u/$username'
     | '/api/public/hooks/daily-reminder'
   fileRoutesById: FileRoutesById
 }
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   MessagesFriendIdRoute: typeof MessagesFriendIdRoute
   RevealGoalIdRoute: typeof RevealGoalIdRoute
+  UUsernameRoute: typeof UUsernameRoute
   ApiPublicHooksDailyReminderRoute: typeof ApiPublicHooksDailyReminderRoute
 }
 
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$username': {
+      id: '/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof UUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reveal/$goalId': {
       id: '/reveal/$goalId'
       path: '/reveal/$goalId'
@@ -288,8 +308,19 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   MessagesFriendIdRoute: MessagesFriendIdRoute,
   RevealGoalIdRoute: RevealGoalIdRoute,
+  UUsernameRoute: UUsernameRoute,
   ApiPublicHooksDailyReminderRoute: ApiPublicHooksDailyReminderRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
