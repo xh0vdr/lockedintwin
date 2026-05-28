@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
 import {
   dailyImageUrl,
@@ -8,7 +9,6 @@ import {
   useDailyFeed,
   useDeleteDailyComment,
   useDeleteDailyPost,
-  useMyDailyToday,
   type DailyPostRow,
 } from "@/lib/api/daily";
 import { useProfiles } from "@/lib/api/goals";
@@ -23,7 +23,6 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
   const feed = useDailyFeed();
   const friendIds = useFriendIds();
   const friendSet = new Set(friendIds.data ?? []);
-  const today = useMyDailyToday();
 
   const visible = (feed.data ?? []).filter((p) => {
     if (p.user_id === user?.id) return true;
