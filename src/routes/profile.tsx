@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Flame, Trophy, Lock, LogOut } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Flame, Trophy, Lock, LogOut, Check } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
+import { Avatar } from "@/components/Avatar";
 import { useMyGoals, useMyProfile } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,7 +22,7 @@ function Profile() {
   return (
     <div>
       <TopBar
-        title="PROFILE"
+        title="Profile"
         subtitle={profile.data ? `@${profile.data.username}` : "…"}
         right={
           <button onClick={signOut} className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground">
@@ -33,34 +33,32 @@ function Profile() {
 
       <section className="px-5 pt-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary text-4xl ring-1 ring-primary/30">
-            {profile.data?.avatar_emoji ?? "🔥"}
-          </div>
+          <Avatar name={profile.data?.username} size="lg" />
           <div className="flex-1">
-            <h2 className="font-display text-2xl tracking-wide">@{profile.data?.username ?? "…"}</h2>
-            <p className="mt-1 text-sm italic text-muted-foreground">"building or quitting — no third option."</p>
+            <h2 className="font-display text-3xl leading-tight">@{profile.data?.username ?? "…"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Building, quietly.</p>
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          <Stat icon={Trophy} label="Vault Score" value={(profile.data?.vault_score ?? 0).toLocaleString()} />
+        <div className="mt-6 grid grid-cols-3 gap-2">
+          <Stat icon={Trophy} label="Score" value={(profile.data?.vault_score ?? 0).toLocaleString()} />
           <Stat icon={Flame} label="Streak" value={`${profile.data?.streak ?? 0}d`} />
           <Stat icon={Lock} label="Sealed" value={String(totalSealed)} />
         </div>
       </section>
 
-      <section className="mt-7 px-5">
-        <h3 className="mb-3 font-display text-sm tracking-[0.25em] text-muted-foreground">IN PROGRESS</h3>
+      <section className="mt-8 px-5">
+        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">In progress</h3>
         {active.length === 0 ? (
-          <Empty msg="no active locks." />
+          <Empty msg="No active locks." />
         ) : (
           <div className="flex flex-col gap-2">
             {active.map(g => (
-              <div key={g.id} className="frost flex items-center justify-between rounded-xl px-4 py-3">
+              <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-primary">{g.category}</div>
-                  <div className="text-sm font-semibold">{g.title}</div>
-                  <div className="mt-1 font-mono text-[10px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed</div>
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="mt-0.5 text-sm font-medium">{g.title}</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed</div>
                 </div>
                 <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
               </div>
@@ -69,20 +67,22 @@ function Profile() {
         )}
       </section>
 
-      <section className="mt-7 px-5">
-        <h3 className="mb-3 font-display text-sm tracking-[0.25em] text-muted-foreground">REVEALED</h3>
+      <section className="mt-8 px-5">
+        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Revealed</h3>
         {revealed.length === 0 ? (
-          <Empty msg="nothing revealed yet." />
+          <Empty msg="Nothing revealed yet." />
         ) : (
           <div className="flex flex-col gap-2">
             {revealed.map(g => (
-              <div key={g.id} className="frost flex items-center justify-between rounded-xl px-4 py-3">
+              <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-primary">{g.category}</div>
-                  <div className="text-sm font-semibold">{g.title}</div>
-                  <div className="mt-1 font-mono text-[10px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="mt-0.5 text-sm font-medium">{g.title}</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-primary">✓ revealed</span>
+                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Check className="h-3 w-3" /> revealed
+                </span>
               </div>
             ))}
           </div>
@@ -94,18 +94,18 @@ function Profile() {
 
 function Empty({ msg }: { msg: string }) {
   return (
-    <div className="frost rounded-xl px-4 py-6 text-center">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{msg}</p>
+    <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
+      <p className="text-[12px] text-muted-foreground">{msg}</p>
     </div>
   );
 }
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Flame; label: string; value: string }) {
   return (
-    <div className="frost rounded-xl px-3 py-3">
-      <Icon className="h-4 w-4 text-primary" />
-      <div className="mt-2 font-display text-xl tracking-wide">{value}</div>
-      <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">{label}</div>
+    <div className="surface rounded-2xl px-3 py-3">
+      <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+      <div className="mt-2 font-display text-2xl leading-none">{value}</div>
+      <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
     </div>
   );
 }
