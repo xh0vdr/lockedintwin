@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
 import {
   dailyImageUrl,
@@ -8,7 +9,6 @@ import {
   useDailyFeed,
   useDeleteDailyComment,
   useDeleteDailyPost,
-  useMyDailyToday,
   type DailyPostRow,
 } from "@/lib/api/daily";
 import { useProfiles } from "@/lib/api/goals";
@@ -23,7 +23,6 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
   const feed = useDailyFeed();
   const friendIds = useFriendIds();
   const friendSet = new Set(friendIds.data ?? []);
-  const today = useMyDailyToday();
 
   const visible = (feed.data ?? []).filter((p) => {
     if (p.user_id === user?.id) return true;
@@ -34,7 +33,7 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
 
   return (
     <div className="flex flex-col gap-4">
-      <DailyComposer existing={today.data ?? null} />
+      <DailyComposer />
       {feed.isLoading ? (
         <div className="flex justify-center py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -58,28 +57,11 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
   );
 }
 
-function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
+function DailyComposer() {
   const create = useCreateDailyPost();
-  const del = useDeleteDailyPost();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
-
-  if (existing) {
-    return (
-      <div className="surface-subtle rounded-2xl px-4 py-3 text-[12px] text-muted-foreground">
-        You already posted today. Come back tomorrow.
-        <button
-          onClick={() => {
-            if (confirm("Delete today's post?")) del.mutate(existing);
-          }}
-          className="ml-2 text-destructive underline-offset-4 hover:underline"
-        >
-          Delete it
-        </button>
-      </div>
-    );
-  }
 
   const previews = files.map((f) => URL.createObjectURL(f));
 
@@ -87,7 +69,7 @@ function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
     <div className="rounded-2xl border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Post your day</span>
-        <span className="text-[10px] text-muted-foreground">up to 4 photos · once a day</span>
+        <span className="text-[10px] text-muted-foreground">up to 2 photos</span>
       </div>
       {previews.length > 0 && (
         <div className="mb-2 grid grid-cols-2 gap-2">
@@ -120,7 +102,7 @@ function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
           multiple
           className="hidden"
           onChange={(e) => {
-            const picked = Array.from(e.target.files ?? []).slice(0, 4);
+            const picked = Array.from(e.target.files ?? []).slice(0, 2);
             setFiles(picked);
           }}
         />
@@ -162,13 +144,17 @@ function DailyCard({
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between px-3 py-2">
-        <div className="flex items-center gap-2">
+        <Link
+          to="/u/$username"
+          params={{ username: username ?? "" }}
+          className="flex items-center gap-2 hover:opacity-80"
+        >
           <span className="text-base">{emoji}</span>
           <span className="font-mono text-[12px]">@{username ?? "user"}</span>
           <span className="text-[10px] text-muted-foreground">
             · {new Date(post.created_at).toLocaleDateString()}
           </span>
-        </div>
+        </Link>
         {isMine && (
           <button
             onClick={() => {
