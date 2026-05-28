@@ -8,7 +8,21 @@ import { cn } from "@/lib/utils";
 import { useGoals, useProfiles } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
 
-export const Route = createFileRoute("/drops")({ component: Drops });
+export const Route = createFileRoute("/drops")({
+  component: Drops,
+  head: () => ({
+    meta: [
+      { title: "Drops — Reveals & Unlock Feed" },
+      { name: "description", content: "See what's dropping soon and what just unlocked from your circle on LOCKEDIN." },
+      { property: "og:title", content: "Drops — Reveals & Unlock Feed" },
+      { property: "og:description", content: "See what's dropping soon and what just unlocked from your circle on LOCKEDIN." },
+      { property: "og:url", content: "https://vault-drop-time.lovable.app/drops" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://vault-drop-time.lovable.app/drops" },
+    ],
+  }),
+});
 
 const filters = ["Soon", "Just Unlocked"] as const;
 
