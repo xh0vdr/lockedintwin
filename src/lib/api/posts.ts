@@ -29,7 +29,7 @@ export function useFeedPosts() {
     },
   });
   useEffect(() => {
-    const ch = supabase.channel("posts-rt")
+    const ch = supabase.channel(`posts-rt-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "sealed_posts" }, () => {
         qc.invalidateQueries({ queryKey: ["feed-posts"] });
         qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
@@ -66,7 +66,7 @@ export function usePostReactions(postIds: string[]) {
   });
   useEffect(() => {
     if (postIds.length === 0) return;
-    const ch = supabase.channel("hype-rt")
+    const ch = supabase.channel(`hype-rt-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "hype_reactions" }, () => {
         qc.invalidateQueries({ queryKey: ["reactions"] });
       })
