@@ -136,6 +136,16 @@ function Profile() {
             {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
           </>
         )}
+
+        {(profile.data?.bonus_freezes ?? 0) > 0 && (
+          <div className="mt-3 flex w-full items-center justify-between rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+            <span className="flex items-center gap-2">
+              <Gift className="h-4 w-4 text-primary" />
+              {profile.data?.bonus_freezes} bonus freeze{profile.data?.bonus_freezes !== 1 ? 's' : ''} available
+            </span>
+            <span className="text-[11px] text-muted-foreground">from admin</span>
+          </div>
+        )}
       </section>
 
 
