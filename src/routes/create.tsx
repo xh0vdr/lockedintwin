@@ -51,6 +51,7 @@ function Create() {
   const [days, setDays] = useState(7);
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: "/" }); }} />;
 
@@ -189,21 +190,38 @@ function Create() {
             </div>
 
             {postType === "photo" ? (
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="relative aspect-square overflow-hidden rounded-2xl border border-dashed border-border bg-muted transition-colors hover:border-foreground/40"
-              >
+              <div className="flex flex-col gap-2">
+                <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 {file ? (
-                  <img src={URL.createObjectURL(file)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => cameraRef.current?.click()}
+                    className="relative aspect-square overflow-hidden rounded-2xl border border-dashed border-border bg-muted"
+                  >
+                    <img src={URL.createObjectURL(file)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  </button>
                 ) : (
-                  <div className="relative flex h-full flex-col items-center justify-center gap-2">
-                    <Camera className="h-8 w-8 text-muted-foreground" strokeWidth={1.4} />
-                    <span className="text-[11px] text-muted-foreground">Tap to pick a photo</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => cameraRef.current?.click()}
+                      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
+                    >
+                      <Camera className="h-7 w-7" strokeWidth={1.6} />
+                      <span className="text-[11px] font-medium">Shoot now</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                    >
+                      <FileText className="h-7 w-7" strokeWidth={1.4} />
+                      <span className="text-[11px]">Pick from gallery</span>
+                    </button>
                   </div>
                 )}
-              </button>
+              </div>
             ) : (
               <Field label="Text (sealed)">
                 <textarea
