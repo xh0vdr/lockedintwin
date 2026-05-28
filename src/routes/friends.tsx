@@ -69,7 +69,19 @@ function FriendsPage() {
 
   return (
     <div>
-      <TopBar title="Friends" subtitle="your circle" />
+      <TopBar
+        title="Friends"
+        subtitle="your circle"
+        right={
+          <Link
+            to="/messages"
+            className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+            aria-label="Messages"
+          >
+            <MessageSquare className="h-4 w-4" />
+          </Link>
+        }
+      />
 
 
       <section className="px-5 pt-6">
