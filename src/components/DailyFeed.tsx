@@ -57,27 +57,13 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
   );
 }
 
-function DailyComposer({ existing }: { existing: DailyPostRow | null }) {
+function DailyComposer() {
   const create = useCreateDailyPost();
-  const del = useDeleteDailyPost();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
 
-  if (existing) {
-    return (
-      <div className="surface-subtle rounded-2xl px-4 py-3 text-[12px] text-muted-foreground">
-        You already posted today. Come back tomorrow.
-        <button
-          onClick={() => {
-            if (confirm("Delete today's post?")) del.mutate(existing);
-          }}
-          className="ml-2 text-destructive underline-offset-4 hover:underline"
-        >
-          Delete it
-        </button>
-      </div>
-    );
+
   }
 
   const previews = files.map((f) => URL.createObjectURL(f));
