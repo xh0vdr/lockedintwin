@@ -65,12 +65,12 @@ function AdminPage() {
           <Shield className="h-4 w-4 text-primary" />
           <h1 className="font-display text-xl">Admin Console</h1>
         </div>
-        <div className="mb-4 flex gap-1 rounded-full border border-border bg-card p-1">
-          {(["users", "goals", "posts"] as Tab[]).map((t) => (
+        <div className="mb-4 flex gap-1 overflow-x-auto rounded-full border border-border bg-card p-1">
+          {(["users", "goals", "posts", "comments", "log"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`flex-1 rounded-full py-1.5 text-xs capitalize ${
+              className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs capitalize ${
                 tab === t ? "bg-foreground text-background" : "text-muted-foreground"
               }`}
             >
@@ -81,6 +81,8 @@ function AdminPage() {
         {tab === "users" && <UsersPanel currentUserId={user.id} />}
         {tab === "goals" && <GoalsPanel />}
         {tab === "posts" && <PostsPanel />}
+        {tab === "comments" && <CommentsPanel />}
+        {tab === "log" && <DeletionLogPanel />}
       </div>
     </div>
   );
