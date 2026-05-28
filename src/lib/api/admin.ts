@@ -197,3 +197,20 @@ export function useTogglePinAdmin() {
     },
   });
 }
+
+export function useGrantFreezeAdmin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ streak_freeze_used_at: null })
+        .eq("id", userId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-profiles"] });
+      qc.invalidateQueries({ queryKey: ["my-profile"] });
+    },
+  });
+}
