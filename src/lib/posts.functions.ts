@@ -15,7 +15,14 @@ export const fetchPostContent = createServerFn({ method: "POST" })
       .eq("id", data.postId)
       .single();
     if (error || !post) return { revealed: false as const };
-    const deadline = new Date((post as any).goals.deadline).getTime();
+    const goalData = (
+      post as { goals: { deadline: string } | { deadline: string }[] }
+    ).goals;
+    const deadlineValue = Array.isArray(goalData)
+      ? goalData[0]?.deadline
+      : goalData.deadline;
+    if (!deadlineValue) return { revealed: false as const };
+    const deadline = new Date(deadlineValue).getTime();
     const isRevealed = deadline <= Date.now();
     if (!isRevealed) return { revealed: false as const };
 
