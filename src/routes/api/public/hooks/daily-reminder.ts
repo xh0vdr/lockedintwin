@@ -43,8 +43,8 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
         const postedToday = new Set((recentPosts ?? []).map((p) => p.user_id));
 
         let reminded = 0;
-        const buddyPings: { user_id: string; data: Record<string, unknown> }[] = [];
-        const reminderRows: { user_id: string; type: string; data: Record<string, unknown> }[] = [];
+        const buddyPings: { user_id: string; data: Record<string, string | number> }[] = [];
+        const reminderRows: { user_id: string; type: string; data: Record<string, string | number> }[] = [];
         const updatedUsers: string[] = [];
 
         const uniqueGoalsByUser = new Map<string, { id: string; title: string; buddy_id: string | null }>();
