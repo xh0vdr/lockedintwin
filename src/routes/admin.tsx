@@ -193,27 +193,40 @@ function GoalsPanel() {
   const { data, isLoading } = useAllGoals();
   const { data: profiles } = useAllProfiles();
   const del = useDeleteGoalAdmin();
+  const togglePin = useTogglePinAdmin();
   if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
   const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
   return (
     <div className="space-y-2">
-      {(data ?? []).map((g) => (
-        <div key={g.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{g.title}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              @{pmap[g.user_id]?.username ?? g.user_id.slice(0, 6)} · {g.category} · {g.status}
-            </p>
+      {(data ?? []).map((g) => {
+        const pinned = (g as { pinned?: boolean }).pinned ?? false;
+        return (
+          <div key={g.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{g.title}</p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                @{pmap[g.user_id]?.username ?? g.user_id.slice(0, 6)} · {g.category} · {g.status}
+                {pinned && " · pinned"}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => togglePin.mutate({ id: g.id, pinned: !pinned })}
+              title={pinned ? "Unpin from profile" : "Pin to profile"}
+            >
+              {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => confirm("Delete this goal?") && del.mutate(g.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
           </div>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => confirm("Delete this goal?") && del.mutate(g.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
