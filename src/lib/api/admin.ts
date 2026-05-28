@@ -237,3 +237,11 @@ export function useGiveFreezeAdmin() {
     },
   });
 }
+
+export function useAdminResetPassword() {
+  return useMutation({
+    mutationFn: async ({ userId, newPassword }: { userId: string; newPassword: string }) => {
+      await adminResetPassword({ data: { userId, newPassword } });
+    },
+  });
+}
