@@ -94,7 +94,8 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
   const { data, isLoading } = useAllProfiles();
   const update = useUpdateProfileAdmin();
   const del = useDeleteUserAdmin();
-  const grantFreeze = useGrantFreezeAdmin();
+  const resetCooldown = useResetFreezeCooldownAdmin();
+  const giveFreeze = useGiveFreezeAdmin();
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<any>({});
 
