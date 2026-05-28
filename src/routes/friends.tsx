@@ -160,12 +160,22 @@ function FriendsPage() {
                       </div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => remove.mutate(otherId)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to="/messages_/$friendId"
+                      params={{ friendId: otherId }}
+                      className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+                      aria-label="Message"
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                    </Link>
+                    <button
+                      onClick={() => remove.mutate(otherId)}
+                      className="text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               );
             })}
