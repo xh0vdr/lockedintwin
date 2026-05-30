@@ -73,6 +73,30 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          reaction: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          reaction: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       deletion_log: {
         Row: {
           deleted_at: string
@@ -455,6 +479,10 @@ export type Database = {
         Returns: boolean
       }
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
+      notify_friends: {
+        Args: { _author: string; _data: Json; _type: string }
+        Returns: undefined
+      }
       use_streak_freeze: { Args: never; Returns: string }
     }
     Enums: {

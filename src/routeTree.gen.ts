@@ -21,6 +21,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
 import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
+import { Route as ApiPublicHooksStreakWarningRouteImport } from './routes/api/public/hooks/streak-warning'
+import { Route as ApiPublicHooksSendPushRouteImport } from './routes/api/public/hooks/send-push'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -83,6 +85,17 @@ const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
   path: '/messages/$friendId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksStreakWarningRoute =
+  ApiPublicHooksStreakWarningRouteImport.update({
+    id: '/api/public/hooks/streak-warning',
+    path: '/api/public/hooks/streak-warning',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksSendPushRoute = ApiPublicHooksSendPushRouteImport.update({
+  id: '/api/public/hooks/send-push',
+  path: '/api/public/hooks/send-push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksDailyReminderRoute =
   ApiPublicHooksDailyReminderRouteImport.update({
     id: '/api/public/hooks/daily-reminder',
@@ -104,6 +117,8 @@ export interface FileRoutesByFullPath {
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/send-push': typeof ApiPublicHooksSendPushRoute
+  '/api/public/hooks/streak-warning': typeof ApiPublicHooksStreakWarningRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -119,6 +134,8 @@ export interface FileRoutesByTo {
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/send-push': typeof ApiPublicHooksSendPushRoute
+  '/api/public/hooks/streak-warning': typeof ApiPublicHooksStreakWarningRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -135,6 +152,8 @@ export interface FileRoutesById {
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/send-push': typeof ApiPublicHooksSendPushRoute
+  '/api/public/hooks/streak-warning': typeof ApiPublicHooksStreakWarningRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -152,6 +171,8 @@ export interface FileRouteTypes {
     | '/reveal/$goalId'
     | '/u/$username'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/send-push'
+    | '/api/public/hooks/streak-warning'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -167,6 +188,8 @@ export interface FileRouteTypes {
     | '/reveal/$goalId'
     | '/u/$username'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/send-push'
+    | '/api/public/hooks/streak-warning'
   id:
     | '__root__'
     | '/'
@@ -182,6 +205,8 @@ export interface FileRouteTypes {
     | '/reveal/$goalId'
     | '/u/$username'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/send-push'
+    | '/api/public/hooks/streak-warning'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,6 +223,8 @@ export interface RootRouteChildren {
   RevealGoalIdRoute: typeof RevealGoalIdRoute
   UUsernameRoute: typeof UUsernameRoute
   ApiPublicHooksDailyReminderRoute: typeof ApiPublicHooksDailyReminderRoute
+  ApiPublicHooksSendPushRoute: typeof ApiPublicHooksSendPushRoute
+  ApiPublicHooksStreakWarningRoute: typeof ApiPublicHooksStreakWarningRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -286,6 +313,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesFriendIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/streak-warning': {
+      id: '/api/public/hooks/streak-warning'
+      path: '/api/public/hooks/streak-warning'
+      fullPath: '/api/public/hooks/streak-warning'
+      preLoaderRoute: typeof ApiPublicHooksStreakWarningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/send-push': {
+      id: '/api/public/hooks/send-push'
+      path: '/api/public/hooks/send-push'
+      fullPath: '/api/public/hooks/send-push'
+      preLoaderRoute: typeof ApiPublicHooksSendPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/daily-reminder': {
       id: '/api/public/hooks/daily-reminder'
       path: '/api/public/hooks/daily-reminder'
@@ -310,6 +351,8 @@ const rootRouteChildren: RootRouteChildren = {
   RevealGoalIdRoute: RevealGoalIdRoute,
   UUsernameRoute: UUsernameRoute,
   ApiPublicHooksDailyReminderRoute: ApiPublicHooksDailyReminderRoute,
+  ApiPublicHooksSendPushRoute: ApiPublicHooksSendPushRoute,
+  ApiPublicHooksStreakWarningRoute: ApiPublicHooksStreakWarningRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

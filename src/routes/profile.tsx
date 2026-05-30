@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/profile-settings";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { EnableNotifications } from "@/components/EnableNotifications";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
@@ -143,9 +144,15 @@ function Profile() {
       </section>
 
 
+      <section className="mt-6 px-5">
+        <EnableNotifications />
+      </section>
+
       {pinned.length > 0 && (
         <section className="mt-8 px-5">
           <h3 className="mb-3 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+
+
             <Pin className="h-3 w-3" /> Pinned
           </h3>
           <div className="flex flex-col gap-2">

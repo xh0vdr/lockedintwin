@@ -1,5 +1,6 @@
 import { Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { AuthScreen } from "@/components/AuthScreen";
@@ -65,6 +66,11 @@ function AuthGate() {
   const { user, loading } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isChat = path.startsWith("/messages/") && path !== "/messages";
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
