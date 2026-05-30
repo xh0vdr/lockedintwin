@@ -1,44 +1,78 @@
-# 11-feature rollout plan
+## Goal
+Make the home-screen-installed website behave like a real app: send a system notification (and an in-app one) for every relevant social event, plus daily/streak reminders.
 
-This is a large batch. To keep each change reviewable (and avoid one giant migration + UI rewrite), I'll ship in 3 phases. You can approve all phases or tell me to skip/reorder.
+## Events covered
+- Friend seals a new goal (first seal on a goal) → "X sealed something new"
+- Friend adds another seal to an already-sealed goal → "X added to their seal"
+- Friend posts a daily → "X posted a daily"
+- Someone comments on your daily → "X commented on your daily"
+- Someone reacts to your daily — note: there is no reaction system on daily posts today, only on sealed posts. I'll add 🔥/❤️ reactions on daily posts and notify the owner.
+- Friend request received → "X wants to be friends"
+- Friend request accepted → "X accepted your request"
+- Daily reminder (already exists, will also push)
+- Streak about to end (within X hours of breaking) → "Your streak is about to end"
 
-## Phase 1 — Quick wins (ship first, ~1 turn)
+## Architecture
 
-No new infra, pure UI/data fixes. High impact, low risk.
+```text
+event happens
+   │
+   ▼
+DB trigger on source table  ──►  INSERT into public.notifications
+                                          │
+                                          ▼  AFTER INSERT trigger
+                                  pg_net POST /api/public/hooks/send-push
+                                          │
+                                          ▼
+                              TanStack server route:
+                              - load notification row
+                              - load push_subscriptions for that user
+                              - send Web Push (VAPID) to each endpoint
+                              - prune dead 404/410 subscriptions
+```
 
-1. **#4 SealProgress fix** — pass `goal.created_at` into `SealedTile` → `SealProgress`, compute pct from real window instead of hardcoded 7 days.
-2. **#9 Safe-area bottom nav** — replace `pb-3` with `pb-[max(0.75rem,env(safe-area-inset-bottom))]` on `BottomNav`. Add `viewport-fit=cover` to root meta.
-3. **#6 Haptic on Seal** — `navigator.vibrate?.(200)` in `create.tsx` success path.
-4. **#5 Unread dot on bell** — add `useUnreadCount` (filter `read=false`) and render a red dot on the Bell in `TopBar` of home.
-5. **#2 Swipe-to-hype** — add horizontal drag handler on `SealedTile`; right-swipe past threshold fires 🔒 reaction with haptic + visual flash.
-6. **#3 Camera-first posting** — split the photo CTA into "Shoot now" (`capture="environment"`) and "Pick from gallery" (no capture attr) on `create.tsx`.
+The client already shows in-app notifications live via Supabase Realtime; this just adds the OS-level push.
 
-## Phase 2 — Profile picture + Streak freeze + Configurable cadence (~1 turn)
+## What gets built
 
-7. **#11 Profile picture** — migration: add `avatar_url text` to `profiles`; storage bucket `avatars` (public); upload UI in `profile.tsx`; `Avatar` component renders image when present, falls back to letter.
-8. **#10 Streak freeze** — migration: add `streak_freeze_used_at timestamptz` to `profiles`; tap streak chip → modal → consume token (1/week). Backend RPC `use_streak_freeze()` security definer enforces weekly limit + bumps streak.
-9. **Configurable cadence** — migration: add `post_cadence text` ('daily'|'every_other'|'weekly') and `daily_cutoff_hour int` (default 22) to `profiles`; settings UI on profile page. Streak/missed-day logic uses these.
+### Database (one migration)
+1. Triggers + helper functions to auto-insert `notifications` rows for:
+   - `sealed_posts` insert (notify each friend; type `friend_sealed` for first post on a goal, `friend_added_to_seal` for subsequent)
+   - `daily_posts` insert (notify each friend; type `friend_daily`)
+   - `daily_comments` insert (notify daily-post owner if not self; type `daily_comment`)
+   - `friend_requests` insert (notify receiver; type `friend_request`)
+   - `friend_requests` update to `accepted` (notify sender; type `friend_accepted`)
+   - New `daily_reactions` table (🔥/❤️) + trigger (type `daily_reaction`)
+2. Hourly cron entry that calls `/api/public/hooks/streak-warning` for users at risk of losing their streak.
+3. `AFTER INSERT` trigger on `public.notifications` → `pg_net` POST to `/api/public/hooks/send-push` with `{ notification_id }`.
 
-## Phase 3 — Heavy items (need your buy-in before I start)
+### Server routes / functions
+- `src/routes/api/public/hooks/send-push.ts` — receives a notification id, sends Web Push to all that user's `push_subscriptions`, deletes dead ones. Uses `web-push` with VAPID env vars.
+- `src/routes/api/public/hooks/streak-warning.ts` — finds users whose streak will break in the next 3 h and inserts streak-warning notifications.
+- `src/lib/push.functions.ts` — auth-protected server fns: `savePushSubscription`, `removePushSubscription`, `getVapidPublicKey`.
 
-These are real infra and I want to confirm scope before building.
+### Client
+- `public/sw.js` — service worker that handles `push` events, shows the notification with title/body/url, and `notificationclick` opens the right route (e.g. `/u/<username>`, `/notifications`, `/messages/<id>`).
+- `src/lib/push.ts` — register SW, ask for permission, subscribe via `PushManager`, persist via server fn. Safe no-op on browsers that don't support Web Push.
+- `src/components/EnableNotificationsCard.tsx` — small card on Profile + a one-time banner on Vault prompting to enable notifications when permission is `default`.
+- New `useDailyReactions` hook + reaction bar on each daily post (🔥/❤️).
+- Notifications page handles the new notification `type`s (icons + click-through URLs).
 
-10. **#1 Daily post reminder (push)** — Web Push requires:
-    - generating VAPID keys (one-time, I'll store as secrets)
-    - `push_subscriptions` table + register endpoint
-    - service worker (`/sw.js`) just for push (no caching — see PWA guidance, caching SW breaks Lovable preview)
-    - `/api/public/hooks/send-reminders` server route called hourly by `pg_cron` that finds users whose `daily_cutoff_hour` is approaching and who haven't posted today
-    - **Caveat**: iOS only delivers web push to *installed* PWAs (Add to Home Screen), and only iOS 16.4+. I'll show users an "Enable reminders" CTA that explains this.
+### Secrets (need to add)
+- `VAPID_PUBLIC_KEY` (publishable — also exposed as `VITE_VAPID_PUBLIC_KEY` for the client)
+- `VAPID_PRIVATE_KEY`
+- `VAPID_SUBJECT` (e.g. `mailto:you@example.com`)
 
-11. **#8 Buddy ping on missed day** — Once #1 + cron exist, easy add: same cron job checks for users past cutoff with no post today and inserts a notification (+ push) for `buddy_id`. No new infra beyond #1.
+I'll generate the keypair for you in the sandbox and pass the values to `add_secret` so you only need to approve.
 
-12. **#7 Reveal screen** — New route `/reveal/$goalId` rendered as a full-screen vertical-swipe reel (like Stories): one slide per sealed post on that goal, big image/text, caption, reaction bar overlaid, tap to advance, swipe down to dismiss. Linked from the feed tile when revealed, plus a notification when a goal first unlocks.
+## Limitations to be aware of (PWA reality)
+- **iOS Safari**: Web Push only works when the site is installed to the Home Screen (iOS 16.4+) AND requires user interaction to request permission. The "Enable notifications" button handles this.
+- **Notifications won't fire when device is fully offline** — push is delivered when the device comes back online.
+- Browsers that block service workers (incognito, some Android browsers) silently skip push; in-app notifications still work.
 
-## Suggested execution
+## Out of scope (kept lean per your earlier note)
+- No email/SMS fallback.
+- No per-notification mute settings; one master toggle per device.
+- No badging API on the app icon (cross-browser support is poor; can add later).
 
-- **Reply "go"** → I ship Phase 1 right now (6 small wins in one batch).
-- **"go phase 1+2"** → I do 1 first, then 2 next turn.
-- **"go all"** → I do 1 now, then 2, then 3 across the next turns (Phase 3 will need the VAPID keys secret).
-- **"just X, Y, Z"** → tell me which numbers and I'll do exactly those.
-
-What's the call?
+Reply "go" to build, or tell me anything to change/cut.
