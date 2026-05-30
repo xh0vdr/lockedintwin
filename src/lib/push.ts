@@ -1,0 +1,77 @@
+import { savePushSubscription, removePushSubscription, getVapidPublicKey } from "@/lib/push.functions";
+
+const SW_URL = "/sw.js";
+
+export function isPushSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+
+export function getPermission(): NotificationPermission | "unsupported" {
+  if (!isPushSupported()) return "unsupported";
+  return Notification.permission;
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+async function ensureRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration(SW_URL);
+  if (existing) return existing;
+  return navigator.serviceWorker.register(SW_URL);
+}
+
+function arrayBufferToBase64(buf: ArrayBuffer | null): string {
+  if (!buf) return "";
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < bytes.byteLength; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+
+export async function enablePushNotifications(): Promise<{ ok: boolean; reason?: string }> {
+  if (!isPushSupported()) return { ok: false, reason: "Push not supported on this browser." };
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return { ok: false, reason: "Permission not granted." };
+
+  const reg = await ensureRegistration();
+  const { key } = await getVapidPublicKey();
+  if (!key) return { ok: false, reason: "Notifications aren't configured yet." };
+
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(key),
+    });
+  }
+  const json = sub.toJSON();
+  await savePushSubscription({
+    data: {
+      endpoint: sub.endpoint,
+      p256dh: json.keys?.p256dh ?? arrayBufferToBase64(sub.getKey("p256dh")),
+      auth: json.keys?.auth ?? arrayBufferToBase64(sub.getKey("auth")),
+    },
+  });
+  return { ok: true };
+}
+
+export async function disablePushNotifications(): Promise<void> {
+  if (!isPushSupported()) return;
+  const reg = await navigator.serviceWorker.getRegistration(SW_URL);
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) {
+    try {
+      await removePushSubscription({ data: { endpoint: sub.endpoint } });
+    } catch (_) {
+      /* best effort */
+    }
+    await sub.unsubscribe();
+  }
+}
