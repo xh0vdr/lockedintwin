@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DailyReactionsBar } from "@/components/DailyReactionsBar";
 
 export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) {
   const { user } = useAuth();
