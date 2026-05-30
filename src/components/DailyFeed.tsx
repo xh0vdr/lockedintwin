@@ -182,6 +182,7 @@ function DailyCard({
       {post.caption && (
         <p className="px-3 py-2 text-[13px] text-foreground">{post.caption}</p>
       )}
+      <DailyReactionsBar postId={post.id} />
       <DailyComments postId={post.id} />
     </div>
   );
