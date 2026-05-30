@@ -37,17 +37,35 @@ function timeAgo(iso: string) {
 }
 
 function renderTitle(type: string, data: Record<string, unknown> | null | undefined): string {
-  if (type === "reminder") {
-    const goal = (data?.goal_title as string) ?? "your lock";
-    const hrs = data?.hours_left as number | undefined;
-    return `${hrs != null ? `${hrs}h left` : "Heads up"} — haven't sealed for "${goal}" today`;
+  const actor = data?.actor_username ? `@${data.actor_username}` : "Someone";
+  const goal = data?.goal_title as string | undefined;
+  switch (type) {
+    case "reminder": {
+      const g = goal ?? "your lock";
+      const hrs = data?.hours_left as number | undefined;
+      return `${hrs != null ? `${hrs}h left` : "Heads up"} — haven't sealed for "${g}" today`;
+    }
+    case "buddy_missed":
+      return `${actor} hasn't posted for "${(data?.goal_title as string) ?? "their lock"}" today`;
+    case "friend_sealed":
+      return `${actor} sealed${goal ? ` "${goal}"` : " something new"}`;
+    case "friend_added_to_seal":
+      return `${actor} added another seal${goal ? ` to "${goal}"` : ""}`;
+    case "friend_daily":
+      return `${actor} posted a daily`;
+    case "daily_comment":
+      return `${actor} commented: ${(data?.body as string) ?? ""}`;
+    case "daily_reaction":
+      return `${actor} reacted to your daily`;
+    case "friend_request":
+      return `${actor} wants to be friends`;
+    case "friend_accepted":
+      return `${actor} accepted your friend request`;
+    case "streak_warning":
+      return `Your ${(data?.streak as number) ?? ""}-day streak is about to end`;
+    default:
+      return (data?.title as string) ?? type;
   }
-  if (type === "buddy_missed") {
-    const friend = (data?.friend_username as string) ?? "your buddy";
-    const goal = (data?.goal_title as string) ?? "their lock";
-    return `@${friend} hasn't posted for "${goal}" today`;
-  }
-  return (data?.title as string) ?? type;
 }
 
 function Notifications() {
