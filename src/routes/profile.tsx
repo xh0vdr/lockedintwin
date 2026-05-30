@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/profile-settings";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { EnableNotifications } from "@/components/EnableNotifications";
 
 export const Route = createFileRoute("/profile")({
   component: Profile,
