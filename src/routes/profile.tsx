@@ -144,10 +144,14 @@ function Profile() {
       </section>
 
 
-      {pinned.length > 0 && (
       <section className="mt-6 px-5">
         <EnableNotifications />
       </section>
+
+      {pinned.length > 0 && (
+        <section className="mt-8 px-5">
+          <h3 className="mb-3 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+
 
             <Pin className="h-3 w-3" /> Pinned
           </h3>
