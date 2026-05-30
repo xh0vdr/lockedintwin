@@ -1,6 +1,7 @@
 import { savePushSubscription, removePushSubscription, getVapidPublicKey } from "@/lib/push.functions";
 
 const SW_URL = "/sw.js";
+const FALLBACK_VAPID_PUBLIC_KEY = "BP239Ooow-c0T27LF4KPU09CNdCbaD45DJC99Kl3aMHZi0zhypyFUnAOOnkLJZVTJFQDRF8pV9FSWKJ-NsAIJNI";
 
 export function isPushSupported(): boolean {
   if (typeof window === "undefined") return false;
@@ -13,9 +14,13 @@ export function getPermission(): NotificationPermission | "unsupported" {
 }
 
 function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
+  const normalizedKey = base64String.trim();
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const base64 = (normalizedKey + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(base64);
+  if (raw.length !== 65 || raw.charCodeAt(0) !== 4) {
+    throw new Error("Notifications key is invalid. Please use the VAPID key shown in chat.");
+  }
   const buf = new ArrayBuffer(raw.length);
   const view = new Uint8Array(buf);
   for (let i = 0; i < raw.length; i++) view[i] = raw.charCodeAt(i);
@@ -42,7 +47,8 @@ export async function enablePushNotifications(): Promise<{ ok: boolean; reason?:
   if (perm !== "granted") return { ok: false, reason: "Permission not granted." };
 
   const reg = await ensureRegistration();
-  const { key } = await getVapidPublicKey();
+  const { key: serverKey } = await getVapidPublicKey();
+  const key = serverKey?.trim() || FALLBACK_VAPID_PUBLIC_KEY;
   if (!key) return { ok: false, reason: "Notifications aren't configured yet." };
 
   let sub = await reg.pushManager.getSubscription();
