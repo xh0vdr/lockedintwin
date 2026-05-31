@@ -56,7 +56,7 @@ function Create() {
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: "/" }); }} />;
 
   function resetAll() {
-    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFile(null); setTitle(""); setErr(null);
+    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setTitle(""); setErr(null);
   }
 
   async function handleCreateGoal() {
@@ -72,19 +72,20 @@ function Create() {
     if (!goalId) return;
     setErr(null);
     try {
-      if (postType === "photo" && !file) throw new Error("pick a photo first");
+      if (postType === "photo" && files.length === 0) throw new Error("pick a photo first");
       if (postType === "text" && !textContent.trim()) throw new Error("write something first");
       await createPost.mutateAsync({
         goalId,
         contentType: postType,
         textContent: postType === "text" ? textContent : undefined,
         caption: caption || undefined,
-        file: postType === "photo" ? file : null,
+        files: postType === "photo" ? files : null,
       });
       try { navigator.vibrate?.(200); } catch {}
       setStep("sealed");
     } catch (e: any) { setErr(e.message); }
   }
+
 
   return (
     <div>
