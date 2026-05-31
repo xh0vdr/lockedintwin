@@ -158,7 +158,8 @@ export function useCreatePost() {
         audio_path = path;
       }
       const { data, error } = await supabase.from("sealed_posts").insert({
-        goal_id: input.goalId,
+        goal_id: input.goalId ?? null,
+        challenge_id: input.challengeId ?? null,
         user_id: user.id,
         content_type: input.contentType,
         text_content: input.textContent || null,
