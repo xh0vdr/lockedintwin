@@ -74,6 +74,20 @@ function renderTitle(type: string, data: Record<string, unknown> | null | undefi
 
 function Notifications() {
   const q = useNotifications();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("user_id", user.id)
+      .eq("read", false)
+      .then(() => {
+        qc.invalidateQueries({ queryKey: ["notifications-unread", user.id] });
+        qc.invalidateQueries({ queryKey: ["notifications", user.id] });
+      });
+  }, [user, qc]);
 
   return (
     <div>
