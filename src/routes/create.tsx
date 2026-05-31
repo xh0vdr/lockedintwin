@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
+import { useTeamChallengeDetail } from "@/lib/api/teams";
 
 export const Route = createFileRoute("/create")({
   component: Create,
