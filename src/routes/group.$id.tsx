@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
-import { ArrowLeft, Plus, Loader2, Check, X, Trash2, UserPlus, Search } from "lucide-react";
+import { Plus, Loader2, Check, X, Trash2, UserPlus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTeamChallengeDetail, useInviteToTeam, useDeleteChallenge } from "@/lib/api/teams";
 import { useFriendIds } from "@/lib/api/friends";
