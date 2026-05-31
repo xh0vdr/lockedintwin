@@ -60,14 +60,10 @@ function ChallengeDetail() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 px-5 pt-5">
-        <Link to="/group" className="rounded-full p-2 hover:bg-muted"><ArrowLeft className="h-4 w-4" /></Link>
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Team challenge</div>
-      </div>
-      <div className="flex flex-col gap-5 px-5 pt-3">
+      <TopBar title="Team challenge" subtitle={challenge.category} back="/group" />
+      <div className="flex flex-col gap-5 px-5 pt-5">
         <div className="surface rounded-2xl px-4 py-4">
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{challenge.category}</div>
-          <div className="mt-0.5 font-display text-2xl leading-tight">{challenge.title}</div>
+          <div className="font-display text-2xl leading-tight">{challenge.title}</div>
           {challenge.description && (
             <p className="mt-2 text-sm text-muted-foreground">{challenge.description}</p>
           )}
