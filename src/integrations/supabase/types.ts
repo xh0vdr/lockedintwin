@@ -410,6 +410,7 @@ export type Database = {
           goal_id: string
           id: string
           media_path: string | null
+          media_paths: string[]
           text_content: string | null
           user_id: string
         }
@@ -420,6 +421,7 @@ export type Database = {
           goal_id: string
           id?: string
           media_path?: string | null
+          media_paths?: string[]
           text_content?: string | null
           user_id: string
         }
@@ -430,6 +432,7 @@ export type Database = {
           goal_id?: string
           id?: string
           media_path?: string | null
+          media_paths?: string[]
           text_content?: string | null
           user_id?: string
         }
