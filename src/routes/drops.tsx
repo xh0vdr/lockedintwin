@@ -33,7 +33,11 @@ function Drops() {
   const [filter, setFilter] = useState<(typeof filters)[number]>("Soon");
   const goals = useGoals();
   const counts = useGoalPostCounts();
-  const all = goals.data ?? [];
+  const friendIds = useFriendIds();
+  const isAdmin = useIsAdmin();
+  const { user } = useAuth();
+  const allowed = new Set<string>([...(friendIds.data ?? []), ...(user ? [user.id] : [])]);
+  const all = (goals.data ?? []).filter(g => isAdmin.data ? true : allowed.has(g.user_id));
   const now = Date.now();
   const upcoming = [...all]
     .filter(g => new Date(g.deadline).getTime() > now)
