@@ -7,6 +7,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useGoals, useProfiles } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
+import { useFriendIds } from "@/lib/api/friends";
+import { useIsAdmin } from "@/lib/api/admin";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/drops")({
   component: Drops,
