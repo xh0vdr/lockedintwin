@@ -26,19 +26,22 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
 
     const { data: posts, error: pErr } = await supabaseAdmin
       .from("sealed_posts")
-      .select("id, content_type, text_content, media_path, caption, created_at")
+      .select("id, content_type, text_content, media_path, media_paths, caption, created_at")
       .eq("goal_id", data.goalId)
       .order("created_at", { ascending: true });
     if (pErr) throw pErr;
 
     const enriched = await Promise.all(
       (posts ?? []).map(async (p) => {
-        let mediaUrl: string | null = null;
-        if (p.media_path) {
+        const paths: string[] = (p.media_paths && p.media_paths.length > 0)
+          ? p.media_paths
+          : p.media_path ? [p.media_path] : [];
+        const mediaUrls: string[] = [];
+        for (const path of paths) {
           const { data: signed } = await supabaseAdmin.storage
             .from("sealed-media")
-            .createSignedUrl(p.media_path, 60 * 60);
-          mediaUrl = signed?.signedUrl ?? null;
+            .createSignedUrl(path, 60 * 60);
+          if (signed?.signedUrl) mediaUrls.push(signed.signedUrl);
         }
         return {
           id: p.id,
@@ -46,10 +49,12 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
           text_content: p.text_content,
           caption: p.caption,
           created_at: p.created_at,
-          mediaUrl,
+          mediaUrl: mediaUrls[0] ?? null,
+          mediaUrls,
         };
       }),
     );
+
 
     return {
       revealed: true as const,
