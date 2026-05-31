@@ -192,16 +192,59 @@ function Create() {
 
             {postType === "photo" ? (
               <div className="flex flex-col gap-2">
-                <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-                {file ? (
-                  <button
-                    type="button"
-                    onClick={() => cameraRef.current?.click()}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-dashed border-border bg-muted"
-                  >
-                    <img src={URL.createObjectURL(file)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  </button>
+                <input
+                  ref={cameraRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setFiles((prev) => [...prev, f].slice(0, 10));
+                    e.target.value = "";
+                  }}
+                />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    const list = Array.from(e.target.files ?? []);
+                    if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
+                    e.target.value = "";
+                  }}
+                />
+                {files.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="grid grid-cols-3 gap-2">
+                      {files.map((f, i) => (
+                        <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
+                          <img src={URL.createObjectURL(f)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                            className="absolute right-1 top-1 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
+                            aria-label="Remove"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      {files.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() => fileRef.current?.click()}
+                          className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                        >
+                          <Plus className="h-5 w-5" />
+                          <span className="text-[10px]">add</span>
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-center text-[11px] text-muted-foreground">{files.length}/10 sealed</p>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -223,6 +266,7 @@ function Create() {
                   </div>
                 )}
               </div>
+
             ) : (
               <Field label="Text (sealed)">
                 <textarea
