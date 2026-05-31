@@ -1,8 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
 import { Lock, Flame, Zap, Eye, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/api/notifications";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/notifications")({
   component: Notifications,
@@ -70,6 +74,20 @@ function renderTitle(type: string, data: Record<string, unknown> | null | undefi
 
 function Notifications() {
   const q = useNotifications();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("user_id", user.id)
+      .eq("read", false)
+      .then(() => {
+        qc.invalidateQueries({ queryKey: ["notifications-unread", user.id] });
+        qc.invalidateQueries({ queryKey: ["notifications", user.id] });
+      });
+  }, [user, qc]);
 
   return (
     <div>

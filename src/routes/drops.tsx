@@ -7,6 +7,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useGoals, useProfiles } from "@/lib/api/goals";
 import { useGoalPostCounts } from "@/lib/api/posts";
+import { useFriendIds } from "@/lib/api/friends";
+import { useIsAdmin } from "@/lib/api/admin";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/drops")({
   component: Drops,
@@ -30,7 +33,11 @@ function Drops() {
   const [filter, setFilter] = useState<(typeof filters)[number]>("Soon");
   const goals = useGoals();
   const counts = useGoalPostCounts();
-  const all = goals.data ?? [];
+  const friendIds = useFriendIds();
+  const isAdmin = useIsAdmin();
+  const { user } = useAuth();
+  const allowed = new Set<string>([...(friendIds.data ?? []), ...(user ? [user.id] : [])]);
+  const all = (goals.data ?? []).filter(g => isAdmin.data ? true : allowed.has(g.user_id));
   const now = Date.now();
   const upcoming = [...all]
     .filter(g => new Date(g.deadline).getTime() > now)
