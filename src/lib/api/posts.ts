@@ -120,25 +120,27 @@ export function useCreatePost() {
       contentType: "photo" | "text";
       textContent?: string;
       caption?: string;
-      file?: File | null;
+      files?: File[] | null;
     }) => {
       if (!user) throw new Error("not signed in");
-      let media_path: string | null = null;
-      if (input.contentType === "photo" && input.file) {
+      const media_paths: string[] = [];
+      if (input.contentType === "photo" && input.files && input.files.length > 0) {
         const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
         const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
-        const ext = input.file.name.split(".").pop()?.toLowerCase() ?? "";
-        if (!allowedTypes.includes(input.file.type) || !allowedExts.includes(ext)) {
-          throw new Error("Unsupported file type. Use JPEG, PNG, GIF, or WebP.");
+        for (const f of input.files) {
+          const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+          if (!allowedTypes.includes(f.type) || !allowedExts.includes(ext)) {
+            throw new Error("Unsupported file type. Use JPEG, PNG, GIF, or WebP.");
+          }
+          const safeExt = ext === "jpeg" ? "jpg" : ext;
+          const path = `${user.id}/${crypto.randomUUID()}.${safeExt}`;
+          const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, f, {
+            contentType: f.type,
+            upsert: false,
+          });
+          if (upErr) throw upErr;
+          media_paths.push(path);
         }
-        const safeExt = ext === "jpeg" ? "jpg" : ext;
-        const path = `${user.id}/${crypto.randomUUID()}.${safeExt}`;
-        const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, input.file, {
-          contentType: input.file.type,
-          upsert: false,
-        });
-        if (upErr) throw upErr;
-        media_path = path;
       }
       const { data, error } = await supabase.from("sealed_posts").insert({
         goal_id: input.goalId,
@@ -146,7 +148,8 @@ export function useCreatePost() {
         content_type: input.contentType,
         text_content: input.textContent || null,
         caption: input.caption || null,
-        media_path,
+        media_path: media_paths[0] ?? null,
+        media_paths,
       }).select().single();
       if (error) throw error;
       return data;
@@ -157,3 +160,4 @@ export function useCreatePost() {
     },
   });
 }
+
