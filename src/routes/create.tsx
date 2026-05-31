@@ -8,6 +8,7 @@ import { useCreatePost } from "@/lib/api/posts";
 
 export const Route = createFileRoute("/create")({
   component: Create,
+  validateSearch: (s: Record<string, unknown>) => ({ challenge: typeof s.challenge === "string" ? s.challenge : undefined }),
   head: () => ({
     meta: [
       { title: "Seal a Post — LOCKEDIN" },
