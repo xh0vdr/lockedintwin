@@ -67,7 +67,7 @@ function Create() {
   }
 
   async function handleSeal() {
-    if (!goalId) return;
+    if (!goalId && !challengeId) return;
     setErr(null);
     const hasPhoto = files.length > 0;
     const hasText = !!textContent.trim();
@@ -81,7 +81,8 @@ function Create() {
       : hasPhoto ? "photo" : hasText ? "text" : "voice";
     try {
       await createPost.mutateAsync({
-        goalId,
+        goalId: goalId ?? undefined,
+        challengeId: challengeId ?? undefined,
         contentType,
         textContent: hasText ? textContent : undefined,
         caption: caption || undefined,
