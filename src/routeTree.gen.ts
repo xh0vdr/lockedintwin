@@ -22,6 +22,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
 import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
+import { Route as GroupIdRouteImport } from './routes/group.$id'
 import { Route as ApiPublicHooksStreakWarningRouteImport } from './routes/api/public/hooks/streak-warning'
 import { Route as ApiPublicHooksSendPushRouteImport } from './routes/api/public/hooks/send-push'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
@@ -91,6 +92,11 @@ const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
   path: '/messages/$friendId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GroupIdRoute = GroupIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => GroupRoute,
+} as any)
 const ApiPublicHooksStreakWarningRoute =
   ApiPublicHooksStreakWarningRouteImport.update({
     id: '/api/public/hooks/streak-warning',
@@ -115,11 +121,12 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/group': typeof GroupRoute
+  '/group': typeof GroupRouteWithChildren
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/group/$id': typeof GroupIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -133,11 +140,12 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/group': typeof GroupRoute
+  '/group': typeof GroupRouteWithChildren
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/group/$id': typeof GroupIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -152,11 +160,12 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
-  '/group': typeof GroupRoute
+  '/group': typeof GroupRouteWithChildren
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/group/$id': typeof GroupIdRoute
   '/messages_/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/sitemap.xml'
+    | '/group/$id'
     | '/messages/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/sitemap.xml'
+    | '/group/$id'
     | '/messages/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/sitemap.xml'
+    | '/group/$id'
     | '/messages_/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -227,7 +239,7 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   DropsRoute: typeof DropsRoute
   FriendsRoute: typeof FriendsRoute
-  GroupRoute: typeof GroupRoute
+  GroupRoute: typeof GroupRouteWithChildren
   MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
@@ -333,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesFriendIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/group/$id': {
+      id: '/group/$id'
+      path: '/$id'
+      fullPath: '/group/$id'
+      preLoaderRoute: typeof GroupIdRouteImport
+      parentRoute: typeof GroupRoute
+    }
     '/api/public/hooks/streak-warning': {
       id: '/api/public/hooks/streak-warning'
       path: '/api/public/hooks/streak-warning'
@@ -357,13 +376,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface GroupRouteChildren {
+  GroupIdRoute: typeof GroupIdRoute
+}
+
+const GroupRouteChildren: GroupRouteChildren = {
+  GroupIdRoute: GroupIdRoute,
+}
+
+const GroupRouteWithChildren = GroupRoute._addFileChildren(GroupRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CreateRoute: CreateRoute,
   DropsRoute: DropsRoute,
   FriendsRoute: FriendsRoute,
-  GroupRoute: GroupRoute,
+  GroupRoute: GroupRouteWithChildren,
   MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
