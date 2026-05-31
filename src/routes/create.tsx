@@ -44,7 +44,7 @@ function Create() {
   const [postType, setPostType] = useState<"photo" | "text">("photo");
   const [caption, setCaption] = useState("");
   const [textContent, setTextContent] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const [cat, setCat] = useState<typeof categories[number]>(categories[0]);
   const [fmt, setFmt] = useState<typeof formats[number]["id"]>("reel");
