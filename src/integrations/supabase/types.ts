@@ -406,6 +406,7 @@ export type Database = {
         Row: {
           audio_path: string | null
           caption: string | null
+          challenge_id: string | null
           content_type: string
           created_at: string
           goal_id: string
@@ -418,6 +419,7 @@ export type Database = {
         Insert: {
           audio_path?: string | null
           caption?: string | null
+          challenge_id?: string | null
           content_type: string
           created_at?: string
           goal_id: string
@@ -430,6 +432,7 @@ export type Database = {
         Update: {
           audio_path?: string | null
           caption?: string | null
+          challenge_id?: string | null
           content_type?: string
           created_at?: string
           goal_id?: string
@@ -448,6 +451,84 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      team_challenges: {
+        Row: {
+          category: string
+          created_at: string
+          deadline: string
+          description: string | null
+          id: string
+          owner_id: string
+          title: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          deadline: string
+          description?: string | null
+          id?: string
+          owner_id: string
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          deadline?: string
+          description?: string | null
+          id?: string
+          owner_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      team_invites: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          id: string
+          receiver_id: string
+          responded_at: string | null
+          sender_id: string
+          status: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          id?: string
+          receiver_id: string
+          responded_at?: string | null
+          sender_id: string
+          status?: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          id?: string
+          receiver_id?: string
+          responded_at?: string | null
+          sender_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      team_members: {
+        Row: {
+          challenge_id: string
+          joined_at: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -485,6 +566,11 @@ export type Database = {
         Returns: boolean
       }
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
+      is_team_invitee: {
+        Args: { _cid: string; _uid: string }
+        Returns: boolean
+      }
+      is_team_member: { Args: { _cid: string; _uid: string }; Returns: boolean }
       notify_friends: {
         Args: { _author: string; _data: Json; _type: string }
         Returns: undefined
