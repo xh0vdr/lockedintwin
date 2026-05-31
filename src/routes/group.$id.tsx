@@ -60,7 +60,7 @@ function ChallengeDetail() {
 
   return (
     <div>
-      <TopBar title="Team challenge" subtitle={challenge.category} back="/group" />
+      <TopBar title="Team challenge" subtitle={challenge.category} />
       <div className="flex flex-col gap-5 px-5 pt-5">
         <div className="surface rounded-2xl px-4 py-4">
           <div className="font-display text-2xl leading-tight">{challenge.title}</div>
