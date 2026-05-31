@@ -267,3 +267,49 @@ function RevealScreen() {
     </div>
   );
 }
+
+function PostImages({ urls }: { urls: string[] }) {
+  const [i, setI] = useState(0);
+  const n = urls.length;
+  return (
+    <>
+      <img
+        key={i}
+        src={urls[i]}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      {n > 1 && (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center gap-1 px-6">
+            {urls.map((_, idx) => (
+              <div
+                key={idx}
+                className={cn(
+                  "h-0.5 flex-1 rounded-full",
+                  idx === i ? "bg-white" : "bg-white/30",
+                )}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setI((v) => Math.max(0, v - 1)); }}
+            className="absolute left-1/4 top-0 z-10 h-full w-1/4"
+            aria-label="Previous image"
+          />
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setI((v) => Math.min(n - 1, v + 1)); }}
+            className="absolute right-1/4 top-0 z-10 h-full w-1/4"
+            aria-label="Next image"
+          />
+          <div className="absolute right-2 top-2 z-10 rounded-full bg-background/70 px-2 py-0.5 text-[10px] tabular-nums text-foreground backdrop-blur">
+            {i + 1}/{n}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
