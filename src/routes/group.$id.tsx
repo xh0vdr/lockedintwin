@@ -106,7 +106,7 @@ function ChallengeDetail() {
               const completed = m.sealCount > 0;
               return (
                 <div key={m.user_id} className="surface flex items-center gap-3 rounded-2xl px-4 py-3">
-                  <Avatar profile={m.profile as any} size="md" />
+                  <Avatar name={m.profile?.username ?? null} url={m.profile?.avatar_url ?? null} size="md" />
                   <div className="flex-1">
                     <div className="text-sm font-medium">@{m.profile?.username ?? "user"}</div>
                     {!revealed && (
