@@ -409,7 +409,7 @@ export type Database = {
           challenge_id: string | null
           content_type: string
           created_at: string
-          goal_id: string
+          goal_id: string | null
           id: string
           media_path: string | null
           media_paths: string[]
@@ -422,7 +422,7 @@ export type Database = {
           challenge_id?: string | null
           content_type: string
           created_at?: string
-          goal_id: string
+          goal_id?: string | null
           id?: string
           media_path?: string | null
           media_paths?: string[]
@@ -435,7 +435,7 @@ export type Database = {
           challenge_id?: string | null
           content_type?: string
           created_at?: string
-          goal_id?: string
+          goal_id?: string | null
           id?: string
           media_path?: string | null
           media_paths?: string[]
