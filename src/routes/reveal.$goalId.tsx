@@ -149,7 +149,9 @@ function RevealScreen() {
       ) : (
         <div className="relative mt-3 px-5">
           <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-muted">
-            {current.mediaUrl ? (
+            {current.mediaUrls && current.mediaUrls.length > 0 ? (
+              <PostImages urls={current.mediaUrls} />
+            ) : current.mediaUrl ? (
               <img src={current.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : current.text_content ? (
               <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
@@ -164,14 +166,14 @@ function RevealScreen() {
               type="button"
               onClick={prev}
               disabled={idx === 0}
-              className="absolute left-0 top-0 h-full w-1/3 disabled:opacity-0"
+              className="absolute left-0 top-0 h-full w-1/4 disabled:opacity-0"
               aria-label="Previous"
             />
             <button
               type="button"
               onClick={next}
               disabled={idx >= total - 1}
-              className="absolute right-0 top-0 h-full w-2/3 disabled:opacity-0"
+              className="absolute right-0 top-0 h-full w-1/4 disabled:opacity-0"
               aria-label="Next"
             />
           </div>
@@ -182,6 +184,7 @@ function RevealScreen() {
               sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
             </p>
           </div>
+
 
           <div className="mt-2 flex items-center justify-between text-muted-foreground">
             <button
