@@ -431,7 +431,7 @@ function SealedConfirmation({ onDone }: { onDone: () => void }) {
       <Lock className="h-20 w-20 text-foreground animate-pulse-soft" strokeWidth={1} />
       <h1 className="mt-8 font-display text-5xl leading-none">Sealed.</h1>
       <p className="mt-4 max-w-xs text-[12px] text-muted-foreground">
-        Nobody — not even you — sees this until reveal.
+        Nobody else sees this until reveal. You can peek at your own vault from your profile.
       </p>
       <button onClick={onDone} className="mt-10 rounded-full border border-border px-6 py-2.5 text-sm text-foreground hover:bg-foreground hover:text-background transition-colors">
         Back to vault
