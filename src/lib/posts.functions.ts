@@ -14,7 +14,7 @@ export const fetchPostContent = createServerFn({ method: "POST" })
     const { data: post, error } = await supabaseAdmin
       .from("sealed_posts")
       .select(
-        "id, user_id, goal_id, content_type, text_content, media_path, caption, created_at, goals!inner(deadline)",
+        "id, user_id, goal_id, content_type, text_content, media_path, media_paths, caption, created_at, goals!inner(deadline)",
       )
       .eq("id", data.postId)
       .single();
@@ -26,12 +26,15 @@ export const fetchPostContent = createServerFn({ method: "POST" })
     const isRevealed = deadline <= Date.now();
     if (!isRevealed) return { revealed: false as const };
 
-    let mediaUrl: string | null = null;
-    if (post.media_path) {
+    const paths: string[] = (post.media_paths && post.media_paths.length > 0)
+      ? post.media_paths
+      : post.media_path ? [post.media_path] : [];
+    const mediaUrls: string[] = [];
+    for (const p of paths) {
       const { data: signed } = await supabaseAdmin.storage
         .from("sealed-media")
-        .createSignedUrl(post.media_path, 60 * 60);
-      mediaUrl = signed?.signedUrl ?? null;
+        .createSignedUrl(p, 60 * 60);
+      if (signed?.signedUrl) mediaUrls.push(signed.signedUrl);
     }
     return {
       revealed: true as const,
@@ -39,6 +42,8 @@ export const fetchPostContent = createServerFn({ method: "POST" })
       content_type: post.content_type,
       text_content: post.text_content,
       caption: post.caption,
-      mediaUrl,
+      mediaUrl: mediaUrls[0] ?? null,
+      mediaUrls,
     };
   });
+
