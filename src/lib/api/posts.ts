@@ -116,7 +116,8 @@ export function useCreatePost() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async (input: {
-      goalId: string;
+      goalId?: string | null;
+      challengeId?: string | null;
       contentType: "photo" | "text" | "voice" | "mixed";
       textContent?: string;
       caption?: string;
@@ -124,6 +125,7 @@ export function useCreatePost() {
       audio?: Blob | null;
     }) => {
       if (!user) throw new Error("not signed in");
+      if (!input.goalId && !input.challengeId) throw new Error("missing goal or challenge");
       const media_paths: string[] = [];
       if (input.files && input.files.length > 0) {
         const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
