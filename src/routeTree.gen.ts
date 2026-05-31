@@ -13,6 +13,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as GroupRouteImport } from './routes/group'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as DropsRouteImport } from './routes/drops'
 import { Route as CreateRouteImport } from './routes/create'
@@ -43,6 +44,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupRoute = GroupRouteImport.update({
+  id: '/group',
+  path: '/group',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FriendsRoute = FriendsRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/group': typeof GroupRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/group': typeof GroupRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/group': typeof GroupRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/group'
     | '/messages'
     | '/notifications'
     | '/profile'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/group'
     | '/messages'
     | '/notifications'
     | '/profile'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/group'
     | '/messages'
     | '/notifications'
     | '/profile'
@@ -215,6 +227,7 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   DropsRoute: typeof DropsRoute
   FriendsRoute: typeof FriendsRoute
+  GroupRoute: typeof GroupRoute
   MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/group': {
+      id: '/group'
+      path: '/group'
+      fullPath: '/group'
+      preLoaderRoute: typeof GroupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/friends': {
@@ -343,6 +363,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreateRoute: CreateRoute,
   DropsRoute: DropsRoute,
   FriendsRoute: FriendsRoute,
+  GroupRoute: GroupRoute,
   MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
@@ -357,3 +378,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
