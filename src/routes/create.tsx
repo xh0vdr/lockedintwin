@@ -37,6 +37,7 @@ function Create() {
   const myGoals = useMyGoals();
   const createGoal = useCreateGoal();
   const createPost = useCreatePost();
+  const teamDetail = useTeamChallengeDetail(challengeId);
 
   const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">(challengeId ? "post" : "choose");
   const [goalId, setGoalId] = useState<string | null>(null);
