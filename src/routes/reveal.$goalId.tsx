@@ -140,6 +140,12 @@ function RevealScreen() {
             <Pin className="h-3 w-3" /> pinned
           </span>
         )}
+        {data.locked && data.isOwner && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-[11px] text-foreground/90">
+            <Lock className="h-3.5 w-3.5 text-primary" />
+            Only you can see this — sealed until reveal.
+          </div>
+        )}
       </div>
 
       {total === 0 ? (
@@ -156,6 +162,13 @@ function RevealScreen() {
             ) : current.text_content ? (
               <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
                 <p className="font-display text-3xl leading-snug">{current.text_content}</p>
+              </div>
+            ) : current.audioUrl ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-foreground/30 bg-foreground/5">
+                  <MessageCircle className="h-7 w-7 text-foreground" strokeWidth={1.4} />
+                </div>
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">voice note</p>
               </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
@@ -178,12 +191,24 @@ function RevealScreen() {
             />
           </div>
 
+          {current.mediaUrls && current.mediaUrls.length > 0 && current.text_content && (
+            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground/90">{current.text_content}</p>
+          )}
+
+          {current.audioUrl && (current.mediaUrls?.length || current.text_content) && (
+            <audio controls src={current.audioUrl} className="mt-3 w-full" />
+          )}
+          {current.audioUrl && !(current.mediaUrls?.length || current.text_content) && (
+            <audio controls src={current.audioUrl} className="mt-3 w-full" />
+          )}
+
           <div className="mt-3">
             {current.caption && <p className="text-sm text-foreground">{current.caption}</p>}
             <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
               sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
             </p>
           </div>
+
 
 
           <div className="mt-2 flex items-center justify-between text-muted-foreground">
