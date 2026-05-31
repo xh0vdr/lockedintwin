@@ -32,11 +32,12 @@ const formats = [
 
 function Create() {
   const nav = useNavigate();
+  const { challenge: challengeId } = Route.useSearch();
   const myGoals = useMyGoals();
   const createGoal = useCreateGoal();
   const createPost = useCreatePost();
 
-  const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">("choose");
+  const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">(challengeId ? "post" : "choose");
   const [goalId, setGoalId] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
   const [textContent, setTextContent] = useState("");
@@ -50,7 +51,7 @@ function Create() {
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
-  if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: "/" }); }} />;
+  if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
 
   function resetAll() {
     setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setErr(null);
