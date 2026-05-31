@@ -230,65 +230,68 @@ function RevealScreen() {
         </div>
       )}
 
-      <section className="mt-8 px-5">
-        <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          <MessageCircle className="h-3.5 w-3.5" />
-          Comments
-          <span className="text-foreground/60">{comments.data?.length ?? 0}</span>
-        </div>
+      {!data.locked && (
+        <section className="mt-8 px-5">
+          <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            <MessageCircle className="h-3.5 w-3.5" />
+            Comments
+            <span className="text-foreground/60">{comments.data?.length ?? 0}</span>
+          </div>
 
-        <div className="flex flex-col gap-3">
-          {(comments.data ?? []).length === 0 && (
-            <p className="text-[12px] text-muted-foreground">Be the first to leave a receipt.</p>
-          )}
-          {(comments.data ?? []).map((c) => (
-            <div key={c.id} className="flex items-start gap-3">
-              <Avatar name={c.author?.username} url={c.author?.avatar_url ?? null} size="sm" />
-              <div className="flex-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-sm font-medium">@{c.author?.username ?? "user"}</span>
-                  <span className="text-[10px] text-muted-foreground">
-                    {new Date(c.created_at).toLocaleDateString()}
-                  </span>
+          <div className="flex flex-col gap-3">
+            {(comments.data ?? []).length === 0 && (
+              <p className="text-[12px] text-muted-foreground">Be the first to leave a receipt.</p>
+            )}
+            {(comments.data ?? []).map((c) => (
+              <div key={c.id} className="flex items-start gap-3">
+                <Avatar name={c.author?.username} url={c.author?.avatar_url ?? null} size="sm" />
+                <div className="flex-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-medium">@{c.author?.username ?? "user"}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {new Date(c.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/90">{c.body}</p>
                 </div>
-                <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/90">{c.body}</p>
+                {user?.id === c.user_id && (
+                  <button
+                    onClick={() => delComment.mutate(c.id)}
+                    className="rounded-full p-1.5 text-muted-foreground hover:text-destructive"
+                    aria-label="Delete comment"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
-              {user?.id === c.user_id && (
-                <button
-                  onClick={() => delComment.mutate(c.id)}
-                  className="rounded-full p-1.5 text-muted-foreground hover:text-destructive"
-                  aria-label="Delete comment"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        <form onSubmit={submit} className="mt-5 flex items-center gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={500}
-            placeholder="Drop a comment…"
-            className="flex-1 rounded-full border border-border bg-input px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
-          />
-          <button
-            type="submit"
-            disabled={!draft.trim() || addComment.isPending}
-            className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40"
-            aria-label="Post comment"
-          >
-            <Send className="h-4 w-4" />
-          </button>
-        </form>
-        {addComment.error && (
-          <p className="mt-2 text-[12px] text-destructive">
-            {(addComment.error as Error).message}
-          </p>
-        )}
-      </section>
+          <form onSubmit={submit} className="mt-5 flex items-center gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={500}
+              placeholder="Drop a comment…"
+              className="flex-1 rounded-full border border-border bg-input px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim() || addComment.isPending}
+              className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40"
+              aria-label="Post comment"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
+          {addComment.error && (
+            <p className="mt-2 text-[12px] text-destructive">
+              {(addComment.error as Error).message}
+            </p>
+          )}
+        </section>
+      )}
+
     </div>
   );
 }
