@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Zap, Plus, Users, User } from "lucide-react";
+import { Home, Zap, Plus, Users, User, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = { to: string; icon: typeof Home; label: string; primary?: boolean };
@@ -7,6 +7,7 @@ const tabs: Tab[] = [
   { to: "/", icon: Home, label: "Vault" },
   { to: "/drops", icon: Zap, label: "Drops" },
   { to: "/create", icon: Plus, label: "Seal", primary: true },
+  { to: "/group", icon: UsersRound, label: "Group" },
   { to: "/friends", icon: Users, label: "Friends" },
   { to: "/profile", icon: User, label: "You" },
 ];
@@ -17,7 +18,7 @@ export function BottomNav() {
   if (path.startsWith("/messages/") && path !== "/messages") return null;
   return (
     <nav className="fixed bottom-0 left-1/2 z-50 w-full max-w-md -translate-x-1/2 border-t border-border bg-background/95 backdrop-blur-xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div className="grid grid-cols-5 px-2 pt-2 pb-2">
+      <div className="grid grid-cols-6 px-2 pt-2 pb-2">
         {tabs.map((t) => {
           const active = path === t.to;
           const Icon = t.icon;
