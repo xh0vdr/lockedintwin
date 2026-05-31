@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
+import { useTeamChallengeDetail } from "@/lib/api/teams";
 
 export const Route = createFileRoute("/create")({
   component: Create,
@@ -36,6 +37,7 @@ function Create() {
   const myGoals = useMyGoals();
   const createGoal = useCreateGoal();
   const createPost = useCreatePost();
+  const teamDetail = useTeamChallengeDetail(challengeId);
 
   const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">(challengeId ? "post" : "choose");
   const [goalId, setGoalId] = useState<string | null>(null);
@@ -173,9 +175,13 @@ function Create() {
         {step === "post" && (
           <div className="flex flex-col gap-5">
             <div className="surface rounded-2xl px-4 py-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Sealing for</div>
-              <div className="mt-0.5 font-display text-lg">
-                {myGoals.data.find(g => g.id === goalId)?.title ?? title}
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                {challengeId ? "Sealing for team" : "Sealing for"}
+              </div>
+              <div className="mt-0.5 font-display text-lg leading-tight">
+                {challengeId
+                  ? (teamDetail.data?.challenge.title ?? "Team challenge")
+                  : (myGoals.data.find(g => g.id === goalId)?.title ?? title)}
               </div>
             </div>
 
