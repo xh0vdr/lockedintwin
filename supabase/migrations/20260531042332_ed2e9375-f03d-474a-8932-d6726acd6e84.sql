@@ -1,0 +1,1 @@
+ALTER TABLE public.sealed_posts ADD COLUMN audio_path text;

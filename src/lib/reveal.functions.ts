@@ -3,8 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-// Fetches all sealed posts for a goal, ONLY if the goal's deadline has passed.
-// Returns full content (caption, text, signed media URLs) for the reveal screen.
+// Returns sealed posts for a goal.
+// - Public reveal once deadline passes.
+// - Owner can preview their own sealed content even before reveal (locked = true).
 export const fetchRevealedGoal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ goalId: z.string().uuid() }))
@@ -16,7 +17,9 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
       .single();
     if (gErr || !goal) return { revealed: false as const };
     const deadlineMs = new Date(goal.deadline).getTime();
-    if (deadlineMs > Date.now()) return { revealed: false as const };
+    const publiclyRevealed = deadlineMs <= Date.now();
+    const isOwner = context.userId === goal.user_id;
+    if (!publiclyRevealed && !isOwner) return { revealed: false as const };
 
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -26,7 +29,7 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
 
     const { data: posts, error: pErr } = await supabaseAdmin
       .from("sealed_posts")
-      .select("id, content_type, text_content, media_path, media_paths, caption, created_at")
+      .select("id, content_type, text_content, media_path, media_paths, audio_path, caption, created_at")
       .eq("goal_id", data.goalId)
       .order("created_at", { ascending: true });
     if (pErr) throw pErr;
@@ -43,6 +46,13 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
             .createSignedUrl(path, 60 * 60);
           if (signed?.signedUrl) mediaUrls.push(signed.signedUrl);
         }
+        let audioUrl: string | null = null;
+        if (p.audio_path) {
+          const { data: signed } = await supabaseAdmin.storage
+            .from("sealed-media")
+            .createSignedUrl(p.audio_path, 60 * 60);
+          audioUrl = signed?.signedUrl ?? null;
+        }
         return {
           id: p.id,
           content_type: p.content_type,
@@ -51,6 +61,7 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
           created_at: p.created_at,
           mediaUrl: mediaUrls[0] ?? null,
           mediaUrls,
+          audioUrl,
         };
       }),
     );
@@ -58,7 +69,8 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
 
     return {
       revealed: true as const,
-      isOwner: context.userId === goal.user_id,
+      isOwner,
+      locked: !publiclyRevealed,
       goal: {
         id: goal.id,
         user_id: goal.user_id,

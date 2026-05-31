@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Lock, Camera, FileText, Plus, Loader2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
@@ -11,9 +11,9 @@ export const Route = createFileRoute("/create")({
   head: () => ({
     meta: [
       { title: "Seal a Post — LOCKEDIN" },
-      { name: "description", content: "Create a new lock, set a deadline, and seal a photo or text post. No previews until reveal day." },
+      { name: "description", content: "Create a new lock, set a deadline, and seal photos, text and a voice note in one post." },
       { property: "og:title", content: "Seal a Post — LOCKEDIN" },
-      { property: "og:description", content: "Create a new lock, set a deadline, and seal a photo or text post. No previews until reveal day." },
+      { property: "og:description", content: "Create a new lock, set a deadline, and seal photos, text and a voice note in one post." },
       { property: "og:url", content: "https://vault-drop-time.lovable.app/create" },
     ],
     links: [
@@ -28,10 +28,6 @@ const formats = [
   { id: "final", label: "Final Drop", desc: "Only your last post unlocks" },
   { id: "highlights", label: "Highlights", desc: "Pick which moments surface" },
 ] as const;
-const postTypes = [
-  { id: "photo", icon: Camera, label: "Photo" },
-  { id: "text", icon: FileText, label: "Text" },
-] as const;
 
 function Create() {
   const nav = useNavigate();
@@ -41,10 +37,10 @@ function Create() {
 
   const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">("choose");
   const [goalId, setGoalId] = useState<string | null>(null);
-  const [postType, setPostType] = useState<"photo" | "text">("photo");
   const [caption, setCaption] = useState("");
   const [textContent, setTextContent] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [audio, setAudio] = useState<Blob | null>(null);
   const [title, setTitle] = useState("");
   const [cat, setCat] = useState<typeof categories[number]>(categories[0]);
   const [fmt, setFmt] = useState<typeof formats[number]["id"]>("reel");
@@ -56,7 +52,7 @@ function Create() {
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: "/" }); }} />;
 
   function resetAll() {
-    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setTitle(""); setErr(null);
+    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setErr(null);
   }
 
   async function handleCreateGoal() {
@@ -71,15 +67,24 @@ function Create() {
   async function handleSeal() {
     if (!goalId) return;
     setErr(null);
+    const hasPhoto = files.length > 0;
+    const hasText = !!textContent.trim();
+    const hasAudio = !!audio;
+    if (!hasPhoto && !hasText && !hasAudio) {
+      setErr("Add a photo, some text, or a voice note before sealing.");
+      return;
+    }
+    const contentType = hasPhoto && (hasText || hasAudio)
+      ? "mixed"
+      : hasPhoto ? "photo" : hasText ? "text" : "voice";
     try {
-      if (postType === "photo" && files.length === 0) throw new Error("pick a photo first");
-      if (postType === "text" && !textContent.trim()) throw new Error("write something first");
       await createPost.mutateAsync({
         goalId,
-        contentType: postType,
-        textContent: postType === "text" ? textContent : undefined,
+        contentType,
+        textContent: hasText ? textContent : undefined,
         caption: caption || undefined,
-        files: postType === "photo" ? files : null,
+        files: hasPhoto ? files : null,
+        audio: hasAudio ? audio : null,
       });
       try { navigator.vibrate?.(200); } catch {}
       setStep("sealed");
@@ -171,112 +176,101 @@ function Create() {
               </div>
             </div>
 
-            <div>
-              <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">Post type</div>
-              <div className="grid grid-cols-2 gap-2">
-                {postTypes.map(p => {
-                  const Icon = p.icon;
-                  return (
-                    <button key={p.id} onClick={() => setPostType(p.id)}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-xl border py-3 transition-colors",
-                        postType === p.id ? "border-foreground bg-foreground/5 text-foreground" : "border-border text-muted-foreground"
-                      )}>
-                      <Icon className="h-4 w-4" strokeWidth={1.8} />
-                      <span className="text-[11px]">{p.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Combine photos, text, and a voice note in one seal. Anything you add stays sealed until reveal.
+            </p>
 
-            {postType === "photo" ? (
-              <div className="flex flex-col gap-2">
-                <input
-                  ref={cameraRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setFiles((prev) => [...prev, f].slice(0, 10));
-                    e.target.value = "";
-                  }}
-                />
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={(e) => {
-                    const list = Array.from(e.target.files ?? []);
-                    if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
-                    e.target.value = "";
-                  }}
-                />
-                {files.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="grid grid-cols-3 gap-2">
-                      {files.map((f, i) => (
-                        <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
-                          <img src={URL.createObjectURL(f)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                            className="absolute right-1 top-1 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
-                            aria-label="Remove"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                      {files.length < 10 && (
+            {/* Photos */}
+            <Field label="Photos (optional)">
+              <input
+                ref={cameraRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setFiles((prev) => [...prev, f].slice(0, 10));
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  const list = Array.from(e.target.files ?? []);
+                  if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
+                  e.target.value = "";
+                }}
+              />
+              {files.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    {files.map((f, i) => (
+                      <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
+                        <img src={URL.createObjectURL(f)} alt="" className="absolute inset-0 h-full w-full object-cover" />
                         <button
                           type="button"
-                          onClick={() => fileRef.current?.click()}
-                          className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                          onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                          className="absolute right-1 top-1 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
+                          aria-label="Remove"
                         >
-                          <Plus className="h-5 w-5" />
-                          <span className="text-[10px]">add</span>
+                          ×
                         </button>
-                      )}
-                    </div>
-                    <p className="text-center text-[11px] text-muted-foreground">{files.length}/10 sealed</p>
+                      </div>
+                    ))}
+                    {files.length < 10 && (
+                      <button
+                        type="button"
+                        onClick={() => fileRef.current?.click()}
+                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                      >
+                        <Plus className="h-5 w-5" />
+                        <span className="text-[10px]">add</span>
+                      </button>
+                    )}
                   </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => cameraRef.current?.click()}
-                      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
-                    >
-                      <Camera className="h-7 w-7" strokeWidth={1.6} />
-                      <span className="text-[11px] font-medium">Shoot now</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                    >
-                      <FileText className="h-7 w-7" strokeWidth={1.4} />
-                      <span className="text-[11px]">Pick from gallery</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+                  <p className="text-center text-[11px] text-muted-foreground">{files.length}/10 sealed</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => cameraRef.current?.click()}
+                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
+                  >
+                    <Camera className="h-7 w-7" strokeWidth={1.6} />
+                    <span className="text-[11px] font-medium">Shoot now</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    <FileText className="h-7 w-7" strokeWidth={1.4} />
+                    <span className="text-[11px]">Pick from gallery</span>
+                  </button>
+                </div>
+              )}
+            </Field>
 
-            ) : (
-              <Field label="Text (sealed)">
-                <textarea
-                  value={textContent} onChange={(e) => setTextContent(e.target.value)}
-                  placeholder="What's the receipt?"
-                  rows={5}
-                  className="w-full resize-none rounded-lg border border-border bg-input px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
-                />
-              </Field>
-            )}
+            {/* Text */}
+            <Field label="Text (optional)">
+              <textarea
+                value={textContent} onChange={(e) => setTextContent(e.target.value)}
+                placeholder="What's the receipt?"
+                rows={4}
+                className="w-full resize-none rounded-lg border border-border bg-input px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+              />
+            </Field>
+
+            {/* Voice note */}
+            <Field label="Voice note (optional)">
+              <VoiceRecorder value={audio} onChange={setAudio} />
+            </Field>
 
             <Field label="Caption (sealed with the post)">
               <textarea
@@ -295,7 +289,7 @@ function Create() {
               Seal it
             </button>
             <p className="text-center text-[11px] text-muted-foreground">
-              Once sealed you can't edit, delete, or preview.
+              Once sealed you can't edit, delete, or preview from the feed.
             </p>
           </div>
         )}
@@ -313,13 +307,131 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+function VoiceRecorder({ value, onChange }: { value: Blob | null; onChange: (b: Blob | null) => void }) {
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<BlobPart[]>([]);
+  const tickRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const urlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    if (value) {
+      urlRef.current = URL.createObjectURL(value);
+    } else {
+      urlRef.current = null;
+    }
+    return () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    };
+  }, [value]);
+
+  async function start() {
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        onChange(blob);
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      rec.start();
+      recRef.current = rec;
+      setRecording(true);
+      setElapsed(0);
+      tickRef.current = window.setInterval(() => setElapsed((s) => s + 1), 1000) as unknown as number;
+    } catch (e: any) {
+      setError(e?.message ?? "Mic permission denied");
+    }
+  }
+
+  function stop() {
+    recRef.current?.stop();
+    recRef.current = null;
+    setRecording(false);
+    if (tickRef.current) { clearInterval(tickRef.current); tickRef.current = null; }
+  }
+
+  function clear() {
+    onChange(null);
+    setPlaying(false);
+  }
+
+  function toggle() {
+    const el = audioRef.current;
+    if (!el) return;
+    if (playing) { el.pause(); setPlaying(false); }
+    else { el.play(); setPlaying(true); }
+  }
+
+  if (value) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={toggle}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background"
+          aria-label={playing ? "Pause" : "Play"}
+        >
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+        <div className="flex-1 text-[11px] text-muted-foreground">Voice note ready · sealed at upload</div>
+        <button
+          type="button"
+          onClick={clear}
+          className="rounded-full p-2 text-muted-foreground hover:text-destructive"
+          aria-label="Remove voice note"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+        {urlRef.current && (
+          <audio ref={audioRef} src={urlRef.current} onEnded={() => setPlaying(false)} hidden />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={recording ? stop : start}
+        className={cn(
+          "flex items-center justify-center gap-2 rounded-2xl border py-4 text-sm transition-colors",
+          recording
+            ? "border-destructive/60 bg-destructive/10 text-destructive"
+            : "border-border text-foreground hover:border-foreground/60"
+        )}
+      >
+        {recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
+        {recording ? `Recording… ${formatTime(elapsed)} · tap to stop` : "Record voice note"}
+      </button>
+      {error && <p className="text-[12px] text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+function formatTime(s: number) {
+  const m = Math.floor(s / 60).toString().padStart(2, "0");
+  const r = (s % 60).toString().padStart(2, "0");
+  return `${m}:${r}`;
+}
+
 function SealedConfirmation({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center px-5 text-center">
       <Lock className="h-20 w-20 text-foreground animate-pulse-soft" strokeWidth={1} />
       <h1 className="mt-8 font-display text-5xl leading-none">Sealed.</h1>
       <p className="mt-4 max-w-xs text-[12px] text-muted-foreground">
-        Nobody — not even you — sees this until reveal.
+        Nobody else sees this until reveal. You can peek at your own vault from your profile.
       </p>
       <button onClick={onDone} className="mt-10 rounded-full border border-border px-6 py-2.5 text-sm text-foreground hover:bg-foreground hover:text-background transition-colors">
         Back to vault

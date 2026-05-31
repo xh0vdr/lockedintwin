@@ -404,6 +404,7 @@ export type Database = {
       }
       sealed_posts: {
         Row: {
+          audio_path: string | null
           caption: string | null
           content_type: string
           created_at: string
@@ -415,6 +416,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          audio_path?: string | null
           caption?: string | null
           content_type: string
           created_at?: string
@@ -426,6 +428,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          audio_path?: string | null
           caption?: string | null
           content_type?: string
           created_at?: string

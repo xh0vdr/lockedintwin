@@ -117,14 +117,15 @@ export function useCreatePost() {
   return useMutation({
     mutationFn: async (input: {
       goalId: string;
-      contentType: "photo" | "text";
+      contentType: "photo" | "text" | "voice" | "mixed";
       textContent?: string;
       caption?: string;
       files?: File[] | null;
+      audio?: Blob | null;
     }) => {
       if (!user) throw new Error("not signed in");
       const media_paths: string[] = [];
-      if (input.contentType === "photo" && input.files && input.files.length > 0) {
+      if (input.files && input.files.length > 0) {
         const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
         const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
         for (const f of input.files) {
@@ -142,6 +143,18 @@ export function useCreatePost() {
           media_paths.push(path);
         }
       }
+      let audio_path: string | null = null;
+      if (input.audio && input.audio.size > 0) {
+        const mime = input.audio.type || "audio/webm";
+        const ext = mime.includes("mp4") ? "m4a" : mime.includes("mpeg") ? "mp3" : mime.includes("wav") ? "wav" : "webm";
+        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, input.audio, {
+          contentType: mime,
+          upsert: false,
+        });
+        if (upErr) throw upErr;
+        audio_path = path;
+      }
       const { data, error } = await supabase.from("sealed_posts").insert({
         goal_id: input.goalId,
         user_id: user.id,
@@ -150,6 +163,7 @@ export function useCreatePost() {
         caption: input.caption || null,
         media_path: media_paths[0] ?? null,
         media_paths,
+        audio_path,
       }).select().single();
       if (error) throw error;
       return data;
