@@ -116,7 +116,8 @@ export function useCreatePost() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async (input: {
-      goalId: string;
+      goalId?: string | null;
+      challengeId?: string | null;
       contentType: "photo" | "text" | "voice" | "mixed";
       textContent?: string;
       caption?: string;
@@ -124,6 +125,7 @@ export function useCreatePost() {
       audio?: Blob | null;
     }) => {
       if (!user) throw new Error("not signed in");
+      if (!input.goalId && !input.challengeId) throw new Error("missing goal or challenge");
       const media_paths: string[] = [];
       if (input.files && input.files.length > 0) {
         const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
@@ -156,7 +158,8 @@ export function useCreatePost() {
         audio_path = path;
       }
       const { data, error } = await supabase.from("sealed_posts").insert({
-        goal_id: input.goalId,
+        goal_id: input.goalId ?? null,
+        challenge_id: input.challengeId ?? null,
         user_id: user.id,
         content_type: input.contentType,
         text_content: input.textContent || null,

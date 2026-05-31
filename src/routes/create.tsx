@@ -8,6 +8,7 @@ import { useCreatePost } from "@/lib/api/posts";
 
 export const Route = createFileRoute("/create")({
   component: Create,
+  validateSearch: (s: Record<string, unknown>) => ({ challenge: typeof s.challenge === "string" ? s.challenge : undefined }),
   head: () => ({
     meta: [
       { title: "Seal a Post — LOCKEDIN" },
@@ -31,11 +32,12 @@ const formats = [
 
 function Create() {
   const nav = useNavigate();
+  const { challenge: challengeId } = Route.useSearch();
   const myGoals = useMyGoals();
   const createGoal = useCreateGoal();
   const createPost = useCreatePost();
 
-  const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">("choose");
+  const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">(challengeId ? "post" : "choose");
   const [goalId, setGoalId] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
   const [textContent, setTextContent] = useState("");
@@ -49,7 +51,7 @@ function Create() {
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
-  if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: "/" }); }} />;
+  if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
 
   function resetAll() {
     setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setErr(null);
@@ -65,7 +67,7 @@ function Create() {
   }
 
   async function handleSeal() {
-    if (!goalId) return;
+    if (!goalId && !challengeId) return;
     setErr(null);
     const hasPhoto = files.length > 0;
     const hasText = !!textContent.trim();
@@ -79,7 +81,8 @@ function Create() {
       : hasPhoto ? "photo" : hasText ? "text" : "voice";
     try {
       await createPost.mutateAsync({
-        goalId,
+        goalId: goalId ?? undefined,
+        challengeId: challengeId ?? undefined,
         contentType,
         textContent: hasText ? textContent : undefined,
         caption: caption || undefined,

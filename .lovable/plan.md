@@ -1,78 +1,73 @@
-## Goal
-Make the home-screen-installed website behave like a real app: send a system notification (and an in-app one) for every relevant social event, plus daily/streak reminders.
+## Part 1 — Voice note preview before sealing
 
-## Events covered
-- Friend seals a new goal (first seal on a goal) → "X sealed something new"
-- Friend adds another seal to an already-sealed goal → "X added to their seal"
-- Friend posts a daily → "X posted a daily"
-- Someone comments on your daily → "X commented on your daily"
-- Someone reacts to your daily — note: there is no reaction system on daily posts today, only on sealed posts. I'll add 🔥/❤️ reactions on daily posts and notify the owner.
-- Friend request received → "X wants to be friends"
-- Friend request accepted → "X accepted your request"
-- Daily reminder (already exists, will also push)
-- Streak about to end (within X hours of breaking) → "Your streak is about to end"
+In `src/routes/create.tsx`, after a voice note is recorded:
 
-## Architecture
+- Show an inline `<audio controls src={URL.createObjectURL(blob)} />` player so the user can listen.
+- Add a "Re-record" / "Remove" button to discard and re-capture.
+- Revoke the object URL on unmount / replace to avoid leaks.
 
-```text
-event happens
-   │
-   ▼
-DB trigger on source table  ──►  INSERT into public.notifications
-                                          │
-                                          ▼  AFTER INSERT trigger
-                                  pg_net POST /api/public/hooks/send-push
-                                          │
-                                          ▼
-                              TanStack server route:
-                              - load notification row
-                              - load push_subscriptions for that user
-                              - send Web Push (VAPID) to each endpoint
-                              - prune dead 404/410 subscriptions
-```
+No DB or server changes; this is purely UI on the existing `VoiceRecorder` flow.
 
-The client already shows in-app notifications live via Supabase Realtime; this just adds the OS-level push.
+## Part 2 — Team Challenges
 
-## What gets built
+### Concept
+
+A Team Challenge is a shared goal with a single deadline. Members are invited (like friend requests), accept to join, then each member contributes their own seal(s) (text / photo / voice — reusing the existing sealed_posts pipeline). The challenge lives in a new **Group** tab. When the deadline hits, it auto-unlocks to only the people who are added by them showing each member's status (✅ has a seal / ❌ none).
 
 ### Database (one migration)
-1. Triggers + helper functions to auto-insert `notifications` rows for:
-   - `sealed_posts` insert (notify each friend; type `friend_sealed` for first post on a goal, `friend_added_to_seal` for subsequent)
-   - `daily_posts` insert (notify each friend; type `friend_daily`)
-   - `daily_comments` insert (notify daily-post owner if not self; type `daily_comment`)
-   - `friend_requests` insert (notify receiver; type `friend_request`)
-   - `friend_requests` update to `accepted` (notify sender; type `friend_accepted`)
-   - New `daily_reactions` table (🔥/❤️) + trigger (type `daily_reaction`)
-2. Hourly cron entry that calls `/api/public/hooks/streak-warning` for users at risk of losing their streak.
-3. `AFTER INSERT` trigger on `public.notifications` → `pg_net` POST to `/api/public/hooks/send-push` with `{ notification_id }`.
 
-### Server routes / functions
-- `src/routes/api/public/hooks/send-push.ts` — receives a notification id, sends Web Push to all that user's `push_subscriptions`, deletes dead ones. Uses `web-push` with VAPID env vars.
-- `src/routes/api/public/hooks/streak-warning.ts` — finds users whose streak will break in the next 3 h and inserts streak-warning notifications.
-- `src/lib/push.functions.ts` — auth-protected server fns: `savePushSubscription`, `removePushSubscription`, `getVapidPublicKey`.
+```text
+team_challenges
+  id, owner_id, title, description, category, deadline, created_at
+
+team_members            -- accepted membership
+  challenge_id, user_id, joined_at  (PK challenge_id+user_id)
+
+team_invites            -- pending invites
+  id, challenge_id, sender_id, receiver_id, status (pending|accepted|declined),
+  created_at, responded_at
+
+-- Reuse sealed_posts for content; add nullable column:
+ALTER TABLE sealed_posts ADD COLUMN challenge_id uuid;
+```
+
+RLS:
+
+- `team_challenges`: SELECT to members + owner + invitees; INSERT by owner=auth.uid(); UPDATE/DELETE by owner or admin.
+- `team_members`: SELECT to any member of that challenge; INSERT only via accepting an invite (server fn with service role).
+- `team_invites`: SELECT to sender/receiver; INSERT by sender if owner or member; UPDATE (accept/decline) by receiver.
+- `sealed_posts` insert policy extended: allow when `challenge_id` is set AND user is a member AND challenge.deadline > now().
+
+Helper SQL function `is_team_member(_cid uuid, _uid uuid)` security-definer for policies.
+
+### Triggers / notifications (reuse `notifications` table + push pipeline)
+
+- `on_team_invite_insert` → notify receiver, type `team_invite`.
+- `on_team_invite_update` (accepted) → notify all existing members, type `team_member_joined`.
+- `on_sealed_post_insert` extended: if `challenge_id` is set, notify all OTHER team members with type `team_seal_added` ("teammate added a seal"). If it's the first seal by that user → also `team_member_completed` ("X just completed theirs").
+- Hourly cron (extend existing `streak-warning` route or add a sibling `team-deadline-warning`) → for challenges with deadline within 6h, notify members who have 0 seals → type `team_falling_behind`.
+- Public reveal: handled at read-time (no trigger needed) — when `deadline <= now()` the challenge page shows each member's ✅/❌ status to anyone authenticated.
+
+### Server functions (`src/lib/teams.functions.ts`)
+
+- `createChallenge({ title, description, category, deadlineDays, inviteeIds })` — inserts challenge, makes owner a member, creates invites.
+- `respondToInvite({ inviteId, accept })` — updates invite, on accept inserts into `team_members`.
+- `listMyChallenges()` — returns active + past challenges I'm a member of, with member count and my seal count.
+- `getChallenge({ id })` — challenge + members (with profiles) + my-seal list + (after deadline) every member's status.
+- `inviteMore({ challengeId, userIds })` — member-only.
 
 ### Client
-- `public/sw.js` — service worker that handles `push` events, shows the notification with title/body/url, and `notificationclick` opens the right route (e.g. `/u/<username>`, `/notifications`, `/messages/<id>`).
-- `src/lib/push.ts` — register SW, ask for permission, subscribe via `PushManager`, persist via server fn. Safe no-op on browsers that don't support Web Push.
-- `src/components/EnableNotificationsCard.tsx` — small card on Profile + a one-time banner on Vault prompting to enable notifications when permission is `default`.
-- New `useDailyReactions` hook + reaction bar on each daily post (🔥/❤️).
-- Notifications page handles the new notification `type`s (icons + click-through URLs).
 
-### Secrets (need to add)
-- `VAPID_PUBLIC_KEY` (publishable — also exposed as `VITE_VAPID_PUBLIC_KEY` for the client)
-- `VAPID_PRIVATE_KEY`
-- `VAPID_SUBJECT` (e.g. `mailto:you@example.com`)
+- New route `src/routes/group.tsx` — Group tab listing my challenges, pending invites at top with Accept/Decline, button "New Team Challenge".
+- New route `src/routes/group.$id.tsx` — challenge detail: title, countdown, member grid with avatars + per-member seal count (pre-reveal) or ✅/❌ (post-reveal), "Add a seal" CTA → reuses the existing create form but pre-tags `challenge_id`.
+- Add **Group** entry to `BottomNav.tsx` (5 tabs).
+- Extend `create.tsx`: if navigated with `?challenge=<id>`, pre-select team mode and attach `challenge_id` on insert.
+- Notifications page: add icons + click-through URLs for the 4 new notification types.
 
-I'll generate the keypair for you in the sandbox and pass the values to `add_secret` so you only need to approve.
+### Out of scope
 
-## Limitations to be aware of (PWA reality)
-- **iOS Safari**: Web Push only works when the site is installed to the Home Screen (iOS 16.4+) AND requires user interaction to request permission. The "Enable notifications" button handles this.
-- **Notifications won't fire when device is fully offline** — push is delivered when the device comes back online.
-- Browsers that block service workers (incognito, some Android browsers) silently skip push; in-app notifications still work.
+- Live group chat (use existing DMs).
+- Per-member leaderboard / scoring beyond ✅/❌.
+- Editing a challenge after creation (only owner can delete before deadline).
 
-## Out of scope (kept lean per your earlier note)
-- No email/SMS fallback.
-- No per-notification mute settings; one master toggle per device.
-- No badging API on the app icon (cross-browser support is poor; can add later).
-
-Reply "go" to build, or tell me anything to change/cut.
+Reply "go" to build, or tell me what to change.
