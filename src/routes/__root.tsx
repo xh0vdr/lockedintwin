@@ -66,6 +66,12 @@ function AuthGate() {
   const { user, loading } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isChat = path.startsWith("/messages/") && path !== "/messages";
+  function tapHaptic(target: EventTarget | null) {
+    if (!(target instanceof HTMLElement)) return;
+    const clickable = target.closest("button:not(:disabled), a[href], [role='button'], input, textarea, select, summary");
+    if (!clickable) return;
+    try { navigator.vibrate?.(25); } catch {}
+  }
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
@@ -80,7 +86,10 @@ function AuthGate() {
   }
   if (!user) return <AuthScreen />;
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
+    <div
+      className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background"
+      onPointerDownCapture={(e) => tapHaptic(e.target)}
+    >
       <main className={isChat ? "flex-1" : "flex-1 pb-28"}>
         <Outlet />
       </main>
