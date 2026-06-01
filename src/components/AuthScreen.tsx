@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveUsernameEmail } from "@/lib/auth.functions";
 import { cn } from "@/lib/utils";
 
 // Synthetic email so users can sign up & sign in with just a username.
@@ -34,19 +33,11 @@ export function AuthScreen() {
         });
         if (error) throw error;
       } else {
-        // Try synthetic email first (new users); fall back to looking up legacy real emails.
-        let email = syntheticEmail(clean);
-        let { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          try {
-            const res = await resolveUsernameEmail({ data: { username: clean } });
-            email = res.email;
-          } catch {
-            throw error;
-          }
-          const retry = await supabase.auth.signInWithPassword({ email, password });
-          if (retry.error) throw retry.error;
-        }
+        // Username login uses the synthetic email scheme. Legacy real-email lookup
+        // was removed to prevent unauthenticated email enumeration.
+        const email = syntheticEmail(clean);
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
       }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "something broke");

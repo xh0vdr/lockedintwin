@@ -50,6 +50,10 @@ export const Route = createFileRoute("/api/public/hooks/send-push")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const cronSecret = process.env.CRON_SECRET;
+        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
+          return new Response("Forbidden", { status: 403 });
+        }
         const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
         const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
         const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:hello@lockedin.app";

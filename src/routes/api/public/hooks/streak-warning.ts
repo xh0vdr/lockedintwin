@@ -8,7 +8,11 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 export const Route = createFileRoute("/api/public/hooks/streak-warning")({
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
+        const cronSecret = process.env.CRON_SECRET;
+        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
+          return new Response("Forbidden", { status: 403 });
+        }
         const now = new Date();
         const dayStart = new Date(now);
         dayStart.setUTCHours(0, 0, 0, 0);
