@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { resolveLoginEmail } from "@/lib/auth.functions";
+import { signInWithUsername } from "@/lib/auth.functions";
 
 // Synthetic email so users can sign up & sign in with just a username.
 function syntheticEmail(username: string) {
@@ -34,9 +34,8 @@ export function AuthScreen() {
         });
         if (error) throw error;
       } else {
-        const resolved = await resolveLoginEmail({ data: { username: clean } });
-        const email = resolved.email ?? syntheticEmail(clean);
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { access_token, refresh_token } = await signInWithUsername({ data: { username: clean, password } });
+        const { error } = await supabase.auth.setSession({ access_token, refresh_token });
         if (error) throw error;
       }
     } catch (e: unknown) {
