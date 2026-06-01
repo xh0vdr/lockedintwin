@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useTeamChallengeDetail, useInviteToTeam, useDeleteChallenge } from "@/lib/api/teams";
 import { useFriendIds } from "@/lib/api/friends";
 import { useProfiles } from "@/lib/api/goals";
+import { useIsAdmin } from "@/lib/api/admin";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/Avatar";
@@ -31,6 +32,7 @@ function ChallengeDetail() {
   const detail = useTeamChallengeDetail(id);
   const del = useDeleteChallenge();
   const [showInvite, setShowInvite] = useState(false);
+  const isAdmin = useIsAdmin();
 
   const fetchReveal = useServerFn(fetchRevealedChallenge);
   const reveal = useQuery({
@@ -59,7 +61,6 @@ function ChallengeDetail() {
   const { challenge, members } = detail.data;
   const deadlineMs = new Date(challenge.deadline).getTime();
   const revealed = deadlineMs <= Date.now();
-  const isOwner = user?.id === challenge.owner_id;
   const myMember = members.find((m) => m.user_id === user?.id);
   const mySealCount = myMember?.sealCount ?? 0;
 
@@ -166,7 +167,7 @@ function ChallengeDetail() {
           <InvitePanel challengeId={id} memberIds={members.map((m) => m.user_id)} onClose={() => setShowInvite(false)} />
         )}
 
-        {isOwner && !revealed && (
+        {isAdmin.data && !revealed && (
           <button
             onClick={handleDelete}
             className="flex items-center justify-center gap-2 rounded-xl border border-destructive/40 py-3 text-sm text-destructive"
