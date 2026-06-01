@@ -27,7 +27,7 @@ export function BottomNav() {
           if (t.primary) {
             return (
               <Link key={t.to} to={t.to} className="flex min-h-11 flex-col items-center gap-1 py-1 press">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_-6px_oklch(0.88_0.24_152/0.6)]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_16px_-6px_oklch(0.62_0.07_55/0.5)]">
                   <Icon className="h-5 w-5" strokeWidth={2.4} />
                 </div>
                 <span className="text-label text-[10px] tracking-widest text-[var(--color-text-tertiary)]">{t.label}</span>
