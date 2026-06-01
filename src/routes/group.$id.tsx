@@ -189,7 +189,11 @@ function SealView({ post }: { post: { id: string; content_type: string; text_con
       {post.mediaUrls.length > 0 && (
         <div className={cn("grid gap-1.5", post.mediaUrls.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
           {post.mediaUrls.map((u, i) => (
-            <img key={i} src={u} alt="" className="aspect-square w-full rounded-lg object-cover" />
+            isGroupVideoUrl(u) ? (
+              <video key={i} src={u} controls playsInline className="aspect-square w-full rounded-lg object-cover bg-black" />
+            ) : (
+              <img key={i} src={u} alt="" className="aspect-square w-full rounded-lg object-cover" />
+            )
           ))}
         </div>
       )}
@@ -200,6 +204,15 @@ function SealView({ post }: { post: { id: string; content_type: string; text_con
       {post.caption && <p className="text-[11px] italic text-muted-foreground">"{post.caption}"</p>}
     </div>
   );
+}
+
+function isGroupVideoUrl(url: string) {
+  try {
+    const u = new URL(url);
+    return /\.(mp4|webm|mov|ogv|ogg|m4v)(\?|$)/i.test(u.pathname);
+  } catch {
+    return /\.(mp4|webm|mov|ogv|ogg|m4v)(\?|$)/i.test(url);
+  }
 }
 
 function AudioPlayer({ src }: { src: string }) {
