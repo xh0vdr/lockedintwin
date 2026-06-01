@@ -191,7 +191,7 @@ function Profile() {
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed · tap to preview</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed</div>
                 </div>
                 <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
               </Link>
