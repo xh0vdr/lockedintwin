@@ -32,6 +32,7 @@ function ChallengeDetail() {
   const detail = useTeamChallengeDetail(id);
   const del = useDeleteChallenge();
   const [showInvite, setShowInvite] = useState(false);
+  const isAdmin = useIsAdmin();
 
   const fetchReveal = useServerFn(fetchRevealedChallenge);
   const reveal = useQuery({
