@@ -11,8 +11,8 @@ export function TopBar({ title, subtitle, right }: { title: string; subtitle?: s
           <Lock className="h-3.5 w-3.5 text-primary" strokeWidth={2.2} />
         </div>
         <div>
-          <h1 className="text-display text-display-card leading-none">{title}</h1>
-          {subtitle && <p className="mt-1.5 text-label">{subtitle}</p>}
+          <h1 className="text-base font-semibold leading-none tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-[11px] text-muted-foreground">{subtitle}</p>}
         </div>
       </div>
       {right}
