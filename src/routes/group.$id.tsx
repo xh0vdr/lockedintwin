@@ -61,7 +61,6 @@ function ChallengeDetail() {
   const { challenge, members } = detail.data;
   const deadlineMs = new Date(challenge.deadline).getTime();
   const revealed = deadlineMs <= Date.now();
-  const isOwner = user?.id === challenge.owner_id;
   const myMember = members.find((m) => m.user_id === user?.id);
   const mySealCount = myMember?.sealCount ?? 0;
 
