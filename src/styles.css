@@ -70,13 +70,13 @@
   --border-active: oklch(0.25 0 0);         /* #2A2A2A */
   --input: var(--surface-raised);
 
-  /* Accents */
-  --primary: oklch(0.88 0.24 152);          /* #00FF88 vivid green */
-  --primary-foreground: oklch(0.06 0 0);    /* dark text on green */
-  --success: var(--primary);
-  --info: oklch(0.68 0.17 250);             /* #4A9FFF blue */
-  --destructive: oklch(0.65 0.22 22);       /* #FF4757 red */
-  --destructive-foreground: oklch(1 0 0);
+  /* Accents — warm subtle brown */
+  --primary: oklch(0.62 0.07 55);           /* muted bronze/brown */
+  --primary-foreground: oklch(0.97 0.01 80); /* warm off-white text */
+  --success: oklch(0.70 0.10 150);          /* sage green for success states */
+  --info: oklch(0.68 0.09 240);             /* muted slate-blue */
+  --destructive: oklch(0.58 0.16 25);       /* muted terracotta */
+  --destructive-foreground: oklch(0.97 0.01 80);
   --danger: var(--destructive);
   --gold: oklch(0.86 0.16 88);              /* #FFD700 */
 
