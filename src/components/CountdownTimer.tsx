@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function CountdownTimer({ target, size = "md" }: { target: number; size?: "sm" | "md" | "lg" }) {
   const { d, h, m, s, urgent, critical, expired } = useCountdown(target);
-  const cls = critical ? "text-destructive" : urgent ? "text-accent" : "text-foreground";
+  const cls = critical ? "text-destructive" : urgent ? "text-[var(--color-gold)]" : "text-primary";
   const sizes = {
     sm: "text-xs",
     md: "text-sm",

@@ -11,8 +11,8 @@ export function useCountdown(target: number) {
   const h = Math.floor((diff % 86_400_000) / 3_600_000);
   const m = Math.floor((diff % 3_600_000) / 60_000);
   const s = Math.floor((diff % 60_000) / 1000);
-  const urgent = diff < 86_400_000;
-  const critical = diff < 3_600_000;
+  const urgent = diff < 21_600_000;   // < 6h
+  const critical = diff < 3_600_000;  // < 1h
   return { d, h, m, s, diff, urgent, critical, expired: diff === 0 };
 }
 

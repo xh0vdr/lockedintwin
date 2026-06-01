@@ -130,8 +130,10 @@ function Vault() {
         {tab === "daily" ? (
           <DailyFeed scope="all" />
         ) : posts.isLoading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <div className="flex flex-col gap-4">
+            {[0, 1].map((i) => (
+              <div key={i} className="skeleton aspect-[5/6] w-full" />
+            ))}
           </div>
         ) : visiblePosts.length === 0 ? (
           <div className="surface-subtle rounded-2xl px-4 py-8 text-center">
