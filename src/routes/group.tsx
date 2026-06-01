@@ -28,10 +28,6 @@ export const Route = createFileRoute("/group")({
 
 const categories = ["Career", "Fitness", "Creative", "Academic", "Personal", "Side Hustle", "Mental Health"] as const;
 
-function tapHaptic() {
-  try { navigator.vibrate?.(25); } catch {}
-}
-
 function GroupPage() {
   const { user } = useAuth();
   const challenges = useMyChallenges();
@@ -55,12 +51,7 @@ function GroupPage() {
   return (
     <div>
       <TopBar title="Group" subtitle="seal together" />
-      <div
-        className="flex flex-col gap-5 px-5 pt-5"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button,a")) tapHaptic();
-        }}
-      >
+      <div className="flex flex-col gap-5 px-5 pt-5">
         <button
           onClick={() => setCreating(true)}
           className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground"
@@ -200,12 +191,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
   return (
     <div>
       <TopBar title="New challenge" subtitle="team up" />
-      <div
-        className="flex flex-col gap-5 px-5 pt-5"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button,a")) tapHaptic();
-        }}
-      >
+      <div className="flex flex-col gap-5 px-5 pt-5">
         <Field label="Title">
           <input
             value={title}
