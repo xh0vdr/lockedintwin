@@ -568,6 +568,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_challenge_revealed: { Args: { _cid: string }; Returns: boolean }
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
       is_team_invitee: {
         Args: { _cid: string; _uid: string }

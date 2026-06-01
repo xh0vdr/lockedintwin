@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
-import { Plus, Loader2, Check, X, Trash2, UserPlus, Search } from "lucide-react";
+import { Plus, Loader2, Check, X, Trash2, UserPlus, Search, Lock, Play, Pause } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTeamChallengeDetail, useInviteToTeam, useDeleteChallenge } from "@/lib/api/teams";
 import { useFriendIds } from "@/lib/api/friends";
@@ -9,6 +11,8 @@ import { useProfiles } from "@/lib/api/goals";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/Avatar";
+import { fetchRevealedChallenge } from "@/lib/challenge.functions";
+import { useRef, useEffect } from "react";
 
 export const Route = createFileRoute("/group/$id")({
   component: ChallengeDetail,
@@ -27,6 +31,13 @@ function ChallengeDetail() {
   const detail = useTeamChallengeDetail(id);
   const del = useDeleteChallenge();
   const [showInvite, setShowInvite] = useState(false);
+
+  const fetchReveal = useServerFn(fetchRevealedChallenge);
+  const reveal = useQuery({
+    queryKey: ["challenge-reveal", id],
+    queryFn: () => fetchReveal({ data: { challengeId: id } }),
+    enabled: !!id,
+  });
 
   if (detail.isLoading) {
     return (
@@ -51,6 +62,14 @@ function ChallengeDetail() {
   const isOwner = user?.id === challenge.owner_id;
   const myMember = members.find((m) => m.user_id === user?.id);
   const mySealCount = myMember?.sealCount ?? 0;
+
+  // Group posts by user
+  const postsByUser: Record<string, NonNullable<typeof reveal.data>["posts"]> = {};
+  if (reveal.data?.revealed) {
+    for (const p of reveal.data.posts) {
+      (postsByUser[p.user_id] ||= []).push(p);
+    }
+  }
 
   async function handleDelete() {
     if (!confirm("Delete this challenge for everyone?")) return;
@@ -97,27 +116,42 @@ function ChallengeDetail() {
               </button>
             )}
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {members.map((m) => {
               const completed = m.sealCount > 0;
+              const userPosts = postsByUser[m.user_id] ?? [];
               return (
-                <div key={m.user_id} className="surface flex items-center gap-3 rounded-2xl px-4 py-3">
-                  <Avatar name={m.profile?.username ?? null} url={m.profile?.avatar_url ?? null} size="md" />
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">@{m.profile?.username ?? "user"}</div>
-                    {!revealed && (
-                      <div className="text-[11px] text-muted-foreground">
-                        {m.sealCount === 0 ? "no seals yet" : `${m.sealCount} sealed`}
-                      </div>
-                    )}
-                    {revealed && (
-                      <div className={cn("text-[11px]", completed ? "text-accent" : "text-destructive")}>
-                        {completed ? `✅ ${m.sealCount} seal${m.sealCount === 1 ? "" : "s"}` : "❌ didn't finish"}
-                      </div>
+                <div key={m.user_id} className="surface rounded-2xl px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={m.profile?.username ?? null} url={m.profile?.avatar_url ?? null} size="md" />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium">@{m.profile?.username ?? "user"}</div>
+                      {!revealed && (
+                        <div className="text-[11px] text-muted-foreground">
+                          {m.sealCount === 0 ? "no seals yet" : `${m.sealCount} sealed`}
+                        </div>
+                      )}
+                      {revealed && (
+                        <div className={cn("text-[11px]", completed ? "text-accent" : "text-destructive")}>
+                          {completed ? `✅ ${m.sealCount} seal${m.sealCount === 1 ? "" : "s"}` : "❌ didn't finish"}
+                        </div>
+                      )}
+                    </div>
+                    {m.user_id === challenge.owner_id && (
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">owner</span>
                     )}
                   </div>
-                  {m.user_id === challenge.owner_id && (
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">owner</span>
+                  {revealed && userPosts.length > 0 && (
+                    <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
+                      {userPosts.map((p) => (
+                        <SealView key={p.id} post={p} />
+                      ))}
+                    </div>
+                  )}
+                  {revealed && userPosts.length === 0 && (
+                    <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                      <Lock className="h-3 w-3" /> nothing sealed
+                    </div>
                   )}
                 </div>
               );
@@ -138,6 +172,54 @@ function ChallengeDetail() {
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+function SealView({ post }: { post: { id: string; content_type: string; text_content: string | null; caption: string | null; mediaUrls: string[]; audioUrl: string | null; locked: boolean } }) {
+  if (post.locked) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+        <Lock className="h-3 w-3" /> sealed — unlocks at reveal
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {post.mediaUrls.length > 0 && (
+        <div className={cn("grid gap-1.5", post.mediaUrls.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+          {post.mediaUrls.map((u, i) => (
+            <img key={i} src={u} alt="" className="aspect-square w-full rounded-lg object-cover" />
+          ))}
+        </div>
+      )}
+      {post.text_content && (
+        <p className="whitespace-pre-wrap rounded-lg bg-muted/40 px-3 py-2 text-[13px]">{post.text_content}</p>
+      )}
+      {post.audioUrl && <AudioPlayer src={post.audioUrl} />}
+      {post.caption && <p className="text-[11px] italic text-muted-foreground">"{post.caption}"</p>}
+    </div>
+  );
+}
+
+function AudioPlayer({ src }: { src: string }) {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => () => { ref.current?.pause(); }, []);
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+      <button
+        type="button"
+        onClick={() => {
+          const a = ref.current; if (!a) return;
+          if (playing) { a.pause(); setPlaying(false); } else { a.play(); setPlaying(true); }
+        }}
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background"
+      >
+        {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+      </button>
+      <span className="text-[11px] text-muted-foreground">Voice note</span>
+      <audio ref={ref} src={src} onEnded={() => setPlaying(false)} hidden />
     </div>
   );
 }
