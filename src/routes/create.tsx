@@ -117,7 +117,9 @@ function Create() {
         {step === "choose" && (
           <div className="flex flex-col gap-3">
             <p className="text-[12px] text-muted-foreground">Add to an existing lock or start a new one.</p>
-            {myGoals.data.map(g => (
+            {myGoals.data
+              .filter(g => new Date(g.deadline).getTime() > Date.now())
+              .map(g => (
               <button
                 key={g.id}
                 onClick={() => { setGoalId(g.id); setStep("post"); }}
