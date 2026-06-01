@@ -14,7 +14,7 @@ import { useProfiles } from "@/lib/api/goals";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/group")({
+export const Route = createFileRoute("/group/")({
   component: GroupPage,
   head: () => ({
     meta: [
