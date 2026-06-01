@@ -352,6 +352,43 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+function MediaPreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const [url, setUrl] = useState<string>("");
+  const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov|ogv|ogg|m4v)$/i.test(file.name);
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return (
+    <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
+      {isVideo ? (
+        <video
+          src={url}
+          controls
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      {isVideo && (
+        <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-foreground backdrop-blur">
+          video
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute right-1 top-1 z-10 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
+        aria-label="Remove"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 function VoiceRecorder({ value, onChange }: { value: Blob | null; onChange: (b: Blob | null) => void }) {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
