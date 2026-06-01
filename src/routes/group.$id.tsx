@@ -81,8 +81,10 @@ function ChallengeDetail() {
     <div>
       <TopBar title="Team challenge" subtitle={challenge.category} />
       <div className="flex flex-col gap-5 px-5 pt-5">
-        <div className="surface rounded-2xl px-4 py-4">
-          <div className="font-display text-2xl leading-tight">{challenge.title}</div>
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 animate-fade-in">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
+          <div className="relative font-display text-2xl leading-tight">{challenge.title}</div>
           {challenge.description && (
             <p className="mt-2 text-sm text-muted-foreground">{challenge.description}</p>
           )}
@@ -98,9 +100,10 @@ function ChallengeDetail() {
           <Link
             to="/create"
             search={{ challenge: id } as any}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground"
+            className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all active:scale-[0.98] animate-fade-in"
           >
-            <Plus className="h-4 w-4" /> Add my seal {mySealCount > 0 && `(${mySealCount} so far)`}
+            <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-foreground/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+            <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" /> Add my seal {mySealCount > 0 && <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-[10px]">{mySealCount}</span>}
           </Link>
         )}
 

@@ -54,9 +54,10 @@ function GroupPage() {
       <div className="flex flex-col gap-5 px-5 pt-5">
         <button
           onClick={() => setCreating(true)}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground"
+          className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
         >
-          <Plus className="h-4 w-4" /> New team challenge
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-foreground/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+          <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" /> New team challenge
         </button>
 
         {(invites.data ?? []).length > 0 && (
@@ -127,14 +128,26 @@ function ChallengeCard({ c, revealed }: { c: { id: string; title: string; catego
     <Link
       to="/group/$id"
       params={{ id: c.id }}
-      className="surface flex items-center justify-between rounded-2xl px-4 py-4 transition-all hover:border-foreground/40 active:scale-[0.98] cursor-pointer"
+      className={cn(
+        "group relative flex items-center justify-between overflow-hidden rounded-2xl px-4 py-4 transition-all duration-300 active:scale-[0.98] cursor-pointer animate-fade-in",
+        "border border-border bg-card hover:border-foreground/50",
+        revealed
+          ? "before:absolute before:inset-0 before:bg-gradient-to-br before:from-accent/10 before:via-transparent before:to-transparent before:opacity-100"
+          : "before:absolute before:inset-0 before:bg-gradient-to-br before:from-primary/10 before:via-transparent before:to-foreground/5 before:opacity-0 before:transition-opacity hover:before:opacity-100"
+      )}
     >
-      <div className="flex-1 min-w-0">
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{c.category}</div>
-        <div className="mt-0.5 font-display text-lg leading-tight truncate">{c.title}</div>
+      <div className="relative flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+          {!revealed && <span className="relative inline-flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+          </span>}
+          {c.category}
+        </div>
+        <div className="mt-0.5 font-display text-lg leading-tight truncate transition-transform group-hover:translate-x-0.5">{c.title}</div>
       </div>
-      <div className="ml-3 flex flex-col items-end gap-1 shrink-0">
-        <Users className="h-4 w-4 text-muted-foreground" />
+      <div className="relative ml-3 flex flex-col items-end gap-1 shrink-0">
+        <Users className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
         {revealed ? (
           <span className="text-[10px] uppercase tracking-widest text-accent">revealed · tap to view</span>
         ) : (
