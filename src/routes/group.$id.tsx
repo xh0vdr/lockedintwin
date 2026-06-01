@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useTeamChallengeDetail, useInviteToTeam, useDeleteChallenge } from "@/lib/api/teams";
 import { useFriendIds } from "@/lib/api/friends";
 import { useProfiles } from "@/lib/api/goals";
+import { useIsAdmin } from "@/lib/api/admin";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/Avatar";
