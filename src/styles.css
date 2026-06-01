@@ -31,36 +31,63 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-danger: var(--danger);
-  --font-display: "Instrument Serif", "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", "Menlo", monospace;
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-gold: var(--gold);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-border-active: var(--border-active);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Menlo", monospace;
 }
 
-/* LOCKEDIN — quiet, considered, monochrome with a single warm accent */
+/* LOCKEDIN — refined dark system. Pure black shell, green accent. */
 :root, .dark {
   --radius: 0.75rem;
-  --background: oklch(0.15 0 0);            /* deep charcoal */
-  --foreground: oklch(0.96 0 0);            /* warm off-white */
-  --card: oklch(0.185 0 0);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.185 0 0);
-  --popover-foreground: oklch(0.96 0 0);
-  --primary: oklch(0.96 0.005 80);          /* near-white, slight warmth */
-  --primary-foreground: oklch(0.15 0 0);
-  --secondary: oklch(0.23 0 0);
-  --secondary-foreground: oklch(0.96 0 0);
-  --muted: oklch(0.21 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.78 0.09 70);            /* muted warm sand, used sparingly */
-  --accent-foreground: oklch(0.15 0 0);
-  --destructive: oklch(0.6 0.18 25);
-  --destructive-foreground: oklch(0.96 0 0);
-  --danger: oklch(0.6 0.18 25);
-  --border: oklch(0.27 0 0);
-  --input: oklch(0.21 0 0);
-  --ring: oklch(0.78 0.09 70);
+
+  /* Surfaces */
+  --background: oklch(0.06 0 0);            /* #0A0A0A app shell */
+  --surface-raised: oklch(0.10 0 0);        /* #0F0F0F cards, modals */
+  --surface-secondary: oklch(0.13 0 0);     /* #131313 hover/selected */
+  --foreground: oklch(1 0 0);               /* #FFFFFF */
+
+  --card: var(--surface-raised);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--foreground);
+
+  /* Text */
+  --text-secondary: oklch(0.71 0 0);        /* #999999 */
+  --text-tertiary: oklch(0.43 0 0);         /* #555555 */
+  --muted: var(--surface-secondary);
+  --muted-foreground: var(--text-secondary);
+
+  /* Borders */
+  --border: oklch(0.18 0 0);                /* #1A1A1A */
+  --border-active: oklch(0.25 0 0);         /* #2A2A2A */
+  --input: var(--surface-raised);
+
+  /* Accents */
+  --primary: oklch(0.88 0.24 152);          /* #00FF88 vivid green */
+  --primary-foreground: oklch(0.06 0 0);    /* dark text on green */
+  --success: var(--primary);
+  --info: oklch(0.68 0.17 250);             /* #4A9FFF blue */
+  --destructive: oklch(0.65 0.22 22);       /* #FF4757 red */
+  --destructive-foreground: oklch(1 0 0);
+  --danger: var(--destructive);
+  --gold: oklch(0.86 0.16 88);              /* #FFD700 */
+
+  --secondary: var(--surface-secondary);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --ring: var(--primary);
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @layer base {
   * { border-color: var(--color-border); }
@@ -71,16 +98,65 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "Inter", system-ui, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
   }
-  .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+  .font-display { font-family: var(--font-display); }
   .font-mono { font-family: var(--font-mono); }
 }
 
 @layer utilities {
+  /* ── Typography presets ────────────────────────────────────────── */
+  .text-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .text-display-hero { font-size: 2rem; }       /* 32px */
+  .text-display-section { font-size: 1.5rem; }  /* 24px */
+  .text-display-card { font-size: 1.25rem; }    /* 20px */
+
+  .text-body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .text-body-sm { font-size: 0.875rem; line-height: 1.5; }   /* 14px */
+  .text-body-xs { font-size: 0.75rem;  line-height: 1.5; }   /* 12px */
+
+  .text-mono-data {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+    color: var(--color-text-tertiary);
+  }
+
+  .text-label {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.6875rem;          /* 11px */
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+  }
+
+  /* ── Safe-area helpers (notch / home indicator) ───────────────── */
+  .safe-top    { padding-top: env(safe-area-inset-top); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .safe-x {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .pb-nav {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+  }
+
+  /* ── Surfaces (back-compat with existing components) ──────────── */
   .surface {
     background: var(--color-card);
     border: 1px solid var(--color-border);
@@ -95,6 +171,13 @@
       linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
     background-size: 32px 32px;
   }
+
+  /* ── Press feedback ───────────────────────────────────────────── */
+  .press {
+    transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .press:active { transform: scale(0.98); }
+
   @keyframes pulse-soft {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.55; }
