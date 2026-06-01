@@ -128,17 +128,21 @@ export function useCreatePost() {
       if (!input.goalId && !input.challengeId) throw new Error("missing goal or challenge");
       const media_paths: string[] = [];
       if (input.files && input.files.length > 0) {
-        const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-        const allowedExts = ["jpg", "jpeg", "png", "gif", "webp"];
+        const allowedImageTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+        const allowedImageExts = ["jpg", "jpeg", "png", "gif", "webp"];
+        const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime", "video/ogg"];
+        const allowedVideoExts = ["mp4", "webm", "mov", "ogv", "ogg", "m4v"];
         for (const f of input.files) {
           const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-          if (!allowedTypes.includes(f.type) || !allowedExts.includes(ext)) {
-            throw new Error("Unsupported file type. Use JPEG, PNG, GIF, or WebP.");
+          const isImage = allowedImageTypes.includes(f.type) || allowedImageExts.includes(ext);
+          const isVideo = allowedVideoTypes.includes(f.type) || allowedVideoExts.includes(ext);
+          if (!isImage && !isVideo) {
+            throw new Error("Unsupported file type. Use an image (JPG/PNG/GIF/WebP) or video (MP4/WebM/MOV).");
           }
-          const safeExt = ext === "jpeg" ? "jpg" : ext;
+          const safeExt = ext === "jpeg" ? "jpg" : (ext || (isVideo ? "mp4" : "jpg"));
           const path = `${user.id}/${crypto.randomUUID()}.${safeExt}`;
           const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, f, {
-            contentType: f.type,
+            contentType: f.type || (isVideo ? "video/mp4" : "image/jpeg"),
             upsert: false,
           });
           if (upErr) throw upErr;
