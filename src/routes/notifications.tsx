@@ -102,16 +102,27 @@ function Notifications() {
         {(q.data ?? []).map(n => {
           const Icon = iconFor(n.type);
           const danger = n.type.includes("miss") || n.type.includes("streak");
+          const unread = !n.read;
           return (
-            <div key={n.id} className={cn("surface flex items-start gap-3 rounded-2xl px-4 py-3", danger && "border-destructive/30")}>
+            <div
+              key={n.id}
+              className={cn(
+                "surface relative flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors",
+                danger && "border-destructive/30",
+                unread && "border-primary/40 bg-primary/5",
+              )}
+            >
+              {unread && (
+                <span className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-primary" aria-label="unread" />
+              )}
               <div className={cn(
                 "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border",
-                danger ? "text-destructive" : "text-foreground"
+                danger ? "text-destructive" : unread ? "text-primary" : "text-foreground"
               )}>
                 <Icon className="h-4 w-4" strokeWidth={1.8} />
               </div>
               <div className="flex-1">
-                <div className="text-sm leading-snug">{renderTitle(n.type, n.data)}</div>
+                <div className={cn("text-sm leading-snug", unread && "font-medium")}>{renderTitle(n.type, n.data)}</div>
                 {n.data?.meta && (
                   <div className="mt-0.5 text-[11px] text-muted-foreground">{n.data.meta}</div>
                 )}
