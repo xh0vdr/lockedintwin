@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause } from "lucide-react";
+import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
@@ -52,6 +52,8 @@ function Create() {
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const videoCamRef = useRef<HTMLInputElement>(null);
 
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
 
@@ -189,8 +191,8 @@ function Create() {
               Combine photos, text, and a voice note in one seal. Anything you add stays sealed until reveal.
             </p>
 
-            {/* Photos */}
-            <Field label="Photos (optional)">
+            {/* Photos & Video */}
+            <Field label="Photos & video (optional)">
               <input
                 ref={cameraRef}
                 type="file"
@@ -206,8 +208,31 @@ function Create() {
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,video/*"
                 multiple
+                hidden
+                onChange={(e) => {
+                  const list = Array.from(e.target.files ?? []);
+                  if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={videoCamRef}
+                type="file"
+                accept="video/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setFiles((prev) => [...prev, f].slice(0, 10));
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={videoRef}
+                type="file"
+                accept="video/*"
                 hidden
                 onChange={(e) => {
                   const list = Array.from(e.target.files ?? []);
@@ -219,17 +244,11 @@ function Create() {
                 <div className="flex flex-col gap-2">
                   <div className="grid grid-cols-3 gap-2">
                     {files.map((f, i) => (
-                      <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
-                        <img src={URL.createObjectURL(f)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="absolute right-1 top-1 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
-                          aria-label="Remove"
-                        >
-                          ×
-                        </button>
-                      </div>
+                      <MediaPreview
+                        key={i}
+                        file={f}
+                        onRemove={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                      />
                     ))}
                     {files.length < 10 && (
                       <button
@@ -252,7 +271,15 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
                   >
                     <Camera className="h-7 w-7" strokeWidth={1.6} />
-                    <span className="text-[11px] font-medium">Shoot now</span>
+                    <span className="text-[11px] font-medium">Shoot photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => videoCamRef.current?.click()}
+                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
+                  >
+                    <Video className="h-7 w-7" strokeWidth={1.6} />
+                    <span className="text-[11px] font-medium">Record video</span>
                   </button>
                   <button
                     type="button"
@@ -260,11 +287,20 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                   >
                     <FileText className="h-7 w-7" strokeWidth={1.4} />
-                    <span className="text-[11px]">Pick from gallery</span>
+                    <span className="text-[11px]">Pick photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => videoRef.current?.click()}
+                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                  >
+                    <Video className="h-7 w-7" strokeWidth={1.4} />
+                    <span className="text-[11px]">Pick video</span>
                   </button>
                 </div>
               )}
             </Field>
+
 
             {/* Text */}
             <Field label="Text (optional)">
@@ -312,6 +348,43 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div>
       <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
       {children}
+    </div>
+  );
+}
+
+function MediaPreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const [url, setUrl] = useState<string>("");
+  const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov|ogv|ogg|m4v)$/i.test(file.name);
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return (
+    <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
+      {isVideo ? (
+        <video
+          src={url}
+          controls
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      {isVideo && (
+        <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-foreground backdrop-blur">
+          video
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute right-1 top-1 z-10 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
+        aria-label="Remove"
+      >
+        ×
+      </button>
     </div>
   );
 }

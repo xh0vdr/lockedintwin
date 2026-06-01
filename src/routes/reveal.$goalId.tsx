@@ -158,10 +158,14 @@ function RevealScreen() {
             {current.mediaUrls && current.mediaUrls.length > 0 ? (
               <PostImages urls={current.mediaUrls} />
             ) : current.mediaUrl ? (
-              <img src={current.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              isVideoUrl(current.mediaUrl) ? (
+                <video src={current.mediaUrl} controls playsInline className="absolute inset-0 h-full w-full object-contain bg-black" />
+              ) : (
+                <img src={current.mediaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              )
             ) : current.text_content ? (
-              <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
-                <p className="font-display text-3xl leading-snug">{current.text_content}</p>
+              <div className="absolute inset-0 flex items-center justify-center overflow-auto p-8 text-center">
+                <p className="font-display text-3xl leading-snug whitespace-pre-wrap">{current.text_content}</p>
               </div>
             ) : current.audioUrl ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center">
@@ -169,6 +173,10 @@ function RevealScreen() {
                   <MessageCircle className="h-7 w-7 text-foreground" strokeWidth={1.4} />
                 </div>
                 <p className="text-[11px] uppercase tracking-widest text-muted-foreground">voice note</p>
+              </div>
+            ) : current.caption ? (
+              <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
+                <p className="font-display text-2xl leading-snug whitespace-pre-wrap">{current.caption}</p>
               </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
@@ -191,14 +199,14 @@ function RevealScreen() {
             />
           </div>
 
-          {current.mediaUrls && current.mediaUrls.length > 0 && current.text_content && (
-            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground/90">{current.text_content}</p>
+          {(current.mediaUrls?.length ?? 0) > 0 && current.text_content && (
+            <p className="mt-3 whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-sm text-foreground/90">{current.text_content}</p>
           )}
 
-          {current.audioUrl && (current.mediaUrls?.length || current.text_content) && (
+          {current.audioUrl && ((current.mediaUrls?.length ?? 0) > 0 || current.text_content) && (
             <audio controls src={current.audioUrl} className="mt-3 w-full" />
           )}
-          {current.audioUrl && !(current.mediaUrls?.length || current.text_content) && (
+          {current.audioUrl && !((current.mediaUrls?.length ?? 0) > 0 || current.text_content) && (
             <audio controls src={current.audioUrl} className="mt-3 w-full" />
           )}
 
@@ -296,17 +304,38 @@ function RevealScreen() {
   );
 }
 
+function isVideoUrl(url: string) {
+  try {
+    const u = new URL(url);
+    return /\.(mp4|webm|mov|ogv|ogg|m4v)(\?|$)/i.test(u.pathname);
+  } catch {
+    return /\.(mp4|webm|mov|ogv|ogg|m4v)(\?|$)/i.test(url);
+  }
+}
+
 function PostImages({ urls }: { urls: string[] }) {
   const [i, setI] = useState(0);
   const n = urls.length;
+  const url = urls[i];
+  const isVideo = isVideoUrl(url);
   return (
     <>
-      <img
-        key={i}
-        src={urls[i]}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover"
-      />
+      {isVideo ? (
+        <video
+          key={i}
+          src={url}
+          controls
+          playsInline
+          className="absolute inset-0 h-full w-full object-contain bg-black"
+        />
+      ) : (
+        <img
+          key={i}
+          src={url}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
       {n > 1 && (
         <>
           <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center gap-1 px-6">
