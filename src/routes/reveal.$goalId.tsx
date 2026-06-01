@@ -67,9 +67,18 @@ function RevealScreen() {
     );
   }
 
-  const posts = data.posts;
+  const allPosts = data.posts;
+  const format = (data.goal as { format?: string }).format ?? "reel";
+  // "final" → only the last sealed post. "highlights" → top 3 most recent.
+  // "reel" (default) → every post.
+  const posts =
+    format === "final" && allPosts.length > 0
+      ? [allPosts[allPosts.length - 1]]
+      : format === "highlights"
+        ? allPosts.slice(-3)
+        : allPosts;
   const total = posts.length;
-  const current = posts[idx];
+  const current = posts[Math.min(idx, Math.max(0, total - 1))];
   const profile = data.profile;
   const goal = data.goal;
 
@@ -135,11 +144,16 @@ function RevealScreen() {
       <div className="px-5 pt-3">
         <h1 className="font-display text-3xl leading-tight">{goal.title}</h1>
         {goal.why && <p className="mt-1 text-[12px] text-muted-foreground">&ldquo;{goal.why}&rdquo;</p>}
-        {goal.pinned && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">
-            <Pin className="h-3 w-3" /> pinned
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {goal.pinned && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">
+              <Pin className="h-3 w-3" /> pinned
+            </span>
+          )}
+          <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+            {format === "final" ? "final drop" : format === "highlights" ? "highlights" : "full reel"}
           </span>
-        )}
+        </div>
         {data.locked && data.isOwner && (
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-[11px] text-foreground/90">
             <Lock className="h-3.5 w-3.5 text-primary" />
