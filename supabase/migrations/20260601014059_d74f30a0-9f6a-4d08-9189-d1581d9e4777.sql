@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.is_goal_revealed(uuid) TO authenticated, anon;
