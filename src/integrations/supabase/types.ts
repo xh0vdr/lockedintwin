@@ -313,6 +313,7 @@ export type Database = {
           display_name: string | null
           id: string
           last_reminded_at: string | null
+          last_seal_date: string | null
           post_cadence: string
           streak: number
           streak_freeze_used_at: string | null
@@ -328,6 +329,7 @@ export type Database = {
           display_name?: string | null
           id: string
           last_reminded_at?: string | null
+          last_seal_date?: string | null
           post_cadence?: string
           streak?: number
           streak_freeze_used_at?: string | null
@@ -343,6 +345,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           last_reminded_at?: string | null
+          last_seal_date?: string | null
           post_cadence?: string
           streak?: number
           streak_freeze_used_at?: string | null
