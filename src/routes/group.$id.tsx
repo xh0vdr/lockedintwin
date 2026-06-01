@@ -168,7 +168,7 @@ function ChallengeDetail() {
           <InvitePanel challengeId={id} memberIds={members.map((m) => m.user_id)} onClose={() => setShowInvite(false)} />
         )}
 
-        {isOwner && !revealed && (
+        {isAdmin.data && !revealed && (
           <button
             onClick={handleDelete}
             className="flex items-center justify-center gap-2 rounded-xl border border-destructive/40 py-3 text-sm text-destructive"
