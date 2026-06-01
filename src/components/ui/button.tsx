@@ -13,9 +13,9 @@ const buttonVariants = cva(
       variant: {
         // Primary CTA — vivid green with dark text
         default:
-          "bg-primary text-primary-foreground shadow-[0_4px_12px_-4px_oklch(0.88_0.24_152/0.45)] hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-[0_4px_12px_-4px_oklch(0.62_0.07_55/0.4)] hover:bg-primary/90",
         primary:
-          "bg-primary text-primary-foreground shadow-[0_4px_12px_-4px_oklch(0.88_0.24_152/0.45)] hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-[0_4px_12px_-4px_oklch(0.62_0.07_55/0.4)] hover:bg-primary/90",
         // Secondary — outlined
         secondary:
           "bg-transparent text-foreground border border-border hover:border-[var(--color-border-active)] hover:bg-[var(--color-surface-raised)]",
