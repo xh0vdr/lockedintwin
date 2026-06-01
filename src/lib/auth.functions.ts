@@ -2,10 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-export const resolveLoginEmail = createServerFn({ method: "POST" })
+export const signInWithUsername = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
-      .object({ username: z.string().min(3).max(30).regex(/^[a-z0-9_]+$/) })
+      .object({
+        username: z.string().min(3).max(30).regex(/^[a-z0-9_]+$/),
+        password: z.string().min(1).max(128),
+      })
       .parse(input),
   )
   .handler(async ({ data }) => {
@@ -16,10 +19,30 @@ export const resolveLoginEmail = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (profileError) throw new Error(profileError.message);
-    if (!profile) return { email: null };
+    if (!profile) throw new Error("Invalid login credentials");
 
     const { data: user, error: userError } = await supabaseAdmin.auth.admin.getUserById(profile.id);
     if (userError) throw new Error(userError.message);
+    if (!user.user?.email) throw new Error("Invalid login credentials");
 
-    return { email: user.user?.email ?? null };
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!supabaseUrl || !publishableKey) throw new Error("Auth is not configured");
+
+    const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: publishableKey,
+      },
+      body: JSON.stringify({ email: user.user.email, password: data.password }),
+    });
+
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload?.error_description ?? payload?.msg ?? "Invalid login credentials");
+
+    return {
+      access_token: payload.access_token as string,
+      refresh_token: payload.refresh_token as string,
+    };
   });
