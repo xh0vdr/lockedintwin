@@ -182,19 +182,17 @@ function Profile() {
         ) : (
           <div className="flex flex-col gap-2">
             {active.map(g => (
-              <Link
-                to="/reveal/$goalId"
-                params={{ goalId: g.id }}
+              <div
                 key={g.id}
-                className="surface flex items-center justify-between rounded-2xl px-4 py-3 transition-colors hover:border-foreground/40"
+                className="surface flex items-center justify-between rounded-2xl px-4 py-3"
               >
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed · locked until reveal</div>
                 </div>
                 <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
-              </Link>
+              </div>
             ))}
           </div>
         )}
