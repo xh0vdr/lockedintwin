@@ -52,6 +52,8 @@ function Create() {
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const videoCamRef = useRef<HTMLInputElement>(null);
 
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
 
