@@ -67,9 +67,18 @@ function RevealScreen() {
     );
   }
 
-  const posts = data.posts;
+  const allPosts = data.posts;
+  const format = (data.goal as { format?: string }).format ?? "reel";
+  // "final" → only the last sealed post. "highlights" → top 3 most recent.
+  // "reel" (default) → every post.
+  const posts =
+    format === "final" && allPosts.length > 0
+      ? [allPosts[allPosts.length - 1]]
+      : format === "highlights"
+        ? allPosts.slice(-3)
+        : allPosts;
   const total = posts.length;
-  const current = posts[idx];
+  const current = posts[Math.min(idx, Math.max(0, total - 1))];
   const profile = data.profile;
   const goal = data.goal;
 
