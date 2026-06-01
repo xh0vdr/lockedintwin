@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
@@ -108,7 +108,9 @@ function Drops() {
               const won = c > 0;
               const Icon = won ? Unlock : X;
               return (
-                <article key={g.id} className="surface relative overflow-hidden rounded-2xl">
+                <Link key={g.id} to="/reveal/$goalId" params={{ goalId: g.id }} className="surface relative block overflow-hidden rounded-2xl transition-transform active:scale-[0.99]">
+                  <article>
+
                   <div className="relative aspect-[16/9] overflow-hidden border-b border-border bg-muted">
                     <div className="absolute inset-0 grid-noise opacity-40" />
                     <div className="relative flex h-full flex-col items-center justify-center gap-3">
@@ -131,7 +133,8 @@ function Drops() {
                       <span>{c} posts</span>
                     </div>
                   </div>
-                </article>
+                  </article>
+                </Link>
               );
             })}
           </div>
