@@ -14,10 +14,6 @@ import { Avatar } from "@/components/Avatar";
 import { fetchRevealedChallenge } from "@/lib/challenge.functions";
 import { useRef, useEffect } from "react";
 
-function tapHaptic() {
-  try { navigator.vibrate?.(25); } catch {}
-}
-
 export const Route = createFileRoute("/group/$id")({
   component: ChallengeDetail,
   head: () => ({
@@ -84,12 +80,7 @@ function ChallengeDetail() {
   return (
     <div>
       <TopBar title="Team challenge" subtitle={challenge.category} />
-      <div
-        className="flex flex-col gap-5 px-5 pt-5"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button,a")) tapHaptic();
-        }}
-      >
+      <div className="flex flex-col gap-5 px-5 pt-5">
         <div className="surface rounded-2xl px-4 py-4">
           <div className="font-display text-2xl leading-tight">{challenge.title}</div>
           {challenge.description && (
