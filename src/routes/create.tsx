@@ -73,6 +73,16 @@ function Create() {
   async function handleSeal() {
     if (!goalId && !challengeId) return;
     setErr(null);
+    // Block sealing if the lock has already been revealed
+    const selectedGoal = goalId ? myGoals.data.find(g => g.id === goalId) : null;
+    if (selectedGoal && new Date(selectedGoal.deadline).getTime() <= Date.now()) {
+      setErr("This lock has been revealed — you can't add more seals to it.");
+      return;
+    }
+    if (challengeId && teamDetail.data?.challenge && new Date(teamDetail.data.challenge.deadline).getTime() <= Date.now()) {
+      setErr("This challenge has been revealed — you can't add more seals.");
+      return;
+    }
     const hasPhoto = files.length > 0;
     const hasText = !!textContent.trim();
     const hasAudio = !!audio;
@@ -107,7 +117,9 @@ function Create() {
         {step === "choose" && (
           <div className="flex flex-col gap-3">
             <p className="text-[12px] text-muted-foreground">Add to an existing lock or start a new one.</p>
-            {myGoals.data.map(g => (
+            {myGoals.data
+              .filter(g => new Date(g.deadline).getTime() > Date.now())
+              .map(g => (
               <button
                 key={g.id}
                 onClick={() => { setGoalId(g.id); setStep("post"); }}

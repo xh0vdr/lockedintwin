@@ -127,16 +127,16 @@ function ChallengeCard({ c, revealed }: { c: { id: string; title: string; catego
     <Link
       to="/group/$id"
       params={{ id: c.id }}
-      className="surface flex items-center justify-between rounded-2xl px-4 py-4 transition-colors hover:border-foreground/40"
+      className="surface flex items-center justify-between rounded-2xl px-4 py-4 transition-all hover:border-foreground/40 active:scale-[0.98] cursor-pointer"
     >
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
         <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{c.category}</div>
-        <div className="mt-0.5 font-display text-lg leading-tight">{c.title}</div>
+        <div className="mt-0.5 font-display text-lg leading-tight truncate">{c.title}</div>
       </div>
-      <div className="ml-3 flex flex-col items-end gap-1">
+      <div className="ml-3 flex flex-col items-end gap-1 shrink-0">
         <Users className="h-4 w-4 text-muted-foreground" />
         {revealed ? (
-          <span className="text-[10px] uppercase tracking-widest text-accent">revealed</span>
+          <span className="text-[10px] uppercase tracking-widest text-accent">revealed · tap to view</span>
         ) : (
           <CountdownTimer target={new Date(c.deadline).getTime()} size="sm" />
         )}
