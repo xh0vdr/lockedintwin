@@ -142,10 +142,10 @@ export function SealedTile({
           <img
             src={revealedContent.mediaUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover animate-reveal"
           />
         ) : revealedContent?.text_content ? (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center animate-reveal">
             <p className="font-display text-2xl leading-snug">{revealedContent.text_content}</p>
           </div>
         ) : (
