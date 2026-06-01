@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause } from "lucide-react";
+import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
