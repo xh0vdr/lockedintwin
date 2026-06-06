@@ -104,10 +104,60 @@ function Profile() {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-2">
-          <Stat icon={Trophy} label="Score" value={(profile.data?.vault_score ?? 0).toLocaleString()} />
-          <Stat icon={Flame} label="Streak" value={`${profile.data?.streak ?? 0}d`} />
-          <Stat icon={Lock} label="Sealed" value={String(totalSealed)} />
+        {/* Hero session card */}
+        <div className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-[var(--color-surface-raised)] px-6 py-7">
+          <div
+            className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full opacity-60 blur-3xl"
+            style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--color-primary) 35%, transparent), transparent 70%)" }}
+            aria-hidden
+          />
+          <div className="relative">
+            <div className="text-label">Today's vault</div>
+            <div className="mt-4 flex items-baseline gap-1">
+              <span className="font-display text-7xl leading-none tracking-tight text-foreground">
+                {profile.data?.streak ?? 0}
+              </span>
+              <span className="font-display text-3xl text-muted-foreground">d streak</span>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{totalSealed} seals committed</p>
+
+            <div className="my-6 h-px w-full bg-border" />
+
+            <div className="flex items-center justify-between">
+              <span className="text-label">Weekly streak</span>
+              <span className="flex items-center gap-1.5 font-mono text-xs text-primary">
+                <Flame className="h-3.5 w-3.5" />
+                {profile.data?.streak ?? 0} days
+              </span>
+            </div>
+            <div className="mt-3 flex gap-2">
+              {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
+                const filled = i < Math.min(7, profile.data?.streak ?? 0);
+                const isToday = i === Math.min(6, (profile.data?.streak ?? 1) - 1);
+                return (
+                  <div
+                    key={i}
+                    className={cn(
+                      "flex h-10 flex-1 items-center justify-center rounded-xl text-xs font-medium transition-all",
+                      filled
+                        ? "bg-primary text-primary-foreground shadow-[0_0_18px_-4px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
+                        : "border border-border bg-[var(--color-surface-secondary)] text-muted-foreground",
+                      filled && isToday && "ring-2 ring-primary/40 ring-offset-2 ring-offset-[var(--color-surface-raised)]",
+                    )}
+                  >
+                    {d}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Stat tiles */}
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          <BigStat value={String(active.length)} label="active locks" />
+          <BigStat value={String(totalSealed)} label="total seals" />
+          <BigStat value={(profile.data?.vault_score ?? 0).toLocaleString()} label="vault score" accent />
         </div>
 
         {(profile.data?.streak ?? 0) === 0 && (
