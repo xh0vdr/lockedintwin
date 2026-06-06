@@ -313,3 +313,17 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Flame; label: string;
     </div>
   );
 }
+
+function BigStat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
+  return (
+    <div className={cn(
+      "rounded-2xl border px-4 py-4 transition-colors",
+      accent
+        ? "border-primary/40 bg-primary/10"
+        : "border-border bg-[var(--color-surface-raised)]",
+    )}>
+      <div className={cn("font-display text-3xl leading-none", accent && "text-primary")}>{value}</div>
+      <div className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+    </div>
+  );
+}
