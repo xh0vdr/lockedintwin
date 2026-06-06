@@ -579,6 +579,7 @@ export type Database = {
         Args: { _author: string; _data: Json; _type: string }
         Returns: undefined
       }
+      reset_inactive_streaks: { Args: never; Returns: number }
       use_streak_freeze: { Args: never; Returns: string }
     }
     Enums: {
