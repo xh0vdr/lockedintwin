@@ -128,7 +128,7 @@ function Vault() {
         </div>
 
         {tab === "daily" ? (
-          <DailyFeed scope="all" />
+          <DailyFeed scope="friends" />
         ) : posts.isLoading ? (
           <div className="flex flex-col gap-4">
             {[0, 1].map((i) => (
