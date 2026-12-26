@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
@@ -113,7 +113,7 @@ function NotFound() {
   );
 }
 
-function ErrorBoundary({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorBoundary({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   console.error(error);
   return (
