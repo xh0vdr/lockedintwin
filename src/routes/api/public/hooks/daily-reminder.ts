@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
           return Response.json({ reminded: 0 });
         }
 
-        const { data: profiles } = await supabaseAdmin
+        const { data: profiles, error: pErr } = await supabaseAdmin
           .from("profiles")
           .select("id, username, daily_cutoff_hour, post_cadence, last_reminded_at")
           .in("id", userIds);
@@ -40,10 +40,14 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
         const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
 
         // Recent posts per user (since dayStart)
-        const { data: recentPosts } = await supabaseAdmin
+        const { data: recentPosts, error: rErr } = await supabaseAdmin
           .from("sealed_posts")
           .select("user_id, created_at")
           .gte("created_at", dayStart.toISOString());
+        // A failed lookup must not tell people they haven't posted.
+        if (pErr || rErr) {
+          return Response.json({ error: (pErr ?? rErr)?.message }, { status: 500 });
+        }
         const postedToday = new Set((recentPosts ?? []).map((p) => p.user_id));
 
         let reminded = 0;

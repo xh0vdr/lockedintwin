@@ -3,6 +3,7 @@ import { TopBar } from "@/components/TopBar";
 import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/connection-error";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
 import { useTeamChallengeDetail } from "@/lib/api/teams";
@@ -67,7 +68,7 @@ function Create() {
       const g = await createGoal.mutateAsync({ title, category: cat, deadlineDays: days, format: fmt });
       setGoalId(g.id);
       setStep("post");
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(friendlyError(e)); }
   }
 
   async function handleSeal() {
@@ -105,7 +106,7 @@ function Create() {
       });
       try { navigator.vibrate?.(200); } catch {}
       setStep("sealed");
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(friendlyError(e)); }
   }
 
 

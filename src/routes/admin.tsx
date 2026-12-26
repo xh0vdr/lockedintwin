@@ -5,6 +5,7 @@ import { TopBar } from "@/components/TopBar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { friendlyError } from "@/lib/connection-error";
 import {
   useIsAdmin,
   useAllProfiles,
@@ -200,7 +201,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                         await resetPw.mutateAsync({ userId: p.id, newPassword: pw });
                         alert(`Password updated for @${p.username}.`);
                       } catch (e: any) {
-                        alert(`Failed: ${e?.message ?? e}`);
+                        alert(`Failed: ${friendlyError(e)}`);
                       }
                     }}
                   >

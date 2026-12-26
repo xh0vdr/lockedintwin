@@ -3,6 +3,7 @@ import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Users, Plus, Loader2, Check, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/connection-error";
 import {
   useMyChallenges,
   useMyTeamInvites,
@@ -193,7 +194,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
       });
       onClose();
     } catch (e: any) {
-      setErr(e.message);
+      setErr(friendlyError(e));
     }
   }
 

@@ -55,6 +55,8 @@ export function useCreateDailyPost() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async ({ files, caption }: { files: File[]; caption: string }) => {
       if (!user) throw new Error("Not signed in");
       if (files.length < 1 || files.length > 2) throw new Error("Pick 1 or 2 photos");

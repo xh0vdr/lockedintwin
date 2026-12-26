@@ -17,14 +17,15 @@ export const Route = createFileRoute("/api/public/hooks/streak-warning")({
         const dayStart = new Date(now);
         dayStart.setUTCHours(0, 0, 0, 0);
 
-        const { data: profiles } = await supabaseAdmin
+        const { data: profiles, error: pErr } = await supabaseAdmin
           .from("profiles")
           .select("id, username, streak, daily_cutoff_hour, last_reminded_at")
           .gt("streak", 0);
+        if (pErr) return Response.json({ error: pErr.message }, { status: 500 });
         if (!profiles || profiles.length === 0) return Response.json({ warned: 0 });
 
         const ids = profiles.map((p) => p.id);
-        const [{ data: sealed }, { data: dailies }] = await Promise.all([
+        const [{ data: sealed, error: sErr }, { data: dailies, error: dErr }] = await Promise.all([
           supabaseAdmin
             .from("sealed_posts")
             .select("user_id, created_at")
@@ -36,6 +37,10 @@ export const Route = createFileRoute("/api/public/hooks/streak-warning")({
             .in("user_id", ids)
             .gte("created_at", dayStart.toISOString()),
         ]);
+        // A failed lookup must not warn people who did post.
+        if (sErr || dErr) {
+          return Response.json({ error: (sErr ?? dErr)?.message }, { status: 500 });
+        }
         const posted = new Set<string>([
           ...((sealed ?? []).map((r) => r.user_id)),
           ...((dailies ?? []).map((r) => r.user_id)),

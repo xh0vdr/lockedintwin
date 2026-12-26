@@ -3,6 +3,7 @@ import { Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { signInWithUsername } from "@/lib/auth.functions";
+import { friendlyError } from "@/lib/connection-error";
 
 // Synthetic email so users can sign up & sign in with just a username.
 function syntheticEmail(username: string) {
@@ -39,7 +40,7 @@ export function AuthScreen() {
         if (error) throw error;
       }
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : "something broke");
+      setErr(friendlyError(e));
     } finally {
       setBusy(false);
     }

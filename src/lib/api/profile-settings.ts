@@ -44,6 +44,8 @@ export function useUploadAvatar() {
 export function useUseStreakFreeze() {
   const qc = useQueryClient();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async () => {
       const { error } = await supabase.rpc("use_streak_freeze");
       if (error) throw error;

@@ -96,6 +96,8 @@ export function useCreateGoal() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async (input: {
       title: string; category: string; why?: string;
       deadlineDays: number; format: string;

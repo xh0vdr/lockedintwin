@@ -15,6 +15,7 @@ import { useProfiles } from "@/lib/api/goals";
 import { useFriendIds } from "@/lib/api/friends";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
+import { friendlyError } from "@/lib/connection-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DailyReactionsBar } from "@/components/DailyReactionsBar";
@@ -119,7 +120,7 @@ function DailyComposer() {
               setFiles([]);
               setCaption("");
             } catch (e: any) {
-              alert(e?.message ?? "Failed to post");
+              alert(friendlyError(e, "Failed to post"));
             }
           }}
         >

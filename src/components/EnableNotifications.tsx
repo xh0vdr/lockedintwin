@@ -7,6 +7,7 @@ import {
   isPushSupported,
 } from "@/lib/push";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/connection-error";
 
 type Props = { className?: string };
 
@@ -37,8 +38,7 @@ export function EnableNotifications({ className }: Props) {
         setPerm(getPermission());
       }
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Something went wrong.";
-      setErr(message);
+      setErr(friendlyError(e));
     } finally {
       setBusy(false);
     }

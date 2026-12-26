@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed posts for a goal.
 // - Public reveal once deadline passes.
@@ -15,7 +16,9 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
       .select("id, user_id, title, category, why, deadline, format, created_at, pinned")
       .eq("id", data.goalId)
       .single();
-    if (gErr || !goal) return { revealed: false as const };
+    // Only a missing goal means "not unlocked"; a failed load must say so.
+    if (gErr && gErr.code !== "PGRST116") throw new Error(friendlyError(gErr));
+    if (!goal) return { revealed: false as const };
     const deadlineMs = new Date(goal.deadline).getTime();
     const publiclyRevealed = deadlineMs <= Date.now();
     const isOwner = context.userId === goal.user_id;
@@ -32,7 +35,7 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
       .select("id, content_type, text_content, media_path, media_paths, audio_path, caption, created_at")
       .eq("goal_id", data.goalId)
       .order("created_at", { ascending: true });
-    if (pErr) throw pErr;
+    if (pErr) throw new Error(friendlyError(pErr));
 
     const enriched = await Promise.all(
       (posts ?? []).map(async (p) => {

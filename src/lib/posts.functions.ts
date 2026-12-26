@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed content ONLY if the goal's deadline has passed.
 // Uses the admin client because the sensitive columns (caption, text_content,
@@ -18,7 +19,8 @@ export const fetchPostContent = createServerFn({ method: "POST" })
       )
       .eq("id", data.postId)
       .single();
-    if (error || !post) return { revealed: false as const };
+    if (error && error.code !== "PGRST116") throw new Error(friendlyError(error));
+    if (!post) return { revealed: false as const };
     const goalData = (post as { goals: { deadline: string } | { deadline: string }[] }).goals;
     const deadlineValue = Array.isArray(goalData) ? goalData[0]?.deadline : goalData.deadline;
     if (!deadlineValue) return { revealed: false as const };

@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/reveal";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/connection-error";
 
 export const Route = createFileRoute("/reveal/$goalId")({
   component: RevealScreen,
@@ -308,7 +309,7 @@ function RevealScreen() {
           </form>
           {addComment.error && (
             <p className="mt-2 text-[12px] text-destructive">
-              {(addComment.error as Error).message}
+              {friendlyError(addComment.error)}
             </p>
           )}
         </section>

@@ -115,6 +115,8 @@ export function useCreatePost() {
   const qc = useQueryClient();
   const { user } = useAuth();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async (input: {
       goalId?: string | null;
       challengeId?: string | null;

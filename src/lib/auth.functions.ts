@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { friendlyError, OUTAGE_MESSAGE } from "@/lib/connection-error";
 
 export const signInWithUsername = createServerFn({ method: "POST" })
   .inputValidator((input) =>
@@ -18,11 +19,11 @@ export const signInWithUsername = createServerFn({ method: "POST" })
       .eq("username", data.username)
       .maybeSingle();
 
-    if (profileError) throw new Error(profileError.message);
+    if (profileError) throw new Error(friendlyError(profileError));
     if (!profile) throw new Error("Invalid login credentials");
 
     const { data: user, error: userError } = await supabaseAdmin.auth.admin.getUserById(profile.id);
-    if (userError) throw new Error(userError.message);
+    if (userError) throw new Error(friendlyError(userError));
     if (!user.user?.email) throw new Error("Invalid login credentials");
 
     const supabaseUrl = process.env.SUPABASE_URL;
@@ -36,9 +37,11 @@ export const signInWithUsername = createServerFn({ method: "POST" })
         apikey: publishableKey,
       },
       body: JSON.stringify({ email: user.user.email, password: data.password }),
-    });
+    }).catch(() => null);
 
-    const payload = await response.json();
+    // An outage answers with a non-JSON page or nothing, which is not a wrong password.
+    const payload = await response?.json().catch(() => null);
+    if (!response || !payload || response.status >= 502) throw new Error(OUTAGE_MESSAGE);
     if (!response.ok) throw new Error(payload?.error_description ?? payload?.msg ?? "Invalid login credentials");
 
     return {

@@ -62,6 +62,8 @@ export function useAddRevealComment(goalId: string) {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async (body: string) => {
       if (!user) throw new Error("not signed in");
       const trimmed = body.trim();

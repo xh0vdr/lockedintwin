@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/profile-settings";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { friendlyError } from "@/lib/connection-error";
 import { EnableNotifications } from "@/components/EnableNotifications";
 
 export const Route = createFileRoute("/profile")({
@@ -54,7 +55,7 @@ function Profile() {
     try {
       await useFreeze.mutateAsync();
     } catch (e: unknown) {
-      setFreezeErr(e instanceof Error ? e.message : "couldn't use freeze");
+      setFreezeErr(friendlyError(e, "couldn't use freeze"));
     }
   }
 

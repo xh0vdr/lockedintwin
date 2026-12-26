@@ -9,57 +9,27 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as MessagesRouteImport } from './routes/messages'
-import { Route as FriendsRouteImport } from './routes/friends'
-import { Route as DropsRouteImport } from './routes/drops'
-import { Route as CreateRouteImport } from './routes/create'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CreateRouteImport } from './routes/create'
+import { Route as DropsRouteImport } from './routes/drops'
+import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as GroupIndexRouteImport } from './routes/group.index'
-import { Route as UUsernameRouteImport } from './routes/u.$username'
-import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
-import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
 import { Route as GroupIdRouteImport } from './routes/group.$id'
-import { Route as ApiPublicHooksStreakWarningRouteImport } from './routes/api/public/hooks/streak-warning'
-import { Route as ApiPublicHooksSendPushRouteImport } from './routes/api/public/hooks/send-push'
+import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
+import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
+import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
+import { Route as ApiPublicHooksSendPushRouteImport } from './routes/api/public/hooks/send-push'
+import { Route as ApiPublicHooksStreakWarningRouteImport } from './routes/api/public/hooks/streak-warning'
 
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MessagesRoute = MessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FriendsRoute = FriendsRouteImport.update({
-  id: '/friends',
-  path: '/friends',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DropsRoute = DropsRouteImport.update({
-  id: '/drops',
-  path: '/drops',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreateRoute = CreateRouteImport.update({
-  id: '/create',
-  path: '/create',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -67,9 +37,39 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CreateRoute = CreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DropsRoute = DropsRouteImport.update({
+  id: '/drops',
+  path: '/drops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FriendsRoute = FriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupIndexRoute = GroupIndexRouteImport.update({
@@ -77,14 +77,9 @@ const GroupIndexRoute = GroupIndexRouteImport.update({
   path: '/group/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const UUsernameRoute = UUsernameRouteImport.update({
-  id: '/u/$username',
-  path: '/u/$username',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RevealGoalIdRoute = RevealGoalIdRouteImport.update({
-  id: '/reveal/$goalId',
-  path: '/reveal/$goalId',
+const GroupIdRoute = GroupIdRouteImport.update({
+  id: '/group/$id',
+  path: '/group/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
@@ -92,15 +87,20 @@ const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
   path: '/messages/$friendId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GroupIdRoute = GroupIdRouteImport.update({
-  id: '/group/$id',
-  path: '/group/$id',
+const RevealGoalIdRoute = RevealGoalIdRouteImport.update({
+  id: '/reveal/$goalId',
+  path: '/reveal/$goalId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicHooksStreakWarningRoute =
-  ApiPublicHooksStreakWarningRouteImport.update({
-    id: '/api/public/hooks/streak-warning',
-    path: '/api/public/hooks/streak-warning',
+const UUsernameRoute = UUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHooksDailyReminderRoute =
+  ApiPublicHooksDailyReminderRouteImport.update({
+    id: '/api/public/hooks/daily-reminder',
+    path: '/api/public/hooks/daily-reminder',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksSendPushRoute = ApiPublicHooksSendPushRouteImport.update({
@@ -108,10 +108,10 @@ const ApiPublicHooksSendPushRoute = ApiPublicHooksSendPushRouteImport.update({
   path: '/api/public/hooks/send-push',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicHooksDailyReminderRoute =
-  ApiPublicHooksDailyReminderRouteImport.update({
-    id: '/api/public/hooks/daily-reminder',
-    path: '/api/public/hooks/daily-reminder',
+const ApiPublicHooksStreakWarningRoute =
+  ApiPublicHooksStreakWarningRouteImport.update({
+    id: '/api/public/hooks/streak-warning',
+    path: '/api/public/hooks/streak-warning',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -255,53 +255,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/messages': {
-      id: '/messages'
-      path: '/messages'
-      fullPath: '/messages'
-      preLoaderRoute: typeof MessagesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/friends': {
-      id: '/friends'
-      path: '/friends'
-      fullPath: '/friends'
-      preLoaderRoute: typeof FriendsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/drops': {
-      id: '/drops'
-      path: '/drops'
-      fullPath: '/drops'
-      preLoaderRoute: typeof DropsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/create': {
-      id: '/create'
-      path: '/create'
-      fullPath: '/create'
-      preLoaderRoute: typeof CreateRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -311,11 +269,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/create': {
+      id: '/create'
+      path: '/create'
+      fullPath: '/create'
+      preLoaderRoute: typeof CreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drops': {
+      id: '/drops'
+      path: '/drops'
+      fullPath: '/drops'
+      preLoaderRoute: typeof DropsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/friends': {
+      id: '/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/group/': {
@@ -325,18 +325,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GroupIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/u/$username': {
-      id: '/u/$username'
-      path: '/u/$username'
-      fullPath: '/u/$username'
-      preLoaderRoute: typeof UUsernameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reveal/$goalId': {
-      id: '/reveal/$goalId'
-      path: '/reveal/$goalId'
-      fullPath: '/reveal/$goalId'
-      preLoaderRoute: typeof RevealGoalIdRouteImport
+    '/group/$id': {
+      id: '/group/$id'
+      path: '/group/$id'
+      fullPath: '/group/$id'
+      preLoaderRoute: typeof GroupIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/messages_/$friendId': {
@@ -346,18 +339,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesFriendIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/group/$id': {
-      id: '/group/$id'
-      path: '/group/$id'
-      fullPath: '/group/$id'
-      preLoaderRoute: typeof GroupIdRouteImport
+    '/reveal/$goalId': {
+      id: '/reveal/$goalId'
+      path: '/reveal/$goalId'
+      fullPath: '/reveal/$goalId'
+      preLoaderRoute: typeof RevealGoalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/streak-warning': {
-      id: '/api/public/hooks/streak-warning'
-      path: '/api/public/hooks/streak-warning'
-      fullPath: '/api/public/hooks/streak-warning'
-      preLoaderRoute: typeof ApiPublicHooksStreakWarningRouteImport
+    '/u/$username': {
+      id: '/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof UUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/daily-reminder': {
+      id: '/api/public/hooks/daily-reminder'
+      path: '/api/public/hooks/daily-reminder'
+      fullPath: '/api/public/hooks/daily-reminder'
+      preLoaderRoute: typeof ApiPublicHooksDailyReminderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/send-push': {
@@ -367,11 +367,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSendPushRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/daily-reminder': {
-      id: '/api/public/hooks/daily-reminder'
-      path: '/api/public/hooks/daily-reminder'
-      fullPath: '/api/public/hooks/daily-reminder'
-      preLoaderRoute: typeof ApiPublicHooksDailyReminderRouteImport
+    '/api/public/hooks/streak-warning': {
+      id: '/api/public/hooks/streak-warning'
+      path: '/api/public/hooks/streak-warning'
+      fullPath: '/api/public/hooks/streak-warning'
+      preLoaderRoute: typeof ApiPublicHooksStreakWarningRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -399,3 +399,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

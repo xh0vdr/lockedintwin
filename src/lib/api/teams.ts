@@ -109,7 +109,7 @@ export function useTeamChallengeDetail(challengeId: string | undefined) {
       if (cErr) throw cErr;
       if (!challenge) return null;
 
-      const [{ data: members }, { data: posts }, { data: invites }] = await Promise.all([
+      const [membersRes, postsRes, invitesRes] = await Promise.all([
         supabase.from("team_members").select("*").eq("challenge_id", challengeId),
         supabase
           .from("sealed_posts")
@@ -121,14 +121,22 @@ export function useTeamChallengeDetail(challengeId: string | undefined) {
           .eq("challenge_id", challengeId),
       ]);
 
+      // A failed load must not read as an empty team.
+      const failed = membersRes.error ?? postsRes.error ?? invitesRes.error;
+      if (failed) throw failed;
+      const members = membersRes.data;
+      const posts = postsRes.data;
+      const invites = invitesRes.data;
+
       const mem = (members ?? []) as TeamMemberRow[];
       const userIds = mem.map((m) => m.user_id);
       const profMap: Record<string, { id: string; username: string; display_name: string | null; avatar_url: string | null; avatar_emoji: string | null }> = {};
       if (userIds.length > 0) {
-        const { data: profs } = await supabase
+        const { data: profs, error: pErr } = await supabase
           .from("profiles")
           .select("id, username, display_name, avatar_url, avatar_emoji")
           .in("id", userIds);
+        if (pErr) throw pErr;
         for (const p of (profs ?? []) as any[]) profMap[p.id] = p;
       }
       const counts: Record<string, number> = {};
@@ -171,6 +179,8 @@ export function useCreateChallenge() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async (input: {
       title: string;
       description?: string;

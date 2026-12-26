@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { AuthScreen } from "@/components/AuthScreen";
+import { ConnectionGuard, OutageScreen } from "@/components/ConnectionGuard";
 import { Loader2 } from "lucide-react";
 import appCss from "../styles.css?url";
 
@@ -63,7 +64,7 @@ function RootComponent() {
 }
 
 function AuthGate() {
-  const { user, loading } = useAuth();
+  const { user, loading, unreachable, recheck } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isChat = path.startsWith("/messages/") && path !== "/messages";
   function tapHaptic(target: EventTarget | null) {
@@ -84,6 +85,7 @@ function AuthGate() {
       </div>
     );
   }
+  if (!user && unreachable) return <OutageScreen onRetry={recheck} />;
   if (!user) return <AuthScreen />;
   return (
     <div
@@ -91,7 +93,9 @@ function AuthGate() {
       onPointerDownCapture={(e) => tapHaptic(e.target)}
     >
       <main className={isChat ? "flex-1" : "flex-1 pb-28"}>
-        <Outlet />
+        <ConnectionGuard>
+          <Outlet />
+        </ConnectionGuard>
       </main>
       <BottomNav />
     </div>

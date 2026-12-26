@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed posts for a team challenge.
 // - Publicly visible to all team members once the team deadline passes.
@@ -15,16 +16,18 @@ export const fetchRevealedChallenge = createServerFn({ method: "POST" })
       .select("id, owner_id, title, description, category, deadline, created_at")
       .eq("id", data.challengeId)
       .single();
-    if (cErr || !ch) return { revealed: false as const };
+    if (cErr && cErr.code !== "PGRST116") throw new Error(friendlyError(cErr));
+    if (!ch) return { revealed: false as const };
 
     const deadlineMs = new Date(ch.deadline).getTime();
     const publiclyRevealed = deadlineMs <= Date.now();
 
     // Confirm caller is a member
-    const { data: membership } = await supabaseAdmin
+    const { data: membership, error: mErr } = await supabaseAdmin
       .from("team_members")
       .select("user_id")
       .eq("challenge_id", ch.id);
+    if (mErr) throw new Error(friendlyError(mErr));
     const memberIds = (membership ?? []).map((m: { user_id: string }) => m.user_id);
     const isMember = memberIds.includes(context.userId);
     if (!isMember && !publiclyRevealed) return { revealed: false as const };
@@ -34,7 +37,7 @@ export const fetchRevealedChallenge = createServerFn({ method: "POST" })
       .select("id, user_id, content_type, text_content, media_path, media_paths, audio_path, caption, created_at")
       .eq("challenge_id", ch.id)
       .order("created_at", { ascending: true });
-    if (pErr) throw pErr;
+    if (pErr) throw new Error(friendlyError(pErr));
 
     const { data: profs } = memberIds.length
       ? await supabaseAdmin
