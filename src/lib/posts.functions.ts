@@ -5,14 +5,13 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed content ONLY if the goal's deadline has passed.
-// Uses the admin client because the sensitive columns (caption, text_content,
-// media_path) are no longer readable by the `authenticated` role — the reveal
-// gate is enforced here, not by base RLS.
+// The seal is read as the caller, so only the owner's circle gets it; the admin
+// client is used only to sign the media links.
 export const fetchPostContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ postId: z.string().uuid() }))
-  .handler(async ({ data }) => {
-    const { data: post, error } = await supabaseAdmin
+  .handler(async ({ data, context }) => {
+    const { data: post, error } = await context.supabase
       .from("sealed_posts")
       .select(
         "id, user_id, goal_id, content_type, text_content, media_path, media_paths, caption, created_at, goals!inner(deadline)",

@@ -112,7 +112,7 @@ export function useTeamChallengeDetail(challengeId: string | undefined) {
       const [membersRes, postsRes, invitesRes] = await Promise.all([
         supabase.from("team_members").select("*").eq("challenge_id", challengeId),
         supabase
-          .from("sealed_posts")
+          .rpc("visible_seals")
           .select("id, user_id, created_at")
           .eq("challenge_id", challengeId),
         supabase
@@ -133,9 +133,7 @@ export function useTeamChallengeDetail(challengeId: string | undefined) {
       const profMap: Record<string, { id: string; username: string; display_name: string | null; avatar_url: string | null; avatar_emoji: string | null }> = {};
       if (userIds.length > 0) {
         const { data: profs, error: pErr } = await supabase
-          .from("profiles")
-          .select("id, username, display_name, avatar_url, avatar_emoji")
-          .in("id", userIds);
+          .rpc("get_profile_cards", { _ids: userIds });
         if (pErr) throw pErr;
         for (const p of (profs ?? []) as any[]) profMap[p.id] = p;
       }
@@ -167,6 +165,10 @@ export function useTeamChallengeDetail(challengeId: string | undefined) {
         qc.invalidateQueries({ queryKey: ["team-detail", challengeId] });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "team_invites", filter: `challenge_id=eq.${challengeId}` }, () => {
+        qc.invalidateQueries({ queryKey: ["team-detail", challengeId] });
+      })
+      // A teammate's locked seal isn't broadcast to us; the alert about it is.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => {
         qc.invalidateQueries({ queryKey: ["team-detail", challengeId] });
       })
       .subscribe();

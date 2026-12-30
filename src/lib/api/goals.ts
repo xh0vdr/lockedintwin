@@ -30,6 +30,12 @@ export type ProfileRow = {
   daily_cutoff_hour: number;
 };
 
+/** What anyone signed in may see about someone; the full profile is for their circle. */
+export type ProfileCard = Pick<
+  ProfileRow,
+  "id" | "username" | "display_name" | "avatar_emoji" | "avatar_url" | "vault_score" | "streak"
+>;
+
 export function useGoals() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -64,14 +70,12 @@ export function useProfiles(userIds: string[]) {
   return useQuery({
     queryKey: ["profiles", [...new Set(userIds)].sort()],
     queryFn: async () => {
-      if (userIds.length === 0) return {} as Record<string, ProfileRow>;
+      if (userIds.length === 0) return {} as Record<string, ProfileCard>;
       const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .in("id", [...new Set(userIds)]);
+        .rpc("get_profile_cards", { _ids: [...new Set(userIds)] });
       if (error) throw error;
-      const map: Record<string, ProfileRow> = {};
-      (data as ProfileRow[]).forEach(p => { map[p.id] = p; });
+      const map: Record<string, ProfileCard> = {};
+      (data as ProfileCard[]).forEach(p => { map[p.id] = p; });
       return map;
     },
     enabled: userIds.length > 0,

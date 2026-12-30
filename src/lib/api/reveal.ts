@@ -27,9 +27,7 @@ export function useRevealComments(goalId: string) {
       const ids = Array.from(new Set(rows.map((r) => r.user_id)));
       if (ids.length === 0) return rows;
       const { data: profs } = await supabase
-        .from("profiles")
-        .select("id, username, avatar_url")
-        .in("id", ids);
+        .rpc("get_profile_cards", { _ids: ids });
       const byId = new Map((profs ?? []).map((p) => [p.id, p]));
       return rows.map((r) => ({
         ...r,

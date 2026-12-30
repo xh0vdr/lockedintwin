@@ -18,9 +18,9 @@ export function useFeedPosts() {
   const q = useQuery({
     queryKey: ["feed-posts"],
     queryFn: async () => {
-      // Sealed metadata only — never select text_content/media_path/caption in feed
+      // Metadata only: a friend's seal contents aren't readable before the reveal.
       const { data, error } = await supabase
-        .from("sealed_posts")
+        .rpc("visible_seals")
         .select("id, goal_id, user_id, content_type, created_at")
         .order("created_at", { ascending: false })
         .limit(30);
@@ -31,6 +31,11 @@ export function useFeedPosts() {
   useEffect(() => {
     const ch = supabase.channel(`posts-rt-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "sealed_posts" }, () => {
+        qc.invalidateQueries({ queryKey: ["feed-posts"] });
+        qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
+      })
+      // A friend's locked seal isn't broadcast to us; the alert about it is.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => {
         qc.invalidateQueries({ queryKey: ["feed-posts"] });
         qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
       })
@@ -101,8 +106,9 @@ export function useGoalPostCounts() {
     queryKey: ["goal-post-counts"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("sealed_posts")
-        .select("goal_id");
+        .rpc("visible_seals")
+        .select("goal_id")
+        .not("goal_id", "is", null);
       if (error) throw error;
       const counts: Record<string, number> = {};
       for (const r of data as { goal_id: string }[]) counts[r.goal_id] = (counts[r.goal_id] ?? 0) + 1;

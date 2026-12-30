@@ -16,7 +16,8 @@ import {
   useFriendRequests,
   useRemoveFriend,
 } from "@/lib/api/friends";
-import type { ProfileRow } from "@/lib/api/goals";
+import { useIsAdmin } from "@/lib/api/admin";
+import type { ProfileCard } from "@/lib/api/goals";
 
 export const Route = createFileRoute("/u/$username")({
   component: UserProfilePage,
@@ -31,12 +32,10 @@ function UserProfilePage() {
     queryKey: ["profile-by-username", username],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("username", username.toLowerCase())
+        .rpc("get_profile_card_by_username", { _username: username })
         .maybeSingle();
       if (error) throw error;
-      return data as ProfileRow | null;
+      return data as ProfileCard | null;
     },
   });
 
@@ -56,6 +55,8 @@ function UserProfilePage() {
   const remove = useRemoveFriend();
   const respond = useRespondFriendRequest();
   const reqs = useFriendRequests();
+  const isAdmin = useIsAdmin();
+  const canSeeLocks = status === "friends" || isAdmin.data === true;
   const row = (reqs.data ?? []).find(
     (r) =>
       profile &&
@@ -120,7 +121,7 @@ function UserProfilePage() {
         <div className="mt-6 grid grid-cols-3 gap-2">
           <Stat icon={Trophy} label="Score" value={(profile.vault_score ?? 0).toLocaleString()} />
           <Stat icon={Flame} label="Streak" value={`${profile.streak ?? 0}d`} />
-          <Stat icon={Lock} label="Sealed" value={String(totalSealed)} />
+          <Stat icon={Lock} label="Sealed" value={canSeeLocks ? String(totalSealed) : "—"} />
         </div>
 
         <div className="mt-4 flex gap-2">
@@ -160,6 +161,13 @@ function UserProfilePage() {
         </div>
       </section>
 
+      {!canSeeLocks && !reqs.isLoading && !isAdmin.isLoading && (
+        <section className="mt-8 px-5 pb-12">
+          <Empty msg={`Only friends can see what @${profile.username} is locking in.`} />
+        </section>
+      )}
+
+      {canSeeLocks && <>
       <section className="mt-8 px-5">
         <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           In progress · {active.length}
@@ -212,6 +220,7 @@ function UserProfilePage() {
           </div>
         )}
       </section>
+      </>}
     </div>
   );
 }

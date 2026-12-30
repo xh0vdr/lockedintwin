@@ -5,13 +5,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed posts for a goal.
-// - Public reveal once deadline passes.
+// - Revealed to the owner's friends once the deadline passes.
 // - Owner can preview their own sealed content even before reveal (locked = true).
 export const fetchRevealedGoal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ goalId: z.string().uuid() }))
   .handler(async ({ data, context }) => {
-    const { data: goal, error: gErr } = await supabaseAdmin
+    // Read as the caller: a goal outside their circle is not found.
+    const { data: goal, error: gErr } = await context.supabase
       .from("goals")
       .select("id, user_id, title, category, why, deadline, format, created_at, pinned")
       .eq("id", data.goalId)

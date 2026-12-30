@@ -582,6 +582,30 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      get_profile_card_by_username: {
+        Args: { _username: string }
+        Returns: {
+          avatar_emoji: string
+          avatar_url: string
+          display_name: string
+          id: string
+          streak: number
+          username: string
+          vault_score: number
+        }[]
+      }
+      get_profile_cards: {
+        Args: { _ids: string[] }
+        Returns: {
+          avatar_emoji: string
+          avatar_url: string
+          display_name: string
+          id: string
+          streak: number
+          username: string
+          vault_score: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -596,6 +620,8 @@ export type Database = {
         Returns: boolean
       }
       is_team_member: { Args: { _cid: string; _uid: string }; Returns: boolean }
+      my_friend_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_teammate_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       notify_friends: {
         Args: { _author: string; _data: Json; _type: string }
         Returns: undefined
@@ -604,7 +630,30 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      search_profile_cards: {
+        Args: { _query: string }
+        Returns: {
+          avatar_emoji: string
+          avatar_url: string
+          display_name: string
+          id: string
+          streak: number
+          username: string
+          vault_score: number
+        }[]
+      }
       use_streak_freeze: { Args: Record<PropertyKey, never>; Returns: string }
+      visible_seals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          challenge_id: string
+          content_type: string
+          created_at: string
+          goal_id: string
+          id: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

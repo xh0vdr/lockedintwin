@@ -5,13 +5,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { friendlyError } from "@/lib/connection-error";
 
 // Returns sealed posts for a team challenge.
-// - Publicly visible to all team members once the team deadline passes.
+// - Visible to the team (members, invitees, admins) once the deadline passes.
 // - Each user can always preview their OWN sealed posts (locked = true) before reveal.
 export const fetchRevealedChallenge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ challengeId: z.string().uuid() }))
   .handler(async ({ data, context }) => {
-    const { data: ch, error: cErr } = await supabaseAdmin
+    // Read as the caller: someone outside the team gets nothing.
+    const { data: ch, error: cErr } = await context.supabase
       .from("team_challenges")
       .select("id, owner_id, title, description, category, deadline, created_at")
       .eq("id", data.challengeId)

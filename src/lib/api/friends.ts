@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import type { ProfileRow } from "./goals";
+import type { ProfileCard } from "./goals";
 
 export type FriendRequestRow = {
   id: string;
@@ -67,21 +67,10 @@ export function useSearchUsers(query: string) {
     queryKey: ["user-search", query, user?.id],
     queryFn: async () => {
       const q = query.trim().toLowerCase();
-      if (q.length < 2) return [] as ProfileRow[];
-      const { data: adminIdsRaw } = await (supabase.rpc as any)("get_admin_user_ids");
-      const adminIds = ((adminIdsRaw as unknown as string[]) ?? []);
-      let req = supabase
-        .from("profiles")
-        .select("*")
-        .ilike("username", `%${q}%`)
-        .neq("id", user?.id ?? "00000000-0000-0000-0000-000000000000")
-        .limit(20);
-      if (adminIds.length > 0) {
-        req = req.not("id", "in", `(${adminIds.join(",")})`);
-      }
-      const { data, error } = await req;
+      if (q.length < 2) return [] as ProfileCard[];
+      const { data, error } = await supabase.rpc("search_profile_cards", { _query: q });
       if (error) throw error;
-      return data as ProfileRow[];
+      return data as ProfileCard[];
     },
     enabled: query.trim().length >= 2 && !!user,
   });
