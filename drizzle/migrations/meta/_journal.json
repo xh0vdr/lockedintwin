@@ -8,6 +8,13 @@
       "when": 1798622235568,
       "tag": "0000_limit_reads_to_circle",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798622347859,
+      "tag": "0001_admins_read_all_comments",
+      "breakpoints": true
     }
   ]
 }
