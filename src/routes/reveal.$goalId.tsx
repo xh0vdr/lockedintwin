@@ -14,6 +14,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { LoadingState } from "@/components/ui/state";
+import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/Avatar";
 import { fetchRevealedGoal } from "@/lib/reveal.functions";
 import {
@@ -21,6 +22,7 @@ import {
   useAddRevealComment,
   useDeleteRevealComment,
   useTogglePin,
+  useSetHighlight,
 } from "@/lib/api/reveal";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
@@ -48,6 +50,7 @@ function RevealScreen() {
   const addComment = useAddRevealComment(goalId);
   const delComment = useDeleteRevealComment(goalId);
   const togglePin = useTogglePin();
+  const setHighlight = useSetHighlight(goalId);
 
   if (isLoading) {
     return (
@@ -61,7 +64,11 @@ function RevealScreen() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
         <Lock className="h-10 w-10 text-foreground/60" strokeWidth={1.4} />
-        <p className="text-sm text-muted-foreground">Not unlocked yet.</p>
+        <p className="text-sm text-muted-foreground">
+          {data?.reason === "not_shared"
+            ? "Only this person's friends can open this reveal."
+            : "Not unlocked yet."}
+        </p>
         <Link to="/" className="rounded-full border border-border px-4 py-2 text-sm">
           Back to vault
         </Link>
@@ -69,16 +76,9 @@ function RevealScreen() {
     );
   }
 
-  const allPosts = data.posts;
-  const format = (data.goal as { format?: string }).format ?? "reel";
-  // "final" → only the last sealed post. "highlights" → top 3 most recent.
-  // "reel" (default) → every post.
-  const posts =
-    format === "final" && allPosts.length > 0
-      ? [allPosts[allPosts.length - 1]]
-      : format === "highlights"
-        ? allPosts.slice(-3)
-        : allPosts;
+  // Friends receive only what the format shares; the owner receives everything.
+  const posts = data.posts;
+  const format = data.goal.format;
   const total = posts.length;
   const current = posts[Math.min(idx, Math.max(0, total - 1))];
   const profile = data.profile;
@@ -164,9 +164,17 @@ function RevealScreen() {
         )}
       </div>
 
+      {data.isOwner && format === "highlights" && total > 0 && !posts.some((p) => p.shared) && (
+        <p className="mx-5 mt-4 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
+          You haven't chosen any highlights, so friends {data.locked ? "will see" : "see"} none of these. Mark the ones to share.
+        </p>
+      )}
+
       {total === 0 ? (
         <div className="mx-5 mt-6 rounded-2xl border border-border bg-muted/40 px-6 py-12 text-center text-sm text-muted-foreground">
-          Sealed but nothing was posted.
+          {data.sealCount > 0
+            ? "No highlights were chosen for this reveal."
+            : "Nothing was sealed for this commitment."}
         </div>
       ) : (
         <div className="relative mt-3 px-5">
@@ -231,6 +239,26 @@ function RevealScreen() {
             <p className="mt-1 label-meta">
               Sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
             </p>
+            {data.isOwner && format !== "reel" && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
+                <span className="text-sm text-muted-foreground">
+                  {current.shared
+                    ? data.locked ? "Friends will see this one" : "Friends can see this one"
+                    : "Only you can see this one"}
+                </span>
+                {format === "highlights" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-pressed={current.isHighlight}
+                    loading={setHighlight.isPending}
+                    onClick={() => setHighlight.mutate({ postId: current.id, on: !current.isHighlight })}
+                  >
+                    {current.isHighlight ? "Remove from Highlights" : "Add to Highlights"}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
 

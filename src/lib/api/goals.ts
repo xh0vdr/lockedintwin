@@ -26,6 +26,8 @@ export type ProfileRow = {
   streak: number;
   streak_freeze_used_at: string | null;
   bonus_freezes: number;
+  lost_streak: number;
+  streak_lost_at: string | null;
   post_cadence: "daily" | "every_other" | "weekly";
   daily_cutoff_hour: number;
 };

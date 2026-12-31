@@ -99,3 +99,15 @@ export function useTogglePin() {
     },
   });
 }
+
+/** Choose whether friends see a seal of a Highlights goal. */
+export function useSetHighlight(goalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ postId, on }: { postId: string; on: boolean }) => {
+      const { error } = await supabase.rpc("set_seal_highlight", { _post_id: postId, _on: on });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["reveal", goalId] }),
+  });
+}

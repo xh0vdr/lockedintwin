@@ -15,6 +15,8 @@ import {
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/connection-error";
+import { freezeState } from "@/lib/domain/streak";
+import { toast } from "sonner";
 import { EnableNotifications } from "@/components/EnableNotifications";
 
 export const Route = createFileRoute("/profile")({
@@ -44,17 +46,13 @@ function Profile() {
   const pinned = revealed.filter(g => (g as { pinned?: boolean }).pinned);
   const totalSealed = myGoals.data.reduce((acc, g) => acc + (counts.data?.[g.id] ?? 0), 0);
 
-  const freezeUsedAt = profile.data?.streak_freeze_used_at
-    ? new Date(profile.data.streak_freeze_used_at).getTime()
-    : 0;
-  const weeklyFreezeAvailable = !freezeUsedAt || Date.now() - freezeUsedAt > 7 * 86400_000;
-  const bonusFreezes = profile.data?.bonus_freezes ?? 0;
-  const freezeAvailable = weeklyFreezeAvailable || bonusFreezes > 0;
+  const freeze = profile.data ? freezeState(profile.data, now) : { restorable: 0, available: false };
 
   async function handleFreeze() {
     setFreezeErr(null);
     try {
       await useFreeze.mutateAsync();
+      toast.success("Your streak is back. Seal something today to keep it going.");
     } catch (e: unknown) {
       setFreezeErr(friendlyError(e, "couldn't use freeze"));
     }
@@ -162,21 +160,23 @@ function Profile() {
           <BigStat value={(profile.data?.vault_score ?? 0).toLocaleString()} label="Vault score" accent />
         </div>
 
-        {(profile.data?.streak ?? 0) === 0 && (
+        {freeze.restorable > 0 && (
           <>
             <button
               onClick={handleFreeze}
-              disabled={!freezeAvailable || useFreeze.isPending}
+              disabled={!freeze.available || useFreeze.isPending}
               className={cn(
                 "mt-3 flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors",
-                freezeAvailable
+                freeze.available
                   ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
                   : "border-border bg-muted/40 text-muted-foreground",
               )}
             >
               <span className="flex items-center gap-2">
                 <Snowflake className="h-4 w-4" />
-                {freezeAvailable ? "Streak ended — use freeze to save it" : "Freeze used this week"}
+                {freeze.available
+                  ? `Use a freeze to bring back your ${freeze.restorable}-day streak`
+                  : "You already used this week's freeze"}
               </span>
               <span className="text-xs text-muted-foreground">1 / week</span>
             </button>

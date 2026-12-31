@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
 // Cron-triggered route: scans active goals, checks each owner's cadence + cutoff,
 // and inserts in-app reminder notifications for users who haven't posted today
@@ -10,10 +11,8 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const cronSecret = process.env.CRON_SECRET;
-        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
-          return new Response("Forbidden", { status: 403 });
-        }
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
         const now = new Date();
         const dayStart = new Date(now);
         dayStart.setUTCHours(0, 0, 0, 0);
@@ -98,13 +97,14 @@ export const Route = createFileRoute("/api/public/hooks/daily-reminder")({
           if (goal.buddy_id) {
             buddyPings.push({
               user_id: goal.buddy_id,
-              data: { friend_id: userId, friend_username: p.username, goal_title: goal.title },
+              data: { friend_id: userId, actor_username: p.username, goal_title: goal.title },
             });
           }
         }
 
         if (reminderRows.length > 0) {
-          await supabaseAdmin.from("notifications").insert(reminderRows as never);
+          const { error } = await supabaseAdmin.from("notifications").insert(reminderRows as never);
+          if (error) return Response.json({ error: error.message }, { status: 500 });
         }
         if (buddyPings.length > 0) {
           await supabaseAdmin.from("notifications").insert(

@@ -4,6 +4,7 @@ import {
   disablePushNotifications,
   enablePushNotifications,
   getPermission,
+  isPushEnabled,
   isPushSupported,
 } from "@/lib/push";
 import { cn } from "@/lib/utils";
@@ -13,27 +14,29 @@ type Props = { className?: string };
 
 export function EnableNotifications({ className }: Props) {
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
+  const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     setPerm(getPermission());
+    isPushEnabled().then(setOn).catch(() => setOn(false));
   }, []);
 
   if (perm === "unsupported") return null;
 
-  const granted = perm === "granted";
   const denied = perm === "denied";
 
   const toggle = async () => {
     setErr(null);
     setBusy(true);
     try {
-      if (granted) {
+      if (on) {
         await disablePushNotifications();
-        setPerm("default");
+        setOn(false);
       } else {
         const r = await enablePushNotifications();
+        setOn(r.ok);
         if (!r.ok) setErr(r.reason ?? "Couldn't enable notifications.");
         setPerm(getPermission());
       }
@@ -48,21 +51,21 @@ export function EnableNotifications({ className }: Props) {
     <div className={cn("surface rounded-2xl px-4 py-3", className)}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm">
-          {granted ? <Bell className="h-4 w-4 text-primary" /> : <BellOff className="h-4 w-4 text-muted-foreground" />}
-          <span>{granted ? "Notifications on" : "Get pinged when stuff happens"}</span>
+          {on ? <Bell className="h-4 w-4 text-primary" /> : <BellOff className="h-4 w-4 text-muted-foreground" />}
+          <span>{on ? "Notifications on" : "Get pinged when stuff happens"}</span>
         </div>
         <button
           onClick={toggle}
           disabled={busy || denied}
           className={cn(
             "min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm transition-colors",
-            granted
+            on
               ? "border-border text-muted-foreground hover:text-foreground"
               : "border-primary/50 bg-primary/10 text-foreground hover:bg-primary/20",
             (busy || denied) && "opacity-60",
           )}
         >
-          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : granted ? "Turn off" : "Turn on"}
+          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : on ? "Turn off" : "Turn on"}
         </button>
       </div>
       {denied && (

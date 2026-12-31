@@ -54,9 +54,10 @@ export function useAllSealedPosts() {
   return useQuery({
     queryKey: ["admin-posts"],
     queryFn: async () => {
+      // Admins see that a seal exists, not what is in it.
       const { data, error } = await supabase
-        .from("sealed_posts")
-        .select("id, user_id, goal_id, content_type, caption, created_at")
+        .rpc("visible_seals")
+        .select("id, user_id, goal_id, content_type, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -104,7 +105,7 @@ export function useDeletePostAdmin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("sealed_posts").delete().eq("id", id);
+      const { error } = await supabase.rpc("admin_delete_seal", { _post_id: id });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -141,13 +142,10 @@ export function useDeletionLog(tableFilter?: string) {
   return useQuery({
     queryKey: ["admin-deletion-log", tableFilter ?? "all"],
     queryFn: async () => {
-      let q = supabase
-        .from("deletion_log")
-        .select("*")
-        .order("deleted_at", { ascending: false })
-        .limit(200);
-      if (tableFilter && tableFilter !== "all") q = q.eq("table_name", tableFilter);
-      const { data, error } = await q;
+      const { data, error } = await supabase.rpc(
+        "admin_deletion_log",
+        tableFilter && tableFilter !== "all" ? { _table: tableFilter } : {},
+      );
       if (error) throw error;
       return (data ?? []) as DeletionLogRow[];
     },

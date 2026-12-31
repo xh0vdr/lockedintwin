@@ -1,7 +1,6 @@
 import { savePushSubscription, removePushSubscription, getVapidPublicKey } from "@/lib/push.functions";
 
 const SW_URL = "/sw.js";
-const FALLBACK_VAPID_PUBLIC_KEY = "BP239Ooow-c0T27LF4KPU09CNdCbaD45DJC99Kl3aMHZi0zhypyFUnAOOnkLJZVTJFQDRF8pV9FSWKJ-NsAIJNI";
 
 export function isPushSupported(): boolean {
   if (typeof window === "undefined") return false;
@@ -19,7 +18,7 @@ function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
   const base64 = (normalizedKey + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(base64);
   if (raw.length !== 65 || raw.charCodeAt(0) !== 4) {
-    throw new Error("Notifications key is invalid. Please use the VAPID key shown in chat.");
+    throw new Error("Notifications key is invalid. Please try again later.");
   }
   const buf = new ArrayBuffer(raw.length);
   const view = new Uint8Array(buf);
@@ -41,17 +40,36 @@ function arrayBufferToBase64(buf: ArrayBuffer | null): string {
   return btoa(s);
 }
 
+// A device registered with an older key never receives anything.
+function usesKey(sub: PushSubscription, key: string): boolean {
+  const used = arrayBufferToBase64(sub.options.applicationServerKey);
+  return used === arrayBufferToBase64(urlBase64ToUint8Array(key));
+}
+
+/** Whether this device is registered for alerts, not just allowed to show them. */
+export async function isPushEnabled(): Promise<boolean> {
+  if (getPermission() !== "granted") return false;
+  const reg = await navigator.serviceWorker.getRegistration(SW_URL);
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return false;
+  const { key } = await getVapidPublicKey();
+  return !!key && usesKey(sub, key);
+}
+
 export async function enablePushNotifications(): Promise<{ ok: boolean; reason?: string }> {
   if (!isPushSupported()) return { ok: false, reason: "Push not supported on this browser." };
   const perm = await Notification.requestPermission();
   if (perm !== "granted") return { ok: false, reason: "Permission not granted." };
 
   const reg = await ensureRegistration();
-  const { key: serverKey } = await getVapidPublicKey();
-  const key = serverKey?.trim() || FALLBACK_VAPID_PUBLIC_KEY;
+  const { key } = await getVapidPublicKey();
   if (!key) return { ok: false, reason: "Notifications aren't configured yet." };
 
   let sub = await reg.pushManager.getSubscription();
+  if (sub && !usesKey(sub, key)) {
+    await sub.unsubscribe();
+    sub = null;
+  }
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,

@@ -51,7 +51,14 @@ function renderTitle(type: string, data: Record<string, unknown> | null | undefi
       return `${hrs != null ? `${hrs}h left` : "Heads up"} — haven't sealed for "${g}" today`;
     }
     case "buddy_missed":
-      return `${actor} hasn't posted for "${(data?.goal_title as string) ?? "their lock"}" today`;
+      return `${data?.friend_username ? `@${data.friend_username}` : actor} hasn't posted for "${(data?.goal_title as string) ?? "their lock"}" today`;
+    case "team_invite":
+      return `${actor} invited you to "${(data?.challenge_title as string) ?? "a challenge"}"`;
+    case "team_member_joined":
+      return `${actor} joined "${(data?.challenge_title as string) ?? "your challenge"}"`;
+    case "team_member_completed":
+    case "team_seal_added":
+      return `${actor} sealed for "${(data?.challenge_title as string) ?? "your challenge"}"`;
     case "friend_sealed":
       return `${actor} sealed${goal ? ` "${goal}"` : " something new"}`;
     case "friend_added_to_seal":

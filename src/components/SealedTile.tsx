@@ -58,6 +58,8 @@ export function SealedTile({
     enabled: isRevealed,
   });
   const revealedContent = isRevealed && content?.revealed ? content : null;
+  // Revealed goal, but its format leaves this seal out.
+  const notShared = isRevealed && content?.revealed === false;
 
   function handleHype(r: "lock" | "fire" | "eyes") {
     toggle.mutate({ postId: post.id, reaction: r, on: !myReactions.has(r) });
@@ -163,9 +165,9 @@ export function SealedTile({
                 <Lock className="h-7 w-7 text-foreground/80 animate-pulse-soft" strokeWidth={1.5} />
               </div>
               <div className="text-xs text-muted-foreground">
-                Sealed
+                {notShared ? "Not shared in this reveal" : "Sealed"}
               </div>
-              <CountdownTimer target={deadlineMs} size="md" />
+              {!notShared && <CountdownTimer target={deadlineMs} size="md" />}
             </div>
             {/* Progress bar — fills as deadline approaches */}
             <SealProgress goalId={goal.id} deadlineMs={deadlineMs} createdMs={new Date(goal.created_at).getTime()} />
@@ -182,7 +184,11 @@ export function SealedTile({
         {revealedContent?.caption ? (
           <span className="text-foreground">{revealedContent.caption}</span>
         ) : (
-          <span className="italic">Sealed until reveal</span>
+          <span className="italic">
+            {notShared
+              ? "The owner's reveal format keeps this one private."
+              : isRevealed ? "No caption" : "Sealed until reveal"}
+          </span>
         )}
       </div>
 

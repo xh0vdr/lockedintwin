@@ -67,11 +67,7 @@ function ChallengeDetail() {
 
   // Group posts by user
   const postsByUser: Record<string, NonNullable<typeof reveal.data>["posts"]> = {};
-  if (reveal.data?.revealed) {
-    for (const p of reveal.data.posts) {
-      (postsByUser[p.user_id] ||= []).push(p);
-    }
-  }
+  for (const p of reveal.data?.posts ?? []) (postsByUser[p.user_id] ||= []).push(p);
 
   async function handleDelete() {
     if (!confirm("Delete this challenge for everyone?")) return;
@@ -153,7 +149,12 @@ function ChallengeDetail() {
                       ))}
                     </div>
                   )}
-                  {revealed && userPosts.length === 0 && (
+                  {revealed && completed && !myMember && (
+                    <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+                      <Lock className="h-3 w-3" /> only members can open these
+                    </div>
+                  )}
+                  {revealed && !completed && (
                     <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                       <Lock className="h-3 w-3" /> nothing sealed
                     </div>
@@ -181,14 +182,7 @@ function ChallengeDetail() {
   );
 }
 
-function SealView({ post }: { post: { id: string; content_type: string; text_content: string | null; caption: string | null; mediaUrls: string[]; audioUrl: string | null; locked: boolean } }) {
-  if (post.locked) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-        <Lock className="h-3 w-3" /> sealed — unlocks at reveal
-      </div>
-    );
-  }
+function SealView({ post }: { post: { id: string; content_type: string; text_content: string | null; caption: string | null; mediaUrls: string[]; audioUrl: string | null; } }) {
   return (
     <div className="flex flex-col gap-2">
       {post.mediaUrls.length > 0 && (

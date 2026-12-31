@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { isConnectionError } from "@/lib/connection-error";
+import { disablePushNotifications } from "@/lib/push";
 
 interface AuthCtx {
   user: User | null;
@@ -16,9 +18,19 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx>({ user: null, session: null, loading: true, unreachable: false, recheck: () => {}, signOut: async () => {} });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const qc = useQueryClient();
+  const [session, setStoredSession] = useState<Session | null>(null);
+  const lastUserId = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [unreachable, setUnreachable] = useState(false);
+
+  // One person's loaded data must never be on screen for the next one.
+  const setSession = useCallback((s: Session | null) => {
+    const id = s?.user.id ?? null;
+    if (lastUserId.current && lastUserId.current !== id) qc.clear();
+    lastUserId.current = id;
+    setStoredSession(s);
+  }, [qc]);
 
   const recheck = useCallback(() => {
     supabase.auth.getSession()
@@ -28,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((error) => setUnreachable(isConnectionError(error)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
@@ -40,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     recheck();
     return () => subscription.unsubscribe();
-  }, [recheck]);
+  }, [recheck, setSession]);
 
   return (
     <Ctx.Provider value={{
@@ -49,7 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       unreachable,
       recheck,
-      signOut: async () => { await supabase.auth.signOut(); },
+      signOut: async () => {
+        // Stop this device's alerts while we may still do so; never let that hold up logging out.
+        await Promise.race([
+          disablePushNotifications().catch(() => {}),
+          new Promise((done) => setTimeout(done, 3000)),
+        ]);
+        await supabase.auth.signOut();
+      },
     }}>
       {children}
     </Ctx.Provider>

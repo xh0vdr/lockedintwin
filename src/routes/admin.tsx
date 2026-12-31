@@ -63,7 +63,7 @@ function AdminPage() {
 
   return (
     <div>
-      <TopBar title="Admin" subtitle="god mode" />
+      <TopBar title="Admin" subtitle="manage the app" />
       <div className="px-4 pt-2">
         <div className="mb-3 flex items-center gap-2">
           <Shield className="h-4 w-4 text-primary" />
@@ -283,12 +283,13 @@ function PostsPanel() {
   const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
   return (
     <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">What people seal is private. You can remove a seal, not read it.</p>
       {(data ?? []).map((p) => (
         <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">{p.caption ?? <span className="text-muted-foreground">(no caption)</span>}</p>
+            <p className="truncate text-sm">@{pmap[p.user_id]?.username ?? p.user_id.slice(0, 6)}</p>
             <p className="truncate text-xs text-muted-foreground">
-              @{pmap[p.user_id]?.username ?? p.user_id.slice(0, 6)} · {p.content_type}
+              {p.content_type} · {new Date(p.created_at).toLocaleString()}
             </p>
           </div>
           <Button

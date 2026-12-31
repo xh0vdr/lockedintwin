@@ -1,77 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-// Hourly cron-driven endpoint. For every user with streak > 0 who hasn't
-// posted (sealed_posts OR daily_posts) since 00:00 UTC AND whose cutoff is
-// within the next 3 hours, insert a streak_warning notification.
-// Throttles via profiles.last_reminded_at to avoid spamming.
+// Runs hourly. Warns everyone whose streak ends today unless they seal: they last
+// sealed yesterday and their cutoff is within 3 hours. Only a seal continues a
+// streak, so a daily photo does not count. At most one warning per 12 hours.
 export const Route = createFileRoute("/api/public/hooks/streak-warning")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const cronSecret = process.env.CRON_SECRET;
-        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
-          return new Response("Forbidden", { status: 403 });
-        }
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
+
         const now = new Date();
-        const dayStart = new Date(now);
-        dayStart.setUTCHours(0, 0, 0, 0);
-
-        const { data: profiles, error: pErr } = await supabaseAdmin
+        const yesterday = new Date(now.getTime() - 86400_000).toISOString().slice(0, 10);
+        const { data: profiles, error } = await supabaseAdmin
           .from("profiles")
-          .select("id, username, streak, daily_cutoff_hour, last_reminded_at")
-          .gt("streak", 0);
-        if (pErr) return Response.json({ error: pErr.message }, { status: 500 });
-        if (!profiles || profiles.length === 0) return Response.json({ warned: 0 });
+          .select("id, streak, daily_cutoff_hour, last_reminded_at")
+          .gt("streak", 0)
+          .eq("last_seal_date", yesterday);
+        if (error) return Response.json({ error: error.message }, { status: 500 });
 
-        const ids = profiles.map((p) => p.id);
-        const [{ data: sealed, error: sErr }, { data: dailies, error: dErr }] = await Promise.all([
-          supabaseAdmin
-            .from("sealed_posts")
-            .select("user_id, created_at")
-            .in("user_id", ids)
-            .gte("created_at", dayStart.toISOString()),
-          supabaseAdmin
-            .from("daily_posts")
-            .select("user_id, created_at")
-            .in("user_id", ids)
-            .gte("created_at", dayStart.toISOString()),
-        ]);
-        // A failed lookup must not warn people who did post.
-        if (sErr || dErr) {
-          return Response.json({ error: (sErr ?? dErr)?.message }, { status: 500 });
-        }
-        const posted = new Set<string>([
-          ...((sealed ?? []).map((r) => r.user_id)),
-          ...((dailies ?? []).map((r) => r.user_id)),
-        ]);
+        const due = (profiles ?? [])
+          .map((p) => ({ ...p, hoursLeft: p.daily_cutoff_hour - now.getUTCHours() }))
+          .filter((p) => p.hoursLeft >= 0 && p.hoursLeft <= 3)
+          .filter((p) => !p.last_reminded_at || now.getTime() - new Date(p.last_reminded_at).getTime() >= 12 * 3600_000);
+        if (due.length === 0) return Response.json({ warned: 0 });
 
-        const rows: { user_id: string; type: string; data: Record<string, string | number> }[] = [];
-        const touched: string[] = [];
-        for (const p of profiles) {
-          if (posted.has(p.id)) continue;
-          const cutoff = p.daily_cutoff_hour ?? 22;
-          const hoursLeft = cutoff - now.getUTCHours();
-          if (hoursLeft < 0 || hoursLeft > 3) continue;
-          if (p.last_reminded_at) {
-            const last = new Date(p.last_reminded_at).getTime();
-            if (now.getTime() - last < 12 * 3600 * 1000) continue;
-          }
-          rows.push({
+        const { error: insertError } = await supabaseAdmin.from("notifications").insert(
+          due.map((p) => ({
             user_id: p.id,
             type: "streak_warning",
-            data: { streak: p.streak, hours_left: hoursLeft },
-          });
-          touched.push(p.id);
-        }
-        if (rows.length > 0) {
-          await supabaseAdmin.from("notifications").insert(rows as never);
-          await supabaseAdmin
-            .from("profiles")
-            .update({ last_reminded_at: now.toISOString() })
-            .in("id", touched);
-        }
-        return Response.json({ warned: rows.length });
+            data: { streak: p.streak, hours_left: p.hoursLeft },
+          })),
+        );
+        if (insertError) return Response.json({ error: insertError.message }, { status: 500 });
+        await supabaseAdmin
+          .from("profiles")
+          .update({ last_reminded_at: now.toISOString() })
+          .in("id", due.map((p) => p.id));
+        return Response.json({ warned: due.length });
       },
     },
   },

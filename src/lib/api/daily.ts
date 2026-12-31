@@ -46,9 +46,26 @@ export function useMyDailyToday() {
   });
 }
 
-export function dailyImageUrl(path: string) {
-  const { data } = supabase.storage.from("daily-posts").getPublicUrl(path);
-  return data.publicUrl;
+const LINK_SECONDS = 60 * 60;
+
+/** Private links for the photos of posts the signed-in person may see, by path. */
+export function useDailyImageUrls(paths: string[]) {
+  const sorted = [...paths].sort();
+  return useQuery({
+    queryKey: ["daily-images", sorted],
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from("daily-posts")
+        .createSignedUrls(sorted, LINK_SECONDS);
+      if (error) throw error;
+      return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])));
+    },
+    enabled: sorted.length > 0,
+    // Renew before the links expire.
+    staleTime: (LINK_SECONDS - 600) * 1000,
+    refetchInterval: (LINK_SECONDS - 600) * 1000,
+    placeholderData: (previous) => previous,
+  });
 }
 
 export function useCreateDailyPost() {

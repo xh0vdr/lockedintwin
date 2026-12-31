@@ -3,6 +3,7 @@ import { TopBar } from "@/components/TopBar";
 import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 import { friendlyError } from "@/lib/connection-error";
 import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
 import { useCreatePost } from "@/lib/api/posts";
@@ -27,9 +28,9 @@ export const Route = createFileRoute("/create")({
 
 const categories = ["Career", "Fitness", "Creative", "Academic", "Personal", "Side Hustle", "Mental Health"] as const;
 const formats = [
-  { id: "reel", label: "Reel", desc: "All posts unlock chronologically" },
-  { id: "final", label: "Final Drop", desc: "Only your last post unlocks" },
-  { id: "highlights", label: "Highlights", desc: "Pick which moments surface" },
+  { id: "reel", label: "Reel", desc: "Friends see every seal, in order" },
+  { id: "final", label: "Final Drop", desc: "Friends see only your last seal" },
+  { id: "highlights", label: "Highlights", desc: "Friends see only the seals you mark" },
 ] as const;
 
 function Create() {
@@ -50,16 +51,20 @@ function Create() {
   const [cat, setCat] = useState<typeof categories[number]>(categories[0]);
   const [fmt, setFmt] = useState<typeof formats[number]["id"]>("reel");
   const [days, setDays] = useState(7);
+  const [isHighlight, setIsHighlight] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const videoCamRef = useRef<HTMLInputElement>(null);
 
+  const picksHighlights =
+    !challengeId && (myGoals.data.find((g) => g.id === goalId)?.format ?? fmt) === "highlights";
+
   if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
 
   function resetAll() {
-    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setErr(null);
+    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setIsHighlight(false); setErr(null);
   }
 
   async function handleCreateGoal() {
@@ -103,6 +108,7 @@ function Create() {
         caption: caption || undefined,
         files: hasPhoto ? files : null,
         audio: hasAudio ? audio : null,
+        isHighlight: picksHighlights && isHighlight,
       });
       try { navigator.vibrate?.(200); } catch {}
       setStep("sealed");
@@ -178,6 +184,9 @@ function Create() {
                 ))}
               </div>
             </Field>
+            <p className="text-sm text-muted-foreground">
+              The title, deadline and reveal format can't be changed once you create this lock.
+            </p>
             {err && <p className="text-sm text-destructive">{err}</p>}
             <button disabled={!title || createGoal.isPending} onClick={handleCreateGoal}
               className="flex items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40">
@@ -338,6 +347,18 @@ function Create() {
                 className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
               />
             </Field>
+
+            {picksHighlights && (
+              <label className="flex min-h-11 items-center justify-between gap-4 rounded-2xl border border-border px-4 py-3">
+                <span>
+                  <span className="block text-sm font-medium">Show in Highlights</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Friends see only the seals you mark. You can change this later.
+                  </span>
+                </span>
+                <Switch checked={isHighlight} onCheckedChange={setIsHighlight} />
+              </label>
+            )}
 
             {err && <p className="text-sm text-destructive">{err}</p>}
 

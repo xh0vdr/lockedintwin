@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
 import {
-  dailyImageUrl,
   useAddDailyComment,
   useCreateDailyPost,
   useDailyComments,
   useDailyFeed,
+  useDailyImageUrls,
   useDeleteDailyComment,
   useDeleteDailyPost,
   type DailyPostRow,
@@ -34,6 +34,7 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
     return scope === "friends" ? friendSet.has(p.user_id) : true;
   });
   const profiles = useProfiles(visible.map((p) => p.user_id));
+  const images = useDailyImageUrls(visible.flatMap((p) => p.image_paths));
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,6 +48,7 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
           <DailyCard
             key={p.id}
             post={p}
+            imageUrls={images.data}
             isMine={p.user_id === user?.id}
             username={profiles.data?.[p.user_id]?.username}
             emoji={profiles.data?.[p.user_id]?.avatar_emoji ?? "🔒"}
@@ -131,11 +133,13 @@ function DailyComposer() {
 
 function DailyCard({
   post,
+  imageUrls,
   isMine,
   username,
   emoji,
 }: {
   post: DailyPostRow;
+  imageUrls: Record<string, string> | undefined;
   isMine: boolean;
   username?: string;
   emoji: string;
@@ -168,15 +172,18 @@ function DailyCard({
         )}
       </div>
       <div className={`grid gap-0.5 ${post.image_paths.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-        {post.image_paths.map((p) => (
-          <img
-            key={p}
-            src={dailyImageUrl(p)}
-            alt=""
-            className="aspect-square w-full object-cover"
-            loading="lazy"
-          />
-        ))}
+        {post.image_paths.map((p) => {
+          const src = imageUrls?.[p];
+          return (
+            <div key={p} className="flex aspect-square items-center justify-center bg-muted">
+              {src ? (
+                <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
+              ) : (
+                imageUrls && <span className="text-sm text-muted-foreground">Photo unavailable</span>
+              )}
+            </div>
+          );
+        })}
       </div>
       {post.caption && (
         <p className="px-3 py-2 text-sm text-foreground">{post.caption}</p>

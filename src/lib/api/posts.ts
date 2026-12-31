@@ -131,6 +131,7 @@ export function useCreatePost() {
       caption?: string;
       files?: File[] | null;
       audio?: Blob | null;
+      isHighlight?: boolean;
     }) => {
       if (!user) throw new Error("not signed in");
       if (!input.goalId && !input.challengeId) throw new Error("missing goal or challenge");
@@ -179,6 +180,7 @@ export function useCreatePost() {
         media_path: media_paths[0] ?? null,
         media_paths,
         audio_path,
+        is_highlight: input.isHighlight ?? false,
       }).select().single();
       if (error) throw error;
       return data;

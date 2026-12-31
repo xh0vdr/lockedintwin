@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import webpush from "web-push";
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { sendWebPush } from "@/lib/web-push.server";
 
 type NotificationRow = {
   id: string;
@@ -39,6 +40,13 @@ function buildPayload(n: NotificationRow): { title: string; body: string; url: s
       return { title: "Daily reminder", body: `Don't break your streak — ${(d.hours_left as number) ?? 0}h left`, url: "/", tag: "reminder" };
     case "streak_warning":
       return { title: "Streak about to end", body: `You haven't posted today — your ${d.streak ?? ""}-day streak is at risk`, url: "/", tag: "streak-warning" };
+    case "team_invite":
+      return { title: "Challenge invite", body: `${actor} invited you to "${d.challenge_title ?? "a challenge"}"`, url: "/group", tag: `ti-${d.invite_id}` };
+    case "team_member_joined":
+      return { title: "New teammate", body: `${actor} joined "${d.challenge_title ?? "your challenge"}"`, url: `/group/${d.challenge_id}`, tag: `tj-${d.challenge_id}-${d.actor_id}` };
+    case "team_member_completed":
+    case "team_seal_added":
+      return { title: "New group seal", body: `${actor} sealed for "${d.challenge_title ?? "your challenge"}"`, url: `/group/${d.challenge_id}`, tag: `ts-${d.post_id}` };
     case "buddy_missed":
       return { title: "Buddy missed", body: `${actor} hasn't posted today`, url: "/notifications", tag: `bm-${d.friend_id}` };
     default:
@@ -46,70 +54,64 @@ function buildPayload(n: NotificationRow): { title: string; body: string; url: s
   }
 }
 
+const Body = z.object({ notification_id: z.string().uuid(), ticket: z.string().uuid() });
+
+// Called by the database when it stores an alert. The one-time ticket in the
+// server-only push_queue table proves the call came from there.
 export const Route = createFileRoute("/api/public/hooks/send-push")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const cronSecret = process.env.CRON_SECRET;
-        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
-          return new Response("Forbidden", { status: 403 });
-        }
-        const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
-        const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
-        const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:hello@lockedin.app";
-        if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
-          return Response.json({ skipped: true, reason: "vapid_not_configured" });
-        }
-        webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+        const body = Body.safeParse(await request.json().catch(() => null));
+        if (!body.success) return new Response("Forbidden", { status: 403 });
+        const { notification_id: id, ticket } = body.data;
+        const { data: claimed, error: claimError } = await supabaseAdmin
+          .from("push_queue")
+          .delete()
+          .eq("notification_id", id)
+          .eq("ticket", ticket)
+          .select("notification_id");
+        if (claimError) return Response.json({ error: "queue_unavailable" }, { status: 500 });
+        if (claimed.length === 0) return new Response("Forbidden", { status: 403 });
 
-        let body: { notification_id?: string };
-        try {
-          body = await request.json();
-        } catch {
-          return new Response("Bad JSON", { status: 400 });
+        const publicKey = process.env.VAPID_PUBLIC_KEY;
+        const privateKey = process.env.VAPID_PRIVATE_KEY;
+        if (!publicKey || !privateKey) {
+          console.error("[push] alert keys are not set");
+          return Response.json({ error: "not_configured" }, { status: 500 });
         }
-        const id = body.notification_id;
-        if (!id || typeof id !== "string") return new Response("Missing notification_id", { status: 400 });
+        const keys = { publicKey, privateKey, subject: process.env.VAPID_SUBJECT || "mailto:hello@lockedin.app" };
 
-        const { data: notif, error: nErr } = await supabaseAdmin
+        const { data: notif } = await supabaseAdmin
           .from("notifications")
           .select("id, user_id, type, data")
           .eq("id", id)
           .maybeSingle();
-        if (nErr || !notif) return new Response("Not found", { status: 404 });
-
+        if (!notif) return new Response("Not found", { status: 404 });
         const { data: subs } = await supabaseAdmin
           .from("push_subscriptions")
           .select("id, endpoint, p256dh, auth")
-          .eq("user_id", (notif as NotificationRow).user_id);
-
-        if (!subs || subs.length === 0) return Response.json({ sent: 0 });
+          .eq("user_id", notif.user_id);
 
         const payload = JSON.stringify(buildPayload(notif as NotificationRow));
-        const deadIds: string[] = [];
-        let sent = 0;
-
-        await Promise.all(
-          (subs as PushSub[]).map(async (s) => {
+        const results = await Promise.all(
+          ((subs ?? []) as PushSub[]).map(async (s) => {
             try {
-              await webpush.sendNotification(
-                { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-                payload,
-                { TTL: 60 * 60 * 24 },
-              );
-              sent++;
-            } catch (e: unknown) {
-              const status = (e as { statusCode?: number })?.statusCode;
-              if (status === 404 || status === 410) deadIds.push(s.id);
+              return { id: s.id, status: await sendWebPush(s, payload, keys) };
+            } catch (e) {
+              console.error("[push] could not send", e);
+              return { id: s.id, status: 0 };
             }
           }),
         );
+        // The device no longer exists.
+        const gone = results.filter((r) => r.status === 404 || r.status === 410).map((r) => r.id);
+        if (gone.length > 0) await supabaseAdmin.from("push_subscriptions").delete().in("id", gone);
 
-        if (deadIds.length > 0) {
-          await supabaseAdmin.from("push_subscriptions").delete().in("id", deadIds);
-        }
-
-        return Response.json({ sent, pruned: deadIds.length });
+        return Response.json({
+          sent: results.filter((r) => r.status >= 200 && r.status < 300).length,
+          pruned: gone.length,
+        });
       },
     },
   },

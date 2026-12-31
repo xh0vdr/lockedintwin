@@ -324,9 +324,11 @@ export type Database = {
           id: string
           last_reminded_at: string | null
           last_seal_date: string | null
+          lost_streak: number
           post_cadence: string
           streak: number
           streak_freeze_used_at: string | null
+          streak_lost_at: string | null
           username: string
           vault_score: number
         }
@@ -341,9 +343,11 @@ export type Database = {
           id: string
           last_reminded_at?: string | null
           last_seal_date?: string | null
+          lost_streak?: number
           post_cadence?: string
           streak?: number
           streak_freeze_used_at?: string | null
+          streak_lost_at?: string | null
           username: string
           vault_score?: number
         }
@@ -357,13 +361,42 @@ export type Database = {
           id?: string
           last_reminded_at?: string | null
           last_seal_date?: string | null
+          lost_streak?: number
           post_cadence?: string
           streak?: number
           streak_freeze_used_at?: string | null
+          streak_lost_at?: string | null
           username?: string
           vault_score?: number
         }
         Relationships: []
+      }
+      push_queue: {
+        Row: {
+          created_at: string
+          notification_id: string
+          ticket: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          notification_id: string
+          ticket?: string
+        }
+        Update: {
+          created_at?: string
+          notification_id?: string
+          ticket?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_queue_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: true
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_subscriptions: {
         Row: {
@@ -427,6 +460,7 @@ export type Database = {
           created_at: string
           goal_id: string | null
           id: string
+          is_highlight: boolean
           media_path: string | null
           media_paths: string[]
           text_content: string | null
@@ -441,6 +475,7 @@ export type Database = {
           created_at?: string
           goal_id?: string | null
           id?: string
+          is_highlight?: boolean
           media_path?: string | null
           media_paths?: string[]
           text_content?: string | null
@@ -454,6 +489,7 @@ export type Database = {
           created_at?: string
           goal_id?: string | null
           id?: string
+          is_highlight?: boolean
           media_path?: string | null
           media_paths?: string[]
           text_content?: string | null
@@ -577,6 +613,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_seal: { Args: { _post_id: string }; Returns: undefined }
+      admin_deletion_log: {
+        Args: { _table?: string }
+        Returns: {
+          deleted_at: string
+          deleted_by: string
+          deleted_by_is_admin: boolean
+          id: string
+          row_data: Json
+          row_id: string
+          row_user_id: string
+          table_name: string
+        }[]
+      }
       are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
       get_admin_user_ids: {
         Args: Record<PropertyKey, never>
@@ -615,6 +665,7 @@ export type Database = {
       }
       is_challenge_revealed: { Args: { _cid: string }; Returns: boolean }
       is_goal_revealed: { Args: { _goal_id: string }; Returns: boolean }
+      is_seal_in_reveal: { Args: { _post_id: string }; Returns: boolean }
       is_team_invitee: {
         Args: { _cid: string; _uid: string }
         Returns: boolean
@@ -641,6 +692,10 @@ export type Database = {
           username: string
           vault_score: number
         }[]
+      }
+      set_seal_highlight: {
+        Args: { _on: boolean; _post_id: string }
+        Returns: undefined
       }
       use_streak_freeze: { Args: Record<PropertyKey, never>; Returns: string }
       visible_seals: {
