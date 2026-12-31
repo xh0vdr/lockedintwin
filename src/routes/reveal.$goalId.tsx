@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
-  ArrowLeft,
   Lock,
   ChevronUp,
   ChevronDown,
@@ -13,6 +12,7 @@ import {
   Trash2,
   MessageCircle,
 } from "lucide-react";
+import { BackButton } from "@/components/BackButton";
 import { LoadingState } from "@/components/ui/state";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/Avatar";
@@ -30,9 +30,14 @@ import { friendlyError } from "@/lib/connection-error";
 
 export const Route = createFileRoute("/reveal/$goalId")({
   component: RevealScreen,
-  head: () => ({
-    meta: [{ title: "Reveal — LOCKEDIN" }],
-  }),
+  head: () => ({ meta: [
+    { title: "Reveal — LOCKEDIN" },
+    { name: "description", content: "Revisit the permitted receipts in a commitment’s journey." },
+    { property: "og:title", content: "Reveal — LOCKEDIN" },
+    { property: "og:description", content: "Revisit the permitted receipts in a commitment’s journey." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function RevealScreen() {
@@ -69,9 +74,7 @@ function RevealScreen() {
             ? "Only this person's friends can open this reveal."
             : "Not unlocked yet."}
         </p>
-        <Link to="/" className="rounded-full border border-border px-4 py-2 text-sm">
-          Back to vault
-        </Link>
+        <BackButton fallback="/drops" />
       </div>
     );
   }
@@ -101,9 +104,7 @@ function RevealScreen() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-4 py-3 backdrop-blur">
-        <Link to="/" className="tap rounded-full border border-border text-muted-foreground">
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
+        <BackButton fallback="/drops" />
         <div className="flex items-center gap-2.5">
           <Avatar name={profile?.username} url={profile?.avatar_url} size="sm" />
           <div className="text-left">

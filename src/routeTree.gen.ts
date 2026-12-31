@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CircleRouteImport } from './routes/circle'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as DropsRouteImport } from './routes/drops'
 import { Route as FriendsRouteImport } from './routes/friends'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CircleRoute = CircleRouteImport.update({
+  id: '/circle',
+  path: '/circle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreateRoute = CreateRouteImport.update({
@@ -118,6 +124,7 @@ const ApiPublicHooksStreakWarningRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/circle': typeof CircleRoute
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/circle': typeof CircleRoute
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/circle': typeof CircleRoute
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/circle'
     | '/create'
     | '/drops'
     | '/friends'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/circle'
     | '/create'
     | '/drops'
     | '/friends'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/circle'
     | '/create'
     | '/drops'
     | '/friends'
@@ -236,6 +248,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CircleRoute: typeof CircleRoute
   CreateRoute: typeof CreateRoute
   DropsRoute: typeof DropsRoute
   FriendsRoute: typeof FriendsRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/circle': {
+      id: '/circle'
+      path: '/circle'
+      fullPath: '/circle'
+      preLoaderRoute: typeof CircleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/create': {
@@ -380,6 +400,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CircleRoute: CircleRoute,
   CreateRoute: CreateRoute,
   DropsRoute: DropsRoute,
   FriendsRoute: FriendsRoute,

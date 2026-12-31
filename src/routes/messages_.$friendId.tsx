@@ -1,9 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { BackButton } from "@/components/BackButton";
 import { TopBar } from "@/components/TopBar";
 import { LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
-import { ArrowLeft, Send, Loader2 } from "lucide-react";
+import { Send, Loader2 } from "lucide-react";
 import { useChat, useSendMessage, useMarkRead } from "@/lib/api/messages";
 import { useProfiles } from "@/lib/api/goals";
 import { useFriendIds } from "@/lib/api/friends";
@@ -12,17 +13,18 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/messages_/$friendId")({
   component: ChatPage,
-  head: () => ({
-    meta: [
-      { title: "Chat — LOCKEDIN" },
-      { name: "description", content: "Direct messages with a friend." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Chat — LOCKEDIN" },
+    { name: "description", content: "Direct messages with a friend." },
+    { property: "og:title", content: "Chat — LOCKEDIN" },
+    { property: "og:description", content: "Direct messages with a friend." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function ChatPage() {
   const { friendId } = Route.useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const friendIds = useFriendIds();
   const profiles = useProfiles([friendId]);
@@ -67,13 +69,7 @@ function ChatPage() {
         title={friend ? `@${friend.username}` : "Chat"}
         subtitle={isFriend ? "direct message" : "not in your circle"}
         right={
-          <button
-            onClick={() => navigate({ to: "/messages" })}
-            className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
-            aria-label="Back to messages"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          <BackButton fallback="/messages" />
         }
       />
 
@@ -143,7 +139,7 @@ function ChatPage() {
         </form>
       ) : (
         <div className="border-t border-border bg-background/95 px-4 py-4 text-center text-sm text-muted-foreground">
-          You can only message friends. Add them on the Friends tab.
+          You can only message friends. Add them in Circle’s Friends section.
         </div>
       )}
     </div>

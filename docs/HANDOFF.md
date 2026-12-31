@@ -58,8 +58,22 @@ Database changes are in `drizzle/migrations/0002_trust_fixes.sql`. Every rule be
 **Found, not changed:** admins can read private messages; reactions and comments can be added by anyone who knows a post's id (Batch 5).
 
 **Known limitations, by planned batch**
-- 2: six navigation items; nested screens are not highlighted; phone-width desktop.
 - 3: expired commitments counted as live; empty messages can appear while loading; hand-built form fields not yet using `Field`.
 - 4: reveal tap zones cover media controls.
 - 6: weekly calendar drawn from streak length; login fields lack visible labels.
 - 7: small inline links and comment controls in the Daily feed are below 44px.
+
+
+## Batch 2: navigation and Circle
+
+Presentation and routing changes only. No database migration, authentication, authorization, storage, or API changes. No user data changed and nothing published.
+
+- Five main destinations: Vault, Drops, Seal, Circle, You. Circle contains Friends, Requests and Challenges, with Messages in its header.
+- `/friends` redirects permanently to `/circle?tab=friends`; `/group` to `/circle?tab=challenges`. Existing `/group/$id` and `/messages/$friendId` links remain valid, including notification links.
+- Circle section and username query live in the URL and survive reload/back. Search edits replace history instead of adding a history entry for each character.
+- `BackButton` uses router history with a direct-link fallback. Used on profiles, group detail, messages and reveals.
+- Nested group, message and other-user profile screens highlight Circle; personal reveals highlight Drops. The desktop sidebar begins at 1024px; smaller screens retain the five-item bottom navigation. Chat retains an unobstructed composer.
+- `TopBar` exposes Alerts throughout the app. Friends and challenge presentation reuse the existing API hooks and permissions. Loading/error states do not masquerade as an empty circle.
+- AWS integration: copy the route redirects, Circle components, navigation and shared back button. Preserve these route URLs and existing API contracts; no new data fields, storage behavior or access grants are needed.
+
+**Verification:** browser as the preview user: five links, section switching/reload, old links, username search/profile/back (search retained), messages/back, challenge form/cancel, no sideways scrolling at 360/394/768/1280px. Viewed phone and desktop screenshots. Existing domain tests and new navigation mapping tests passed. No friend request, message or challenge was sent in this check. Real phones and group/reveal playback remain untested in this batch.

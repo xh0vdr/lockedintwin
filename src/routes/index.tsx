@@ -6,11 +6,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { SealedTile } from "@/components/SealedTile";
 import { GoalChip } from "@/components/GoalChip";
-import { Flame, Bell } from "lucide-react";
+import { Flame } from "lucide-react";
 import { useGoals, useMyGoals, useMyProfile, useProfiles } from "@/lib/api/goals";
 import { useFeedPosts, useGoalPostCounts, usePostReactions } from "@/lib/api/posts";
 import { useFriendIds } from "@/lib/api/friends";
-import { useUnreadNotificationCount } from "@/lib/api/notifications";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { DailyFeed } from "@/components/DailyFeed";
@@ -45,7 +44,6 @@ function Vault() {
   const counts = useGoalPostCounts();
   const friendIds = useFriendIds();
   const friendSet = new Set(friendIds.data);
-  const unread = useUnreadNotificationCount();
 
   // Vault shows your own seals + your accepted friends' seals.
   const visiblePosts = (posts.data ?? []).filter(
@@ -78,16 +76,7 @@ function Vault() {
         subtitle="the vault"
         right={
           <div className="flex items-center gap-2">
-            <Link
-              to="/notifications"
-              className="relative tap rounded-full border border-border text-muted-foreground hover:text-foreground"
-              aria-label="Alerts"
-            >
-              <Bell className="h-4 w-4" />
-              {(unread.data ?? 0) > 0 && (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
-              )}
-            </Link>
+
             <div className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
               <Flame className="h-3.5 w-3.5 text-accent" />
               <span className="font-mono text-xs tabular-nums">{myProfile.data?.streak ?? 0}</span>
@@ -139,7 +128,7 @@ function Vault() {
           <EmptyState
             message="No seals from your circle yet."
             action={<Link
-              to="/friends"
+              to="/circle"
               className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
             >
               Find friends →

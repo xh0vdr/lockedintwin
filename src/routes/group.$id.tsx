@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { BackButton } from "@/components/BackButton";
 import { TopBar } from "@/components/TopBar";
 import { LoadingState } from "@/components/ui/state";
 import { Plus, Loader2, Check, X, Trash2, UserPlus, Search, Lock, Play, Pause } from "lucide-react";
@@ -18,12 +19,14 @@ import { useRef, useEffect } from "react";
 
 export const Route = createFileRoute("/group/$id")({
   component: ChallengeDetail,
-  head: () => ({
-    meta: [
-      { title: "Team Challenge — LOCKEDIN" },
-      { name: "description", content: "Track teammates' progress on a shared sealed challenge until reveal." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Team Challenge — LOCKEDIN" },
+    { name: "description", content: "Track your shared commitment and return to your circle." },
+    { property: "og:title", content: "Team Challenge — LOCKEDIN" },
+    { property: "og:description", content: "Track your shared commitment and return to your circle." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function ChallengeDetail() {
@@ -45,7 +48,7 @@ function ChallengeDetail() {
   if (detail.isLoading) {
     return (
       <div>
-        <TopBar title="Challenge" />
+        <TopBar title="Challenge" right={<BackButton />} />
         <LoadingState />
       </div>
     );
@@ -53,7 +56,7 @@ function ChallengeDetail() {
   if (!detail.data) {
     return (
       <div>
-        <TopBar title="Challenge" />
+        <TopBar title="Challenge" right={<BackButton />} />
         <div className="px-5 pt-10 text-center text-sm text-muted-foreground">Not found.</div>
       </div>
     );
@@ -72,12 +75,12 @@ function ChallengeDetail() {
   async function handleDelete() {
     if (!confirm("Delete this challenge for everyone?")) return;
     await del.mutateAsync(id);
-    nav({ to: "/group" });
+    nav({ to: "/circle", search: { tab: "challenges" } });
   }
 
   return (
     <div>
-      <TopBar title="Team challenge" subtitle={challenge.category} />
+      <TopBar title="Team challenge" subtitle={challenge.category} right={<BackButton />} />
       <div className="flex flex-col gap-5 px-5 pt-5">
         <div className="relative overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 animate-fade-in">
           <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />

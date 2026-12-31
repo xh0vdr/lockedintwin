@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackButton } from "@/components/BackButton";
+import { LoadingState } from "@/components/ui/state";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/Avatar";
 import { MessageSquare } from "lucide-react";
@@ -8,12 +10,14 @@ import { useFriendIds } from "@/lib/api/friends";
 
 export const Route = createFileRoute("/messages")({
   component: MessagesPage,
-  head: () => ({
-    meta: [
-      { title: "Messages — Talk to your circle" },
-      { name: "description", content: "Direct messages with your LOCKEDIN friends." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Messages — LOCKEDIN" },
+    { name: "description", content: "Conversations with your trusted circle." },
+    { property: "og:title", content: "Messages — LOCKEDIN" },
+    { property: "og:description", content: "Conversations with your trusted circle." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function formatWhen(iso: string) {
@@ -39,9 +43,9 @@ function MessagesPage() {
 
   return (
     <div>
-      <TopBar title="Messages" subtitle="your circle, in DMs" />
+      <TopBar title="Messages" subtitle="Conversations with your circle" right={<BackButton />} />
 
-      <section className="px-5 pt-6">
+      {convos.isLoading || friendIds.isLoading || profiles.isLoading ? <LoadingState label="Loading conversations" /> : <section className="px-5 pt-6">
         {(convos.data ?? []).length === 0 && friendsWithoutConvo.length === 0 ? (
           <div className="surface-subtle rounded-2xl px-4 py-10 text-center">
             <MessageSquare className="mx-auto h-5 w-5 text-muted-foreground" />
@@ -105,7 +109,7 @@ function MessagesPage() {
             )}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

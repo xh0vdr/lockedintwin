@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { BackButton } from "@/components/BackButton";
 import { TopBar } from "@/components/TopBar";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
-import { Flame, Trophy, Lock, MessageSquare, UserPlus, Check, ArrowLeft } from "lucide-react";
+import { Flame, Trophy, Lock, MessageSquare, UserPlus, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoals } from "@/lib/api/goals";
@@ -22,6 +23,14 @@ import type { ProfileCard } from "@/lib/api/goals";
 
 export const Route = createFileRoute("/u/$username")({
   component: UserProfilePage,
+  head: () => ({ meta: [
+    { title: "Circle Profile — LOCKEDIN" },
+    { name: "description", content: "View someone’s profile and manage your connection." },
+    { property: "og:title", content: "Circle Profile — LOCKEDIN" },
+    { property: "og:description", content: "View someone’s profile and manage your connection." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function UserProfilePage() {
@@ -96,13 +105,7 @@ function UserProfilePage() {
         title={`@${profile.username}`}
         subtitle={profile.display_name ?? "their vault"}
         right={
-          <button
-            onClick={() => navigate({ to: "/friends" })}
-            className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          <BackButton />
         }
       />
 

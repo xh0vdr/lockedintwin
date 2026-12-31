@@ -98,10 +98,10 @@ function AuthGate() {
   if (!user) return <AuthScreen />;
   return (
     <div
-      className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background"
+      className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background lg:max-w-none lg:pl-56"
       onPointerDownCapture={(e) => tapHaptic(e.target)}
     >
-      <main className={isChat ? "flex-1" : "flex-1 pb-28"}>
+      <main className={isChat ? "min-w-0 flex-1 lg:mx-auto lg:w-full lg:max-w-4xl" : "min-w-0 flex-1 pb-28 lg:mx-auto lg:w-full lg:max-w-4xl lg:pb-10"}>
         <ConnectionGuard>
           <Outlet />
         </ConnectionGuard>
