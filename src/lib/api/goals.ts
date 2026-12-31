@@ -13,6 +13,12 @@ export type GoalRow = {
   format: string;
   status: string;
   buddy_id: string | null;
+  audience: "me" | "friends" | "selected";
+  starts_at: string;
+  description: string | null;
+  success_criterion: string | null;
+  checkin_every: string;
+  pinned: boolean;
   created_at: string;
 };
 
@@ -100,27 +106,22 @@ export function useMyProfile() {
 
 export function useCreateGoal() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   return useMutation({
-    // The screen shows this error itself.
     meta: { showsOwnError: true },
     mutationFn: async (input: {
-      title: string; category: string; why?: string;
-      deadlineDays: number; format: string;
+      title: string; category: string; why?: string; description?: string; successCriterion?: string;
+      deadline: string; startsAt?: string; format: string; audience: string; checkinEvery?: string;
+      viewers?: string[]; partners?: string[];
     }) => {
-      if (!user) throw new Error("not signed in");
-      const deadline = new Date(Date.now() + input.deadlineDays * 86400_000).toISOString();
-      const { data, error } = await supabase.from("goals").insert({
-        user_id: user.id,
-        title: input.title,
-        category: input.category,
-        why: input.why || null,
-        deadline,
-        format: input.format,
-      }).select().single();
+      const { data: id, error } = await supabase.rpc("create_commitment", {
+        _title: input.title, _category: input.category, _deadline: input.deadline, _format: input.format,
+        _audience: input.audience, _why: input.why || undefined, _description: input.description || undefined,
+        _success_criterion: input.successCriterion || undefined, _checkin_every: input.checkinEvery ?? "daily",
+        _starts_at: input.startsAt, _viewers: input.viewers ?? [], _partners: input.partners ?? [],
+      });
       if (error) throw error;
-      return data as GoalRow;
+      return id;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["goals"] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["goals"] }); qc.invalidateQueries({ queryKey: ["goal-viewers"] }); },
   });
 }

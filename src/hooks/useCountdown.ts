@@ -1,11 +1,7 @@
-import { useEffect, useState } from "react";
+import { useServerClock } from "./useServerClock";
 
 export function useCountdown(target: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useServerClock();
   const diff = Math.max(0, target - now);
   const d = Math.floor(diff / 86_400_000);
   const h = Math.floor((diff % 86_400_000) / 3_600_000);

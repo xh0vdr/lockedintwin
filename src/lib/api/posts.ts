@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useServerFn } from "@tanstack/react-start";
+import { finalizeSeal } from "@/lib/seal-finalize.functions";
+import { validateMedia } from "@/lib/domain/media";
 
 export type PostRow = {
   id: string;
@@ -102,93 +105,51 @@ export function useToggleReaction() {
 }
 
 export function useGoalPostCounts() {
-  return useQuery({
-    queryKey: ["goal-post-counts"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .rpc("visible_seals")
-        .select("goal_id")
-        .not("goal_id", "is", null);
-      if (error) throw error;
-      const counts: Record<string, number> = {};
-      for (const r of data as { goal_id: string }[]) counts[r.goal_id] = (counts[r.goal_id] ?? 0) + 1;
-      return counts;
-    },
-  });
+  return useQuery({ queryKey: ["goal-post-counts"], queryFn: async () => {
+    const { data, error } = await supabase.rpc("goal_post_counts"); if (error) throw error;
+    return Object.fromEntries(data.map(r => [r.goal_id, Number(r.seals)]));
+  }});
 }
-
+export function useGoalLatestSeals() {
+  return useQuery({ queryKey: ["goal-post-latest"], queryFn: async () => {
+    const { data, error } = await supabase.rpc("goal_post_counts"); if (error) throw error;
+    return Object.fromEntries(data.map(r => [r.goal_id, r.last_seal]));
+  }});
+}
 export function useCreatePost() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    // The screen shows this error itself.
-    meta: { showsOwnError: true },
-    mutationFn: async (input: {
-      goalId?: string | null;
-      challengeId?: string | null;
-      contentType: "photo" | "text" | "voice" | "mixed";
-      textContent?: string;
-      caption?: string;
-      files?: File[] | null;
-      audio?: Blob | null;
-      isHighlight?: boolean;
-    }) => {
-      if (!user) throw new Error("not signed in");
-      if (!input.goalId && !input.challengeId) throw new Error("missing goal or challenge");
-      const media_paths: string[] = [];
-      if (input.files && input.files.length > 0) {
-        const allowedImageTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-        const allowedImageExts = ["jpg", "jpeg", "png", "gif", "webp"];
-        const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime", "video/ogg"];
-        const allowedVideoExts = ["mp4", "webm", "mov", "ogv", "ogg", "m4v"];
-        for (const f of input.files) {
-          const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-          const isImage = allowedImageTypes.includes(f.type) || allowedImageExts.includes(ext);
-          const isVideo = allowedVideoTypes.includes(f.type) || allowedVideoExts.includes(ext);
-          if (!isImage && !isVideo) {
-            throw new Error("Unsupported file type. Use an image (JPG/PNG/GIF/WebP) or video (MP4/WebM/MOV).");
-          }
-          const safeExt = ext === "jpeg" ? "jpg" : (ext || (isVideo ? "mp4" : "jpg"));
-          const path = `${user.id}/${crypto.randomUUID()}.${safeExt}`;
-          const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, f, {
-            contentType: f.type || (isVideo ? "video/mp4" : "image/jpeg"),
-            upsert: false,
-          });
-          if (upErr) throw upErr;
-          media_paths.push(path);
-        }
+  const qc = useQueryClient(); const { user } = useAuth(); const finalize = useServerFn(finalizeSeal);
+  return useMutation({ meta: { showsOwnError: true }, mutationFn: async (input: {
+    requestId: string; goalId?: string; challengeId?: string; textContent?: string; caption?: string;
+    files?: File[]; audio?: Blob | null; isHighlight?: boolean;
+    onProgress?: (phase: string, completed: number, total: number) => void;
+  }) => {
+    if (!user) throw new Error("Please sign in again.");
+    const paths: string[] = []; let audioPath: string | null = null;
+    const uploads = [...(input.files ?? []), ...(input.audio ? [input.audio] : [])];
+    const total = uploads.length;
+    input.onProgress?.("Preparing", 0, total);
+    for (let i = 0; i < total; i++) await validateMedia(uploads[i], i >= (input.files?.length ?? 0));
+    try {
+      for (let i = 0; i < total; i++) {
+        const f = uploads[i]; const voice = i >= (input.files?.length ?? 0);
+        const types: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav' };
+        const ext = types[f.type.split(';')[0]] ?? (voice ? 'webm' : f instanceof File ? (f.name.split('.').pop()?.toLowerCase() ?? 'bin') : 'bin');
+        const path = `${user.id}/${input.requestId}-${voice ? 'voice' : i}.${ext}`;
+        input.onProgress?.("Uploading", i, total);
+        const { error } = await supabase.storage.from("sealed-media").upload(path, f, { contentType: f.type, upsert: false });
+        if (error && !/already exists|duplicate/i.test(error.message)) throw error;
+        if (voice) audioPath = path; else paths.push(path);
       }
-      let audio_path: string | null = null;
-      if (input.audio && input.audio.size > 0) {
-        const mime = input.audio.type || "audio/webm";
-        const ext = mime.includes("mp4") ? "m4a" : mime.includes("mpeg") ? "mp3" : mime.includes("wav") ? "wav" : "webm";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("sealed-media").upload(path, input.audio, {
-          contentType: mime,
-          upsert: false,
-        });
-        if (upErr) throw upErr;
-        audio_path = path;
-      }
-      const { data, error } = await supabase.from("sealed_posts").insert({
-        goal_id: input.goalId ?? null,
-        challenge_id: input.challengeId ?? null,
-        user_id: user.id,
-        content_type: input.contentType,
-        text_content: input.textContent || null,
-        caption: input.caption || null,
-        media_path: media_paths[0] ?? null,
-        media_paths,
-        audio_path,
-        is_highlight: input.isHighlight ?? false,
-      }).select().single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["feed-posts"] });
-      qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
-    },
-  });
+      input.onProgress?.("Finalizing", total, total);
+      return await finalize({ data: { requestId: input.requestId, goalId: input.goalId ?? null, challengeId: input.challengeId ?? null,
+        text: input.textContent ?? '', caption: input.caption ?? '', paths, audioPath, highlight: input.isHighlight ?? false } });
+    } catch (error) {
+      // Attached files cannot be deleted by this call; on a lost response, retry uses the same receipt id.
+      const unclaimed = [...paths, ...(audioPath ? [audioPath] : [])];
+      if (unclaimed.length) await supabase.storage.from("sealed-media").remove(unclaimed).catch(() => {});
+      throw error;
+    }
+  }, onSuccess: () => {
+    for (const key of ["feed-posts", "goal-post-counts", "goal-post-latest", "my-receipts", "commitment-receipts", "team-detail", "challenge-reveal", "my-profile", "vault-summary", "reveal"]) qc.invalidateQueries({ queryKey: [key] });
+  }});
 }
-

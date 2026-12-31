@@ -94,7 +94,7 @@ export function useTogglePin() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["my-goals"] });
+      qc.invalidateQueries({ queryKey: ["goals"] });
       qc.invalidateQueries({ queryKey: ["reveal"] });
     },
   });

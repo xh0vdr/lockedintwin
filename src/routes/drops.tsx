@@ -1,147 +1,36 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { TopBar } from "@/components/TopBar";
-import { EmptyState } from "@/components/ui/state";
-import { CountdownTimer } from "@/components/CountdownTimer";
-import { Avatar } from "@/components/Avatar";
-import { Zap, Unlock, X, Check } from "lucide-react";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
-import { useGoals, useProfiles } from "@/lib/api/goals";
-import { useGoalPostCounts } from "@/lib/api/posts";
-import { useFriendIds } from "@/lib/api/friends";
-import { useIsAdmin } from "@/lib/api/admin";
-import { useAuth } from "@/hooks/useAuth";
-
-export const Route = createFileRoute("/drops")({
-  component: Drops,
-  head: () => ({
-    meta: [
-      { title: "Drops — Reveals & Unlock Feed" },
-      { name: "description", content: "See what's dropping soon and what just unlocked from your circle on LOCKEDIN." },
-      { property: "og:title", content: "Drops — Reveals & Unlock Feed" },
-      { property: "og:description", content: "See what's dropping soon and what just unlocked from your circle on LOCKEDIN." },
-      { property: "og:url", content: "https://vault-drop-time.lovable.app/drops" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://vault-drop-time.lovable.app/drops" },
-    ],
-  }),
-});
-
-const filters = ["Soon", "Just Unlocked"] as const;
-
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { TopBar } from '@/components/TopBar';
+import { CommitmentCard } from '@/components/CommitmentCard';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { Button } from '@/components/ui/button';
+import { useGoals, useProfiles } from '@/lib/api/goals';
+import { useGoalPostCounts } from '@/lib/api/posts';
+import { useMyChallenges } from '@/lib/api/teams';
+import { useServerClock } from '@/hooks/useServerClock';
+import { commitmentState } from '@/lib/domain/commitment';
+import { CountdownTimer } from '@/components/CountdownTimer';
+export const Route = createFileRoute('/drops')({ validateSearch: (s: Record<string,unknown>): { tab?: string } => typeof s['tab'] === 'string' ? { tab: s['tab'] } : {}, component: Drops,
+  head: () => ({ meta: [{ title: 'Drops — LOCKEDIN' }, { name: 'description', content: 'Upcoming, newly opened and historical reveals from your trusted circle.' }, { property: 'og:title', content: 'Drops — LOCKEDIN' }, { property: 'og:description', content: 'Return to the journey, not just its finish.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }) });
 function Drops() {
-  const [filter, setFilter] = useState<(typeof filters)[number]>("Soon");
-  const goals = useGoals();
-  const counts = useGoalPostCounts();
-  const friendIds = useFriendIds();
-  const isAdmin = useIsAdmin();
-  const { user } = useAuth();
-  const allowed = new Set<string>([...(friendIds.data ?? []), ...(user ? [user.id] : [])]);
-  const all = (goals.data ?? []).filter(g => isAdmin.data ? true : allowed.has(g.user_id));
-  const now = Date.now();
-  const upcoming = [...all]
-    .filter(g => new Date(g.deadline).getTime() > now)
-    .sort((a, b) => +new Date(a.deadline) - +new Date(b.deadline))
-    .slice(0, 6);
-  const unlocked = [...all]
-    .filter(g => new Date(g.deadline).getTime() <= now)
-    .sort((a, b) => +new Date(b.deadline) - +new Date(a.deadline))
-    .slice(0, 10);
-  const profiles = useProfiles(all.map(g => g.user_id));
-
-  return (
-    <div>
-      <TopBar title="Drops" subtitle="live reveal feed" right={<Zap className="h-4 w-4 text-muted-foreground" />} />
-
-      <div className="flex gap-2 px-5 pt-4">
-        {filters.map(f => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={cn(
-              "min-h-11 rounded-full border px-4 text-sm transition-colors",
-              filter === f ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
-            )}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      {filter === "Soon" && (
-        <section className="px-5 pt-6">
-          <h2 className="mb-3 label-section">Dropping soon</h2>
-          <div className="flex flex-col gap-2">
-            {upcoming.length === 0 && <EmptyState message="Nothing scheduled." />}
-            {upcoming.map(g => {
-              const u = profiles.data?.[g.user_id];
-              return (
-                <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={u?.username} size="sm" />
-                    <div>
-                      <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
-                      <div className="text-xs text-muted-foreground">{g.title}</div>
-                    </div>
-                  </div>
-                  <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {filter === "Just Unlocked" && (
-        <section className="px-5 pt-6">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="label-section">Just unlocked</h2>
-            <span className="flex items-center gap-1.5 label-meta">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse-soft" /> Live
-            </span>
-          </div>
-          <div className="flex flex-col gap-3">
-            {unlocked.length === 0 && <EmptyState message="No reveals yet." />}
-            {unlocked.map(g => {
-              const u = profiles.data?.[g.user_id];
-              const c = counts.data?.[g.id] ?? 0;
-              const won = c > 0;
-              const Icon = won ? Unlock : X;
-              return (
-                <Link key={g.id} to="/reveal/$goalId" params={{ goalId: g.id }} className="surface relative block overflow-hidden rounded-2xl transition-transform active:scale-[0.99]">
-                  <article>
-
-                  <div className="relative aspect-[16/9] overflow-hidden border-b border-border bg-muted">
-                    <div className="absolute inset-0 grid-noise opacity-40" />
-                    <div className="relative flex h-full flex-col items-center justify-center gap-3">
-                      <Icon className={cn("h-9 w-9", won ? "text-foreground" : "text-destructive")} strokeWidth={1.4} />
-                      <div className={cn("text-xs", won ? "text-muted-foreground" : "text-destructive")}>
-                        {won ? "Vault opened" : "Goal missed"}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={u?.username} size="sm" />
-                      <div>
-                        <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
-                        <div className="text-xs text-muted-foreground">{g.title}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      {won && <Check className="h-3 w-3" />}
-                      <span>{c} posts</span>
-                    </div>
-                  </div>
-                  </article>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </div>
-  );
+  const search = Route.useSearch(); const now = useServerClock(); const qc = useQueryClient(); const goals = useGoals(); const counts = useGoalPostCounts(); const teams = useMyChallenges();
+  const tabs = { upcoming: 'Upcoming', new: 'Newly revealed', history: 'History', empty: 'No receipts' };
+  const tab = search.tab && search.tab in tabs ? search.tab as keyof typeof tabs : 'upcoming';
+  const revealed = (goals.data ?? []).filter(g => commitmentState(g,now) === 'revealed');
+  const visible = (goals.data ?? []).filter(g => tab === 'upcoming' ? commitmentState(g,now) !== 'revealed' :
+    tab === 'empty' ? commitmentState(g,now) === 'revealed' && !(counts.data?.[g.id] ?? 0) :
+    commitmentState(g,now) === 'revealed' && (tab === 'new' ? now - +new Date(g.deadline) <= 7 * 86400000 : true));
+  const cards = useProfiles(visible.map(g => g.user_id));
+  const phaseKey = (goals.data ?? []).map(g => `${g.id}:${commitmentState(g,now)}`).join(',');
+  useEffect(() => { qc.invalidateQueries({ queryKey:['reveal'] }); qc.invalidateQueries({ queryKey:['challenge-reveal'] }); },[phaseKey,qc]);
+  return <div><TopBar title="Drops" subtitle="Every chapter has an opening." /><nav aria-label="Drop sections" className="flex flex-wrap gap-2 px-5 pt-5">{Object.entries(tabs).map(([key,label]) => <Button asChild key={key} variant={tab === key ? 'default' : 'outline'} size="sm"><Link to="/drops" search={{ tab:key }}>{label}</Link></Button>)}</nav>
+    <section className="space-y-4 px-5 py-6"><h2 className="font-display text-3xl">{tabs[tab]}</h2><p className="text-sm text-muted-foreground">{tab === 'upcoming' ? 'The work stays quiet until its deadline.' : 'A receipt records effort. Reflection records the real outcome.'}</p>
+      {goals.isLoading || counts.isLoading ? <LoadingState label="Loading drops" /> : goals.isError || counts.isError ? <EmptyState message="Drops couldn’t load." action={<Button onClick={() => { goals.refetch(); counts.refetch(); }}>Try again</Button>} /> : <>
+        {!visible.length && <EmptyState message={tab === 'upcoming' ? 'No upcoming reveals. Start a commitment or join a challenge.' : tab === 'new' && revealed.length ? 'No reveals in the past week. Your older chapters are in History.' : 'Nothing in this section yet.'} />}
+        <div className="grid gap-4 lg:grid-cols-2">{[...visible].sort((a,b) => tab === 'upcoming' ? a.deadline.localeCompare(b.deadline) : b.deadline.localeCompare(a.deadline)).map(g => <CommitmentCard key={g.id} goal={g} now={now} count={counts.data?.[g.id] ?? 0} username={cards.data?.[g.user_id]?.username} />)}</div>
+      </>}
+      <h2 className="pt-4 label-section">Group chapters</h2>{teams.isLoading ? <LoadingState /> : (teams.data ?? []).filter(c => tab === 'upcoming' ? +new Date(c.deadline)>now : +new Date(c.deadline)<=now).map(c => <Link key={c.id} to="/group/$id" params={{ id:c.id }} className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><span className="font-display text-xl">{c.title}</span><CountdownTimer target={+new Date(c.deadline)} size="sm" /></Link>)}
+    </section>
+  </div>;
 }
-

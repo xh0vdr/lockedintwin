@@ -1,557 +1,130 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { TopBar } from "@/components/TopBar";
-import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
-import { friendlyError } from "@/lib/connection-error";
-import { useCreateGoal, useMyGoals } from "@/lib/api/goals";
-import { useCreatePost } from "@/lib/api/posts";
-import { useTeamChallengeDetail } from "@/lib/api/teams";
-
-export const Route = createFileRoute("/create")({
-  component: Create,
-  validateSearch: (s: Record<string, unknown>) => ({ challenge: typeof s.challenge === "string" ? s.challenge : undefined }),
-  head: () => ({
-    meta: [
-      { title: "Seal a Post — LOCKEDIN" },
-      { name: "description", content: "Create a new lock, set a deadline, and seal photos, text and a voice note in one post." },
-      { property: "og:title", content: "Seal a Post — LOCKEDIN" },
-      { property: "og:description", content: "Create a new lock, set a deadline, and seal photos, text and a voice note in one post." },
-      { property: "og:url", content: "https://vault-drop-time.lovable.app/create" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://vault-drop-time.lovable.app/create" },
-    ],
-  }),
+import { createFileRoute, Link, useBlocker } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Lock, Plus, ArrowUp, ArrowDown, Camera, Video } from 'lucide-react';
+import { TopBar } from '@/components/TopBar';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { MediaPreview, VoiceRecorder } from '@/components/SealRecording';
+import { CountdownTimer } from '@/components/CountdownTimer';
+import { useCreateGoal, useMyGoals, useProfiles } from '@/lib/api/goals';
+import { useCreatePost } from '@/lib/api/posts';
+import { useTeamChallengeDetail } from '@/lib/api/teams';
+import { useFriendIds } from '@/lib/api/friends';
+import { useDraft, useSaveDraft } from '@/lib/api/drafts';
+import { useSettings } from '@/lib/api/settings';
+import { useServerClock } from '@/hooks/useServerClock';
+import { commitmentState } from '@/lib/domain/commitment';
+import { validateMedia } from '@/lib/domain/media';
+import { friendlyError } from '@/lib/connection-error';
+import { toast } from 'sonner';
+export const Route = createFileRoute('/create')({
+  validateSearch: (s: Record<string, unknown>): { goal?: string; challenge?: string; followup?: string } => ({
+    ...(typeof s['goal'] === 'string' ? { goal: s['goal'] } : {}), ...(typeof s['challenge'] === 'string' ? { challenge: s['challenge'] } : {}),
+    ...(typeof s['followup'] === 'string' ? { followup: s['followup'] } : {}),
+  }), component: Create,
+  head: () => ({ meta: [{ title: 'Seal — LOCKEDIN' }, { name: 'description', content: 'Start a commitment or seal honest progress for an existing one.' },
+    { property: 'og:title', content: 'Seal — LOCKEDIN' }, { property: 'og:description', content: 'Your work, your deadline, your trusted audience.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }),
 });
-
-const categories = ["Career", "Fitness", "Creative", "Academic", "Personal", "Side Hustle", "Mental Health"] as const;
-const formats = [
-  { id: "reel", label: "Reel", desc: "Friends see every seal, in order" },
-  { id: "final", label: "Final Drop", desc: "Friends see only your last seal" },
-  { id: "highlights", label: "Highlights", desc: "Friends see only the seals you mark" },
-] as const;
-
+const categories = ['Career','Fitness','Creative','Academic','Personal','Side Hustle','Mental Health'];
+const formats = { reel: 'Reel · every receipt in order', final: 'Final Drop · the final receipt only', highlights: 'Highlights · only moments you mark' };
+const localInput = (ms: number) => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0,16); };
 function Create() {
-  const nav = useNavigate();
-  const { challenge: challengeId } = Route.useSearch();
-  const myGoals = useMyGoals();
-  const createGoal = useCreateGoal();
-  const createPost = useCreatePost();
-  const teamDetail = useTeamChallengeDetail(challengeId);
-
-  const [step, setStep] = useState<"choose" | "post" | "newgoal" | "sealed">(challengeId ? "post" : "choose");
-  const [goalId, setGoalId] = useState<string | null>(null);
-  const [caption, setCaption] = useState("");
-  const [textContent, setTextContent] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [audio, setAudio] = useState<Blob | null>(null);
-  const [title, setTitle] = useState("");
-  const [cat, setCat] = useState<typeof categories[number]>(categories[0]);
-  const [fmt, setFmt] = useState<typeof formats[number]["id"]>("reel");
-  const [days, setDays] = useState(7);
-  const [isHighlight, setIsHighlight] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLInputElement>(null);
-  const videoCamRef = useRef<HTMLInputElement>(null);
-
-  const picksHighlights =
-    !challengeId && (myGoals.data.find((g) => g.id === goalId)?.format ?? fmt) === "highlights";
-
-  if (step === "sealed") return <SealedConfirmation onDone={() => { resetAll(); nav({ to: challengeId ? "/group" : "/" }); }} />;
-
-  function resetAll() {
-    setStep("choose"); setGoalId(null); setCaption(""); setTextContent(""); setFiles([]); setAudio(null); setTitle(""); setIsHighlight(false); setErr(null);
+  const search = Route.useSearch(); const nav = Route.useNavigate(); const now = useServerClock();
+  const myGoals = useMyGoals(); const team = useTeamChallengeDetail(search.challenge); const settings = useSettings();
+  const friends = useFriendIds(); const cards = useProfiles(friends.data); const create = useCreateGoal(); const seal = useCreatePost();
+  const draft = useDraft('composer'); const saveDraft = useSaveDraft('composer');
+  const [step, setStep] = useState<'choose'|'lock'|'review'|'post'|'receipt'>(search.challenge || search.goal ? 'post' : search.followup ? 'lock' : 'choose');
+  const [goalId, setGoalId] = useState(search.goal ?? ''); const [title, setTitle] = useState(search.followup ?? '');
+  const [category, setCategory] = useState('Personal'); const [why, setWhy] = useState(''); const [description, setDescription] = useState(''); const [criterion, setCriterion] = useState('');
+  const [deadline, setDeadline] = useState(''); const [startsAt, setStartsAt] = useState(''); const [rhythm, setRhythm] = useState('daily'); const [format, setFormat] = useState('reel');
+  const [audience, setAudience] = useState('me'); const [viewers, setViewers] = useState<string[]>([]); const [partners, setPartners] = useState<string[]>([]);
+  const [text, setText] = useState(''); const [caption, setCaption] = useState(''); const [files, setFiles] = useState<File[]>([]); const [audio, setAudio] = useState<Blob | null>(null); const [highlight, setHighlight] = useState(false);
+  const [reviewSeal, setReviewSeal] = useState(false); const [err, setErr] = useState(''); const [progress, setProgress] = useState({ phase: '', completed: 0, total: 0 });
+  const [receipt, setReceipt] = useState<{ id: string; created_at: string } | null>(null); const request = useRef(''); const fileRef = useRef<HTMLInputElement>(null); const photoRef = useRef<HTMLInputElement>(null); const videoRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { setDeadline(localInput(Date.now() + 7 * 86400000)); }, []);
+  useEffect(() => { if (settings.data) setAudience(settings.data.default_audience); }, [settings.data]);
+  useEffect(() => { if (search.goal) { setGoalId(search.goal); setStep('post'); } else if (search.challenge) setStep('post'); }, [search.goal, search.challenge]);
+  const dirty = step !== 'receipt' && !!(title || text || caption || files.length || audio);
+  const blocker = useBlocker({ shouldBlockFn: () => dirty || seal.isPending, enableBeforeUnload: dirty || seal.isPending, withResolver: true });
+  const selected = myGoals.data.find(g => g.id === goalId); const destination = search.challenge ? team.data?.challenge : selected;
+  const open = destination && commitmentState(destination, now) === 'active'; const destinationTitle = destination?.title ?? title;
+  const summaryDate = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const toggle = (id: string, list: string[], set: (v: string[]) => void) => set(list.includes(id) ? list.filter(v => v !== id) : [...list, id]);
+  async function addFiles(list: File[]) { try { if (files.length + list.length > 10) throw new Error('A receipt can hold up to 10 attachments.'); for (const f of list) await validateMedia(f); setFiles(v => [...v, ...list]); setErr(''); } catch (e) { setErr(friendlyError(e)); } }
+  async function storeDraft() { try { await saveDraft.mutateAsync({ title, category, why, description, criterion, deadline, startsAt, rhythm, format, audience, viewers, partners, goalId, text, caption, highlight, step, challenge: search.challenge ?? '' }); toast.success('Text draft saved. Keep this page open to retain attachments.'); } catch (e) { setErr(friendlyError(e)); } }
+  function restore() { const d = draft.data; if (!d) return;
+    const str = (key: string) => typeof d[key] === 'string' ? d[key] as string : '';
+    setTitle(str('title')); setCategory(str('category') || 'Personal'); setWhy(str('why')); setDescription(str('description')); setCriterion(str('criterion')); setDeadline(str('deadline')); setStartsAt(str('startsAt')); setRhythm(str('rhythm') || 'daily'); setFormat(str('format') || 'reel'); setAudience(str('audience') || 'me'); setViewers(Array.isArray(d['viewers']) ? d['viewers'] as string[] : []); setPartners(Array.isArray(d['partners']) ? d['partners'] as string[] : []); setText(str('text')); setCaption(str('caption')); setGoalId(str('goalId')); setHighlight(!!d['highlight']);
+    if (str('challenge')) nav({ to: '/create', search: { challenge: str('challenge') } });
+    setStep(str('step') === 'post' ? 'post' : 'lock'); toast.message('Text draft restored. Reattach any photos or recordings.');
   }
-
-  async function handleCreateGoal() {
-    setErr(null);
-    try {
-      const g = await createGoal.mutateAsync({ title, category: cat, deadlineDays: days, format: fmt });
-      setGoalId(g.id);
-      setStep("post");
-    } catch (e: any) { setErr(friendlyError(e)); }
+  function validateLock() { if (!title.trim()) return 'Give your commitment a title.'; if (!deadline || +new Date(deadline) <= now) return 'Choose a deadline in the future.'; if (startsAt && +new Date(startsAt) >= +new Date(deadline)) return 'The deadline must be after the start.'; if (audience === 'selected' && !viewers.length && !partners.length) return 'Choose a trusted friend or use Only me.'; return ''; }
+  async function startLock() { const problem = validateLock(); if (problem) { setErr(problem); setStep('lock'); return; } try {
+    const id = await create.mutateAsync({ title, category, why, description, successCriterion: criterion, deadline: new Date(deadline).toISOString(), startsAt: startsAt ? new Date(startsAt).toISOString() : undefined, format, audience, checkinEvery: rhythm, viewers, partners });
+    await saveDraft.mutateAsync(null).catch(() => {}); setTitle(''); setStep('choose'); toast.success('Your commitment has started.'); nav({ to: '/lock/$id', params: { id } });
+  } catch (e) { setErr(friendlyError(e)); } }
+  async function acceptSeal() { if (!open || seal.isPending) return; setErr(''); if (!request.current) request.current = crypto.randomUUID();
+    try { const r = await seal.mutateAsync({ requestId: request.current, goalId: search.challenge ? undefined : goalId, challengeId: search.challenge, textContent: text, caption, files, audio, isHighlight: highlight, onProgress: (phase, completed, total) => setProgress({ phase, completed, total }) });
+      setReceipt(r); setStep('receipt'); setReviewSeal(false); await saveDraft.mutateAsync(null).catch(() => {});
+    } catch (e) { setErr(friendlyError(e)); setProgress({ phase: 'Failed — your draft is still here', completed: 0, total: 0 }); }
   }
-
-  async function handleSeal() {
-    if (!goalId && !challengeId) return;
-    setErr(null);
-    // Block sealing if the lock has already been revealed
-    const selectedGoal = goalId ? myGoals.data.find(g => g.id === goalId) : null;
-    if (selectedGoal && new Date(selectedGoal.deadline).getTime() <= Date.now()) {
-      setErr("This lock has been revealed — you can't add more seals to it.");
-      return;
-    }
-    if (challengeId && teamDetail.data?.challenge && new Date(teamDetail.data.challenge.deadline).getTime() <= Date.now()) {
-      setErr("This challenge has been revealed — you can't add more seals.");
-      return;
-    }
-    const hasPhoto = files.length > 0;
-    const hasText = !!textContent.trim();
-    const hasAudio = !!audio;
-    if (!hasPhoto && !hasText && !hasAudio) {
-      setErr("Add a photo, some text, or a voice note before sealing.");
-      return;
-    }
-    const contentType = hasPhoto && (hasText || hasAudio)
-      ? "mixed"
-      : hasPhoto ? "photo" : hasText ? "text" : "voice";
-    try {
-      await createPost.mutateAsync({
-        goalId: goalId ?? undefined,
-        challengeId: challengeId ?? undefined,
-        contentType,
-        textContent: hasText ? textContent : undefined,
-        caption: caption || undefined,
-        files: hasPhoto ? files : null,
-        audio: hasAudio ? audio : null,
-        isHighlight: picksHighlights && isHighlight,
-      });
-      try { navigator.vibrate?.(200); } catch {}
-      setStep("sealed");
-    } catch (e: any) { setErr(friendlyError(e)); }
-  }
-
-
-  return (
-    <div>
-      <TopBar title="Seal" subtitle={step === "newgoal" ? "name your lock" : step === "post" ? "seal a post" : "what are you locking?"} />
-
-      <div className="px-5 pt-5">
-        {step === "choose" && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">Add to an existing lock or start a new one.</p>
-            {myGoals.data
-              .filter(g => new Date(g.deadline).getTime() > Date.now())
-              .map(g => (
-              <button
-                key={g.id}
-                onClick={() => { setGoalId(g.id); setStep("post"); }}
-                className="surface flex items-center justify-between rounded-2xl px-4 py-4 text-left transition-colors hover:border-foreground/40"
-              >
-                <div>
-                  <div className="label-meta">{g.category}</div>
-                  <div className="mt-0.5 font-display text-xl leading-tight">{g.title}</div>
-                </div>
-              </button>
-            ))}
-            <button
-              onClick={() => setStep("newgoal")}
-              className="mt-1 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-            >
-              <Plus className="h-4 w-4" /> New lock
-            </button>
-          </div>
-        )}
-
-        {step === "newgoal" && (
-          <div className="flex flex-col gap-6">
-            <Field label="Title">
-              <input
-                value={title} onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ship my portfolio…"
-                className="w-full rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
-              />
-            </Field>
-            <Field label="Category">
-              <div className="flex flex-wrap gap-2">
-                {categories.map((c) => (
-                  <button key={c} onClick={() => setCat(c)}
-                    className={cn(
-                      "min-h-11 rounded-full border px-4 text-sm transition-colors",
-                      cat === c ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
-                    )}>{c}</button>
-                ))}
-              </div>
-            </Field>
-            <Field label={`Deadline · ${days} day${days === 1 ? "" : "s"}`}>
-              <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-primary min-h-11" />
-            </Field>
-            <Field label="Reveal format">
-              <div className="flex flex-col gap-2">
-                {formats.map((f) => (
-                  <button key={f.id} onClick={() => setFmt(f.id)}
-                    className={cn(
-                      "rounded-xl border px-4 py-3 text-left transition-colors",
-                      fmt === f.id ? "border-primary bg-primary/10" : "border-border"
-                    )}>
-                    <div className="text-sm font-medium">{f.label}</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{f.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <p className="text-sm text-muted-foreground">
-              The title, deadline and reveal format can't be changed once you create this lock.
-            </p>
-            {err && <p className="text-sm text-destructive">{err}</p>}
-            <button disabled={!title || createGoal.isPending} onClick={handleCreateGoal}
-              className="flex items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40">
-              {createGoal.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Create lock
-            </button>
-          </div>
-        )}
-
-        {step === "post" && (
-          <div className="flex flex-col gap-5">
-            <div className="surface rounded-2xl px-4 py-3">
-              <div className="label-meta">
-                {challengeId ? "Sealing for team" : "Sealing for"}
-              </div>
-              <div className="mt-0.5 font-display text-lg leading-tight">
-                {challengeId
-                  ? (teamDetail.data?.challenge.title ?? "Team challenge")
-                  : (myGoals.data.find(g => g.id === goalId)?.title ?? title)}
-              </div>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Combine photos, text, and a voice note in one seal. Anything you add stays sealed until reveal.
-            </p>
-
-            {/* Photos & Video */}
-            <Field label="Photos & video (optional)">
-              <input
-                ref={cameraRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) setFiles((prev) => [...prev, f].slice(0, 10));
-                  e.target.value = "";
-                }}
-              />
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*,video/*"
-                multiple
-                hidden
-                onChange={(e) => {
-                  const list = Array.from(e.target.files ?? []);
-                  if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
-                  e.target.value = "";
-                }}
-              />
-              <input
-                ref={videoCamRef}
-                type="file"
-                accept="video/*"
-                capture="environment"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) setFiles((prev) => [...prev, f].slice(0, 10));
-                  e.target.value = "";
-                }}
-              />
-              <input
-                ref={videoRef}
-                type="file"
-                accept="video/*"
-                hidden
-                onChange={(e) => {
-                  const list = Array.from(e.target.files ?? []);
-                  if (list.length) setFiles((prev) => [...prev, ...list].slice(0, 10));
-                  e.target.value = "";
-                }}
-              />
-              {files.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-3 gap-2">
-                    {files.map((f, i) => (
-                      <MediaPreview
-                        key={i}
-                        file={f}
-                        onRemove={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                      />
-                    ))}
-                    {files.length < 10 && (
-                      <button
-                        type="button"
-                        onClick={() => fileRef.current?.click()}
-                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                      >
-                        <Plus className="h-5 w-5" />
-                        <span className="text-xs">Add</span>
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-center text-xs text-muted-foreground">{files.length}/10 sealed</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => cameraRef.current?.click()}
-                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
-                  >
-                    <Camera className="h-7 w-7" strokeWidth={1.6} />
-                    <span className="text-xs font-medium">Shoot photo</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => videoCamRef.current?.click()}
-                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
-                  >
-                    <Video className="h-7 w-7" strokeWidth={1.6} />
-                    <span className="text-xs font-medium">Record video</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                  >
-                    <FileText className="h-7 w-7" strokeWidth={1.4} />
-                    <span className="text-xs">Pick photo</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => videoRef.current?.click()}
-                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                  >
-                    <Video className="h-7 w-7" strokeWidth={1.4} />
-                    <span className="text-xs">Pick video</span>
-                  </button>
-                </div>
-              )}
-            </Field>
-
-
-            {/* Text */}
-            <Field label="Text (optional)">
-              <textarea
-                value={textContent} onChange={(e) => setTextContent(e.target.value)}
-                placeholder="What's the receipt?"
-                rows={4}
-                className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
-              />
-            </Field>
-
-            {/* Voice note */}
-            <Field label="Voice note (optional)">
-              <VoiceRecorder value={audio} onChange={setAudio} />
-            </Field>
-
-            <Field label="Caption (sealed with the post)">
-              <textarea
-                value={caption} onChange={(e) => setCaption(e.target.value)}
-                placeholder="Future-me will read this at reveal…"
-                rows={2}
-                className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
-              />
-            </Field>
-
-            {picksHighlights && (
-              <label className="flex min-h-11 items-center justify-between gap-4 rounded-2xl border border-border px-4 py-3">
-                <span>
-                  <span className="block text-sm font-medium">Show in Highlights</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    Friends see only the seals you mark. You can change this later.
-                  </span>
-                </span>
-                <Switch checked={isHighlight} onCheckedChange={setIsHighlight} />
-              </label>
-            )}
-
-            {err && <p className="text-sm text-destructive">{err}</p>}
-
-            <button onClick={handleSeal} disabled={createPost.isPending}
-              className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-medium text-primary-foreground transition active:scale-[0.99] disabled:opacity-50">
-              {createPost.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" strokeWidth={2} />}
-              Seal it
-            </button>
-            <p className="text-center text-xs text-muted-foreground">
-              Once sealed you can't edit, delete, or preview from the feed.
-            </p>
-          </div>
-        )}
-      </div>
+  if (step === 'receipt' && receipt) return <div className="px-5 py-12 text-center"><Lock className="mx-auto h-16 w-16 animate-lock-seal text-primary" /><h1 className="mt-6 font-display text-5xl">Sealed. Recorded.</h1><p className="mt-3 text-sm text-muted-foreground">The server accepted your progress for {destinationTitle}.</p><dl className="mx-auto mt-8 max-w-md space-y-4 rounded-2xl border border-border p-5 text-left text-sm"><div><dt className="text-muted-foreground">Receipt</dt><dd className="break-all font-mono">{receipt.id}</dd></div><div><dt className="text-muted-foreground">Accepted</dt><dd>{summaryDate(receipt.created_at)}</dd></div><div><dt className="text-muted-foreground">Opens</dt><dd>{destination && summaryDate(destination.deadline)}</dd></div></dl><Button asChild className="mt-6">{search.challenge ? <Link to="/group/$id" params={{ id: search.challenge }}>Back to challenge</Link> : <Link to="/lock/$id" params={{ id: goalId }}>Back to commitment</Link>}</Button></div>;
+  return <div><TopBar title="Seal" subtitle={step === 'choose' ? 'Commit, then document the work.' : step === 'post' ? 'A receipt for your progress' : 'Start a meaningful commitment'} />
+    <div className="space-y-5 px-5 py-6">
+      {step === 'choose' && <>
+        <Button className="w-full" onClick={() => setStep('lock')}><Plus />Start a new commitment</Button>
+        {draft.data && <Button variant="outline" className="w-full" onClick={restore}>Restore saved draft</Button>}
+        <h2 className="font-display text-2xl">Or add progress</h2>
+        {myGoals.isLoading ? <LoadingState /> : myGoals.isError ? <Button variant="outline" onClick={() => myGoals.refetch()}>Retry commitments</Button> : myGoals.data.filter(g => commitmentState(g, now) === 'active').length === 0 ? <EmptyState message="No open commitments yet. Start one above." /> : myGoals.data.filter(g => commitmentState(g, now) === 'active').map(g => <Button key={g.id} variant="outline" className="h-auto w-full justify-between whitespace-normal text-left" onClick={() => { setGoalId(g.id); setStep('post'); request.current = ''; }}><span className="font-display text-xl">{g.title}</span><CountdownTimer target={+new Date(g.deadline)} size="sm" /></Button>)}
+      </>}
+      {step === 'lock' && <form className="space-y-5" onSubmit={e => { e.preventDefault(); const problem = validateLock(); setErr(problem); if (!problem) setStep('review'); }}>
+        <Field label="Commitment title"><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Finish the first draft of my portfolio" required /></Field>
+        <Field label="Category"><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></Field>
+        <fieldset><legend className="mb-2 text-sm font-medium">Deadline</legend><div className="flex flex-wrap gap-2">{[1,7,14,30].map(days => <Button type="button" key={days} variant="outline" onClick={() => setDeadline(localInput(now + days * 86400000))}>{days} day{days > 1 ? 's' : ''}</Button>)}</div></fieldset>
+        <Field label="Exact opening date and time" hint={`Your device timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}. Opens ${deadline ? summaryDate(deadline) : 'on the date you choose'}.`}><Input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} required /></Field>
+        <Field label="Audience" hint="Friends means the people in your circle when you start. Adding a friend later does not share old locks."><Select value={audience} onValueChange={setAudience}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="me">Only me</SelectItem><SelectItem value="friends">My current friends</SelectItem><SelectItem value="selected">Selected trusted friends</SelectItem></SelectContent></Select></Field>
+        {audience === 'selected' && <FriendPicker title="Choose who can open it" ids={viewers} toggle={id => toggle(id, viewers, setViewers)} friends={cards.data} loading={friends.isLoading || cards.isLoading} />}
+        <Field label="Reveal format"><Select value={format} onValueChange={setFormat}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(formats).map(([key,label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
+        <p className="text-sm text-muted-foreground">Others see that you sealed, not the proof, until the deadline. Only you can preview your own receipts. No highlights chosen means no shared highlight content.</p>
+        <details><summary className="min-h-11 cursor-pointer text-sm text-primary">Make it personal · optional details</summary><div className="space-y-4 pt-3">
+          <Field label="Why does this matter to you?"><Textarea value={why} onChange={e => setWhy(e.target.value)} maxLength={1000} /></Field>
+          <Field label="Description"><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} /></Field>
+          <Field label="What would success look like?"><Input value={criterion} onChange={e => setCriterion(e.target.value)} maxLength={300} /></Field>
+          <Field label="Start date and time (optional)"><Input type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} /></Field>
+          <Field label="Check-in rhythm"><Select value={rhythm} onValueChange={setRhythm}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[['none','When I choose'],['daily','Every day'],['every_other','Every other day'],['weekly','Weekly']].map(([id,label]) => <SelectItem value={id} key={id}>{label}</SelectItem>)}</SelectContent></Select></Field>
+          <FriendPicker title="Accountability partners · progress only unless also in the audience" ids={partners} toggle={id => toggle(id, partners, setPartners)} friends={cards.data} loading={friends.isLoading || cards.isLoading} />
+        </div></details>
+        {err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex flex-wrap gap-2"><Button>Review commitment</Button><Button type="button" variant="outline" loading={saveDraft.isPending} onClick={storeDraft}>Save draft</Button><Button type="button" variant="ghost" onClick={() => setStep('choose')}>Back</Button></div>
+      </form>}
+      {step === 'review' && <><h2 className="font-display text-3xl">Before you lock it in</h2><dl className="space-y-4 rounded-2xl border border-border p-5"><div><dt className="text-sm text-muted-foreground">Commitment</dt><dd className="font-display text-2xl">{title}</dd></div><div><dt className="text-sm text-muted-foreground">Audience</dt><dd>{audience === 'me' ? 'Only me' : audience === 'friends' ? 'My current friends' : `${viewers.length} trusted friends`}{partners.length > 0 && ` · ${partners.length} progress-only partners unless also in the audience`}</dd></div><div><dt className="text-sm text-muted-foreground">Opens</dt><dd>{summaryDate(deadline)}</dd></div><div><dt className="text-sm text-muted-foreground">Format</dt><dd>{formats[format as keyof typeof formats]}</dd></div></dl><p className="text-sm text-warning">Once started, the commitment, deadline and format cannot be changed. Audience access can be revoked; anything already downloaded cannot be taken back.</p>{err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex gap-2"><Button loading={create.isPending} onClick={startLock}>Start commitment</Button><Button variant="outline" onClick={() => setStep('lock')}>Edit draft</Button></div></>}
+      {step === 'post' && <>
+        {myGoals.isLoading || (search.challenge && team.isLoading) ? <LoadingState /> : !destination ? <EmptyState message="This commitment is unavailable to you." action={<Button onClick={() => setStep('choose')}>Choose another</Button>} /> : !open ? <EmptyState message={commitmentState(destination, now) === 'scheduled' ? 'This commitment has not started yet.' : 'This commitment has revealed. New receipts are no longer accepted.'} action={<Button asChild>{search.challenge ? <Link to="/group/$id" params={{ id: search.challenge }}>View challenge</Link> : <Link to="/lock/$id" params={{ id: goalId }}>View commitment</Link>}</Button>} /> : <>
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5"><p className="text-sm text-muted-foreground">Sealing for</p><h2 className="mt-1 font-display text-3xl">{destinationTitle}</h2><div className="mt-3 flex flex-wrap justify-between gap-2 text-sm"><span>{search.challenge ? 'Challenge members' : selected?.audience === 'me' ? 'Only you and any progress-only partners' : 'Your chosen trusted audience'}</span><CountdownTimer target={+new Date(destination.deadline)} size="sm" /></div></div>
+          <Field label="What progress did you make?"><Textarea value={text} onChange={e => setText(e.target.value)} rows={4} maxLength={10000} placeholder="An honest note about the work." /></Field>
+          <fieldset><legend className="mb-2 text-sm">Photos and videos · up to 10, 50 MB each</legend><input ref={fileRef} type="file" accept="image/*,video/*" multiple hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} /><input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} /><input ref={videoRef} type="file" accept="video/*" capture="environment" hidden onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+            <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => fileRef.current?.click()}><Plus />Choose files</Button><Button variant="ghost" onClick={() => photoRef.current?.click()}><Camera />Take photo</Button><Button variant="ghost" onClick={() => videoRef.current?.click()}><Video />Record video</Button></div>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">{files.map((f,i) => <div key={`${f.name}-${i}`}><MediaPreview file={f} onRemove={() => setFiles(v => v.filter((_,j) => j !== i))} /><div className="mt-1 flex items-center justify-between gap-2"><span className="min-w-0 truncate text-xs">{f.name} · {(f.size / 1048576).toFixed(1)} MB</span><div className="flex"><Button size="icon" variant="ghost" disabled={i === 0} aria-label={`Move attachment ${i+1} earlier`} onClick={() => setFiles(v => { const n = [...v]; [n[i-1],n[i]] = [n[i],n[i-1]]; return n; })}><ArrowUp /></Button><Button size="icon" variant="ghost" disabled={i === files.length-1} aria-label={`Move attachment ${i+1} later`} onClick={() => setFiles(v => { const n = [...v]; [n[i+1],n[i]] = [n[i],n[i+1]]; return n; })}><ArrowDown /></Button></div></div></div>)}</div>
+          </fieldset>
+          <div><h3 className="mb-2 text-sm">Voice note · listen before sealing</h3><VoiceRecorder value={audio} onChange={setAudio} /><input aria-label="Choose an audio recording" type="file" accept="audio/*" className="mt-3 w-full text-sm" onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { await validateMedia(f,true); setAudio(f); } catch (err) { setErr(friendlyError(err)); } }} /></div>
+          <Field label="Caption (optional, sealed too)"><Textarea value={caption} onChange={e => setCaption(e.target.value)} maxLength={2000} rows={2} /></Field>
+          {selected?.format === 'highlights' && <label className="flex min-h-11 items-center justify-between text-sm">Include this receipt in Highlights<Switch checked={highlight} onCheckedChange={setHighlight} /></label>}
+          {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+          {seal.isPending && <div role="status" className="text-sm"><p>{progress.phase}{progress.total > 0 ? ` · ${progress.completed}/${progress.total} files` : ''}</p><p className="text-muted-foreground">Keep this page open. Success appears only after acceptance.</p></div>}
+          <div className="flex flex-wrap gap-2"><Button disabled={(!text.trim() && !files.length && !audio) || seal.isPending} onClick={() => setReviewSeal(true)}><Lock />Review and seal</Button><Button variant="outline" loading={saveDraft.isPending} disabled={seal.isPending} onClick={storeDraft}>Save text draft</Button><Button variant="ghost" disabled={seal.isPending} onClick={() => { setStep('choose'); request.current = ''; }}>Change commitment</Button></div>
+          <p className="text-sm text-muted-foreground">You can preview your accepted receipts from the commitment page. Others wait for the reveal. Accepted receipts cannot be edited.</p>
+        </>}
+      </>}
     </div>
-  );
+    <Dialog open={reviewSeal} onOpenChange={v => { if (!seal.isPending) setReviewSeal(v); }}><DialogContent><DialogTitle>Seal for {destinationTitle}?</DialogTitle><DialogDescription>Opens {destination && summaryDate(destination.deadline)}. {search.challenge ? 'Only challenge members can see your proof after the deadline.' : 'Only your permitted reveal audience can see your proof after the deadline.'} You may preview your own receipt. After acceptance, content and time are fixed.</DialogDescription><p className="text-sm">{text.trim() ? 'Text · ' : ''}{files.length} attachment{files.length === 1 ? '' : 's'}{audio ? ' · voice note' : ''}{highlight ? ' · a Highlight' : ''}</p>{err && <p role="alert" className="text-sm text-destructive">{err}</p>}<Button loading={seal.isPending} onClick={acceptSeal}>{seal.isPending ? progress.phase || 'Preparing' : 'Accept and seal'}</Button><Button disabled={seal.isPending} variant="outline" onClick={() => setReviewSeal(false)}>Keep editing</Button></DialogContent></Dialog>
+    <Dialog open={blocker.status === 'blocked'} onOpenChange={v => { if (!v) blocker.reset?.(); }}><DialogContent><DialogTitle>{seal.isPending ? 'Your seal is being accepted' : 'Leave this draft?'}</DialogTitle><DialogDescription>{seal.isPending ? 'Wait for confirmation so you know the receipt was accepted.' : 'Unsaved text and attachments will be lost. Save the text draft first if you want to come back.'}</DialogDescription>{!seal.isPending && <Button variant="destructive" onClick={() => blocker.proceed?.()}>Leave without saving</Button>}<Button variant="outline" onClick={() => blocker.reset?.()}>Stay here</Button></DialogContent></Dialog>
+  </div>;
 }
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-2 label-section">{label}</div>
-      {children}
-    </div>
-  );
-}
-
-function MediaPreview({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const [url, setUrl] = useState<string>("");
-  const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov|ogv|ogg|m4v)$/i.test(file.name);
-  useEffect(() => {
-    const u = URL.createObjectURL(file);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
-  return (
-    <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
-      {isVideo ? (
-        <video
-          src={url}
-          controls
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      ) : (
-        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      )}
-      {isVideo && (
-        <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-xs text-foreground backdrop-blur">
-          Video
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={onRemove}
-        className="tap absolute right-0 top-0 z-10 text-foreground"
-        aria-label="Remove"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-background/80"><X className="h-4 w-4" /></span>
-      </button>
-    </div>
-  );
-}
-
-function VoiceRecorder({ value, onChange }: { value: Blob | null; onChange: (b: Blob | null) => void }) {
-  const [recording, setRecording] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const recRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
-  const tickRef = useRef<number | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const urlRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    if (value) {
-      urlRef.current = URL.createObjectURL(value);
-    } else {
-      urlRef.current = null;
-    }
-    return () => {
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    };
-  }, [value]);
-
-  async function start() {
-    setError(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
-      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      chunksRef.current = [];
-      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
-      rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
-        onChange(blob);
-        stream.getTracks().forEach((t) => t.stop());
-      };
-      rec.start();
-      recRef.current = rec;
-      setRecording(true);
-      setElapsed(0);
-      tickRef.current = window.setInterval(() => setElapsed((s) => s + 1), 1000) as unknown as number;
-    } catch (e: any) {
-      setError(e?.message ?? "Mic permission denied");
-    }
-  }
-
-  function stop() {
-    recRef.current?.stop();
-    recRef.current = null;
-    setRecording(false);
-    if (tickRef.current) { clearInterval(tickRef.current); tickRef.current = null; }
-  }
-
-  function clear() {
-    onChange(null);
-    setPlaying(false);
-  }
-
-  function toggle() {
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) { el.pause(); setPlaying(false); }
-    else { el.play(); setPlaying(true); }
-  }
-
-  if (value) {
-    return (
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 px-3 py-2.5">
-        <button
-          type="button"
-          onClick={toggle}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground"
-          aria-label={playing ? "Pause" : "Play"}
-        >
-          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        </button>
-        <div className="flex-1 text-xs text-muted-foreground">Voice note ready · sealed at upload</div>
-        <button
-          type="button"
-          onClick={clear}
-          className="tap rounded-full text-muted-foreground hover:text-destructive"
-          aria-label="Remove voice note"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-        {urlRef.current && (
-          <audio ref={audioRef} src={urlRef.current} onEnded={() => setPlaying(false)} hidden />
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={recording ? stop : start}
-        className={cn(
-          "flex items-center justify-center gap-2 rounded-2xl border py-4 text-sm transition-colors",
-          recording
-            ? "border-destructive/60 bg-destructive/10 text-destructive"
-            : "border-border text-foreground hover:border-foreground/60"
-        )}
-      >
-        {recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
-        {recording ? `Recording… ${formatTime(elapsed)} · tap to stop` : "Record voice note"}
-      </button>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
-  );
-}
-
-function formatTime(s: number) {
-  const m = Math.floor(s / 60).toString().padStart(2, "0");
-  const r = (s % 60).toString().padStart(2, "0");
-  return `${m}:${r}`;
-}
-
-function SealedConfirmation({ onDone }: { onDone: () => void }) {
-  return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center px-5 text-center">
-      <Lock className="h-20 w-20 text-foreground animate-pulse-soft" strokeWidth={1} />
-      <h1 className="mt-8 font-display text-5xl leading-none">Sealed.</h1>
-      <p className="mt-4 max-w-xs text-sm text-muted-foreground">
-        Nobody else sees this until reveal. You can peek at your own vault from your profile.
-      </p>
-      <button onClick={onDone} className="mt-10 min-h-11 rounded-full border border-field px-6 text-sm text-foreground hover:bg-secondary transition-colors">
-        Back to vault
-      </button>
-    </div>
-  );
+function FriendPicker({ title, ids, toggle, friends, loading }: { title: string; ids: string[]; toggle: (id: string) => void; friends?: Record<string,{ id: string; username: string }>; loading: boolean }) {
+  return <fieldset><legend className="mb-2 text-sm">{title}</legend>{loading ? <LoadingState /> : !Object.keys(friends ?? {}).length ? <p className="text-sm text-muted-foreground">No friends yet. You can start privately and share later.</p> : <div className="flex flex-wrap gap-2">{Object.values(friends ?? {}).map(p => <Button type="button" key={p.id} variant={ids.includes(p.id) ? 'default' : 'outline'} aria-pressed={ids.includes(p.id)} onClick={() => toggle(p.id)}>@{p.username}</Button>)}</div>}</fieldset>;
 }

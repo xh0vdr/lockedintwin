@@ -1,180 +1,41 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { TopBar } from "@/components/TopBar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
-import { SealedTile } from "@/components/SealedTile";
-import { GoalChip } from "@/components/GoalChip";
-import { Flame } from "lucide-react";
-import { useGoals, useMyGoals, useMyProfile, useProfiles } from "@/lib/api/goals";
-import { useFeedPosts, useGoalPostCounts, usePostReactions } from "@/lib/api/posts";
-import { useFriendIds } from "@/lib/api/friends";
-import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/useAuth";
-import { DailyFeed } from "@/components/DailyFeed";
-import { PullToRefresh } from "@/components/PullToRefresh";
-
-export const Route = createFileRoute("/")({
-  component: Vault,
-  head: () => ({
-    meta: [
-      { title: "Vault — Your sealed goals & drops" },
-      { name: "description", content: "Browse active locks, fresh seals, and track your streak on LOCKEDIN. Post to commit, not perform." },
-      { property: "og:title", content: "Vault — Your sealed goals & drops" },
-      { property: "og:description", content: "Browse active locks, fresh seals, and track your streak on LOCKEDIN. Post to commit, not perform." },
-      { property: "og:url", content: "https://vault-drop-time.lovable.app/" },
-    ],
-    links: [
-      { rel: "canonical", href: "https://vault-drop-time.lovable.app/" },
-    ],
-  }),
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { TopBar } from '@/components/TopBar';
+import { CommitmentCard } from '@/components/CommitmentCard';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { Button } from '@/components/ui/button';
+import { DailyFeed } from '@/components/DailyFeed';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { useGoals, useMyProfile, useProfiles } from '@/lib/api/goals';
+import { useGoalPostCounts, useGoalLatestSeals } from '@/lib/api/posts';
+import { useServerClock } from '@/hooks/useServerClock';
+import { useAuth } from '@/hooks/useAuth';
+import { commitmentState, needsCheckin } from '@/lib/domain/commitment';
+import { useVaultSummary } from '@/lib/api/drafts';
+export const Route = createFileRoute('/')({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => typeof s['tab'] === 'string' ? { tab: s['tab'] } : {}, component: Vault,
+  head: () => ({ meta: [{ title: 'Vault — LOCKEDIN' }, { name: 'description', content: 'Your commitments, the work in progress and the next meaningful action.' }, { property: 'og:title', content: 'Your personal Vault — LOCKEDIN' }, { property: 'og:description', content: 'Post to commit, not to perform.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }),
 });
-
-type FeedTab = "seals" | "daily";
-
 function Vault() {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  const [tab, setTab] = useState<FeedTab>("seals");
-  const myProfile = useMyProfile();
-  const goals = useGoals();
-  const myGoals = useMyGoals();
-  const posts = useFeedPosts();
-  const counts = useGoalPostCounts();
-  const friendIds = useFriendIds();
-  const friendSet = new Set(friendIds.data);
-
-  // Vault shows your own seals + your accepted friends' seals.
-  const visiblePosts = (posts.data ?? []).filter(
-    (p) => p.user_id === user?.id || friendSet.has(p.user_id)
-  );
-  const postIds = visiblePosts.map((p) => p.id);
-  const reactions = usePostReactions(postIds);
-  const userIds = visiblePosts.map((p) => p.user_id);
-  const profiles = useProfiles(userIds);
-
-  const goalById = new Map((goals.data ?? []).map((g) => [g.id, g]));
-
-  const handleRefresh = async () => {
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["feed-posts"] }),
-      qc.invalidateQueries({ queryKey: ["goals"] }),
-      qc.invalidateQueries({ queryKey: ["goal-post-counts"] }),
-      qc.invalidateQueries({ queryKey: ["daily-feed"] }),
-      qc.invalidateQueries({ queryKey: ["daily-today"] }),
-      qc.invalidateQueries({ queryKey: ["friend-requests", user?.id] }),
-      qc.invalidateQueries({ queryKey: ["my-profile", user?.id] }),
-    ]);
-  };
-
-  return (
-    <div>
-      <PullToRefresh onRefresh={handleRefresh} />
-      <TopBar
-        title="Lockedin"
-        subtitle="the vault"
-        right={
-          <div className="flex items-center gap-2">
-
-            <div className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1">
-              <Flame className="h-3.5 w-3.5 text-accent" />
-              <span className="font-mono text-xs tabular-nums">{myProfile.data?.streak ?? 0}</span>
-            </div>
-          </div>
-        }
-      />
-
-      <section className="px-5 pt-6">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="label-section">Active locks</h2>
-          <span className="font-mono text-xs text-muted-foreground">{myGoals.data.length} live</span>
-        </div>
-        {myGoals.data.length === 0 ? (
-          <EmptyState message="No locks yet. Tap Seal below to start one." />
-        ) : (
-          <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 scrollbar-none">
-            {myGoals.data.map((g) => (
-              <GoalChip key={g.id} goal={g} username={myProfile.data?.username} sealedCount={counts.data?.[g.id] ?? 0} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="mt-7 px-5 pb-6">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="label-section">
-            {tab === "daily" ? "Daily" : "Fresh seals"}
-          </h2>
-          <div className="surface-subtle flex rounded-full p-0.5 text-xs">
-            <TabButton active={tab === "seals"} onClick={() => setTab("seals")}>
-              Seals
-            </TabButton>
-            <TabButton active={tab === "daily"} onClick={() => setTab("daily")}>
-              Daily
-            </TabButton>
-          </div>
-        </div>
-
-        {tab === "daily" ? (
-          <DailyFeed scope="friends" />
-        ) : posts.isLoading ? (
-          <div className="flex flex-col gap-4">
-            {[0, 1].map((i) => (
-              <Skeleton key={i} className="aspect-[5/6] w-full" />
-            ))}
-          </div>
-        ) : visiblePosts.length === 0 ? (
-          <EmptyState
-            message="No seals from your circle yet."
-            action={<Link
-              to="/circle"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              Find friends →
-            </Link>}
-          />
-        ) : (
-          <div className="flex flex-col gap-4">
-            {visiblePosts.map((p) => {
-              const g = goalById.get(p.goal_id);
-              if (!g) return null;
-              return (
-                <SealedTile
-                  key={p.id}
-                  post={p}
-                  goal={g}
-                  profile={profiles.data?.[p.user_id]}
-                  reactions={reactions.data?.counts[p.id] ?? { lock: 0, fire: 0, eyes: 0 }}
-                  myReactions={reactions.data?.mine[p.id] ?? new Set()}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "min-h-11 rounded-full px-4 text-sm transition-colors",
-        active ? "bg-surface-elevated text-foreground" : "text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {children}
-    </button>
-  );
+  const { user } = useAuth(); const now = useServerClock(); const qc = useQueryClient(); const search = Route.useSearch();
+  const goals = useGoals(); const profile = useMyProfile(); const summary = useVaultSummary(); const counts = useGoalPostCounts(); const latest = useGoalLatestSeals();
+  const mine = (goals.data ?? []).filter(g => g.user_id === user?.id); const active = mine.filter(g => commitmentState(g,now) === 'active');
+  const scheduled = mine.filter(g => commitmentState(g,now) === 'scheduled'); const revealed = mine.filter(g => commitmentState(g,now) === 'revealed').sort((a,b) => b.deadline.localeCompare(a.deadline));
+  const circle = (goals.data ?? []).filter(g => g.user_id !== user?.id).sort((a,b) => (latest.data?.[b.id] ?? '').localeCompare(latest.data?.[a.id] ?? ''));
+  const cards = useProfiles(circle.map(g => g.user_id)); const daily = search.tab === 'daily';
+  return <div><PullToRefresh onRefresh={async () => { await qc.invalidateQueries(); }} /><TopBar title="Vault" subtitle="Your work. Your timeline." />
+    <section className="px-5 pt-7"><p className="text-sm text-muted-foreground">{profile.data ? `Welcome back, ${profile.data.display_name || profile.data.username}.` : 'Your personal space.'}</p><h2 className="mt-2 font-display text-4xl leading-tight">Small steps.<br /><span className="text-primary">Honest receipts.</span></h2>
+      {summary.data && <p className="mt-3 text-sm text-muted-foreground">{summary.data.active} open commitment{summary.data.active === 1 ? '' : 's'} · {summary.data.seals} accepted receipts</p>}
+    </section>
+    <section className="space-y-4 px-5 pt-7"><div className="flex items-center justify-between gap-2"><h2 className="label-section">Your commitments</h2><Button asChild variant="ghost" size="sm"><Link to="/create">Start a lock →</Link></Button></div>
+      {goals.isLoading || counts.isLoading ? <LoadingState label="Loading commitments" /> : goals.isError || counts.isError ? <EmptyState message="Your commitments couldn’t load." action={<Button variant="outline" onClick={() => { goals.refetch(); counts.refetch(); }}>Try again</Button>} /> : <>
+        {!active.length && !scheduled.length && <EmptyState message={mine.length ? 'No open commitments. Revisit a reveal or begin the next chapter.' : 'Choose something that matters. Start a lock, then seal your first small step.'} action={<Button asChild><Link to="/create">Start your first commitment</Link></Button>} />}
+        <div className="grid gap-4 lg:grid-cols-2">{[...active,...scheduled].map(g => <CommitmentCard key={g.id} goal={g} now={now} mine count={counts.data?.[g.id] ?? 0} checkin={needsCheckin(g,latest.data?.[g.id],now)} />)}</div>
+        {revealed.length > 0 && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5"><p className="text-sm text-muted-foreground">A chapter is ready to revisit</p><h3 className="mt-1 font-display text-2xl">{revealed[0].title}</h3><Button asChild className="mt-3" variant="outline"><Link to="/reveal/$goalId" params={{ goalId: revealed[0].id }}>Open reveal and reflect</Link></Button></div>}
+      </>}
+    </section>
+    <section className="space-y-4 px-5 py-8"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="label-section">From your circle</h2><nav aria-label="Vault activity" className="flex gap-1 rounded-full bg-secondary p-1">{[['seals','Commitments'],['daily','Daily']].map(([tab,label]) => <Button asChild key={tab} variant={(daily ? 'daily' : 'seals') === tab ? 'default' : 'ghost'} size="sm"><Link to="/" search={{ tab }} resetScroll={false}>{label}</Link></Button>)}</nav></div>
+      {daily ? <DailyFeed scope="friends" /> : goals.isLoading || latest.isLoading ? <LoadingState label="Loading circle activity" /> : !circle.length ? <EmptyState message="No shared commitments yet. Add someone you trust to your circle." action={<Button asChild variant="outline"><Link to="/circle">Find friends</Link></Button>} /> : <div className="grid gap-4 lg:grid-cols-2">{circle.slice(0,10).map(g => <CommitmentCard key={g.id} goal={g} now={now} count={counts.data?.[g.id] ?? 0} username={cards.data?.[g.user_id]?.username} />)}</div>}
+    </section>
+  </div>;
 }

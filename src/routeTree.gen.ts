@@ -21,6 +21,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as GroupIndexRouteImport } from './routes/group.index'
 import { Route as GroupIdRouteImport } from './routes/group.$id'
+import { Route as LockIdRouteImport } from './routes/lock.$id'
 import { Route as MessagesFriendIdRouteImport } from './routes/messages_.$friendId'
 import { Route as RevealGoalIdRouteImport } from './routes/reveal.$goalId'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
@@ -88,6 +89,11 @@ const GroupIdRoute = GroupIdRouteImport.update({
   path: '/group/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LockIdRoute = LockIdRouteImport.update({
+  id: '/lock/$id',
+  path: '/lock/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MessagesFriendIdRoute = MessagesFriendIdRouteImport.update({
   id: '/messages_/$friendId',
   path: '/messages/$friendId',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/group/$id': typeof GroupIdRoute
+  '/lock/$id': typeof LockIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/group/$id': typeof GroupIdRoute
+  '/lock/$id': typeof LockIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/group/$id': typeof GroupIdRoute
+  '/lock/$id': typeof LockIdRoute
   '/messages_/$friendId': typeof MessagesFriendIdRoute
   '/reveal/$goalId': typeof RevealGoalIdRoute
   '/u/$username': typeof UUsernameRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/group/$id'
+    | '/lock/$id'
     | '/messages/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/group/$id'
+    | '/lock/$id'
     | '/messages/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sitemap.xml'
     | '/group/$id'
+    | '/lock/$id'
     | '/messages_/$friendId'
     | '/reveal/$goalId'
     | '/u/$username'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   GroupIdRoute: typeof GroupIdRoute
+  LockIdRoute: typeof LockIdRoute
   MessagesFriendIdRoute: typeof MessagesFriendIdRoute
   RevealGoalIdRoute: typeof RevealGoalIdRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GroupIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lock/$id': {
+      id: '/lock/$id'
+      path: '/lock/$id'
+      fullPath: '/lock/$id'
+      preLoaderRoute: typeof LockIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/messages_/$friendId': {
       id: '/messages_/$friendId'
       path: '/messages/$friendId'
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   GroupIdRoute: GroupIdRoute,
+  LockIdRoute: LockIdRoute,
   MessagesFriendIdRoute: MessagesFriendIdRoute,
   RevealGoalIdRoute: RevealGoalIdRoute,
   UUsernameRoute: UUsernameRoute,

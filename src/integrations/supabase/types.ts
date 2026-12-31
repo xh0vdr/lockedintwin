@@ -190,6 +190,28 @@ export type Database = {
         }
         Relationships: []
       }
+      drafts: {
+        Row: {
+          body: NonNullable<Json>
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: NonNullable<Json>
+          kind: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
@@ -922,6 +944,14 @@ export type Database = {
           vault_score: number
         }[]
       }
+      goal_post_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          goal_id: string
+          last_seal: string
+          seals: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -945,6 +975,7 @@ export type Database = {
       my_friend_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_shared_goal_ids: { Args: { _open: boolean }; Returns: string[] }
       my_teammate_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_vault_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       notify_audience: {
         Args: { _author: string; _data: Json; _goal_id: string; _type: string }
         Returns: undefined
