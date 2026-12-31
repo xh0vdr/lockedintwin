@@ -166,7 +166,7 @@ function Profile() {
               onClick={handleFreeze}
               disabled={!freeze.available || useFreeze.isPending}
               className={cn(
-                "mt-3 flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors",
+                "mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition-colors",
                 freeze.available
                   ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"
                   : "border-border bg-muted/40 text-muted-foreground",
@@ -175,10 +175,10 @@ function Profile() {
               <span className="flex items-center gap-2">
                 <Snowflake className="h-4 w-4" />
                 {freeze.available
-                  ? `Use a freeze to bring back your ${freeze.restorable}-day streak`
+                  ? `Bring back your ${freeze.restorable}-day streak`
                   : "You already used this week's freeze"}
               </span>
-              <span className="text-xs text-muted-foreground">1 / week</span>
+              <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">Uses 1 freeze</span>
             </button>
             {freezeErr && <p className="mt-2 text-sm text-destructive">{freezeErr}</p>}
           </>

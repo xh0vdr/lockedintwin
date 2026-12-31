@@ -26,10 +26,40 @@ Presentation only. No route, database, storage, authentication, API or authoriza
 - Create a lock, seal text, owner preview, create a group challenge, seal to it, friend search: passed.
 - Not exercised: a second person's view of a reveal, video and voice recording, sending messages, admin panels, real iOS and Android devices.
 
+## Batch S: trust fixes
+
+Database changes are in `drizzle/migrations/0002_trust_fixes.sql`. Every rule below must exist on the AWS server; the screens only explain it.
+
+**Rules AWS must enforce**
+- Reveal: the owner reads all own seals at any time. After the deadline, accepted friends read what the format shares: `reel` all, `final` the last by (`created_at`, `id`), `highlights` rows with `is_highlight`. Group seals: members only, never pending or declined invitees.
+- Admins never read seal content. They list seals as metadata and delete by id. The deletion log hides content fields for seals.
+- Goals and group challenges: after creation only `pinned`, `status` and `buddy_id` change, for admins too. The deadline must be in the future. Only admins delete a group challenge.
+- Seals: `created_at` comes from the server; a seal belongs to one goal or one challenge; each file must be the author's own, already uploaded, and cannot be replaced or removed once attached.
+- Score, streak, freeze and last-seal values change only on the server or by an admin.
+- Freeze: restores `lost_streak` if lost within 7 days, uses a bonus freeze first, else one per 7 days, and moves `last_seal_date` to yesterday at the earliest. It adds no seals.
+- Messages: the receiver may change `read_at` only.
+- The name "admin" grants nothing. Roles are given in `user_roles`.
+- Daily photos: signed links (1 hour) for the owner, friends and admins.
+
+**New data:** `sealed_posts.is_highlight`, `profiles.lost_streak`, `profiles.streak_lost_at`, table `push_queue` (server only). Functions: `is_seal_in_reveal`, `set_seal_highlight`, `admin_delete_seal`, `admin_deletion_log`.
+
+**Alerts:** the database stores an alert, adds a one-time ticket to `push_queue` and calls `/api/public/hooks/send-push`, which deletes the ticket before sending. `src/lib/web-push.server.ts` replaces the `web-push` package, which cannot run on the published server. Hourly reminders use Lovable's managed scheduler; AWS needs its own (EventBridge or similar). `CRON_SECRET` is no longer used.
+
+**Client:** `src/lib/domain/reveal.ts` and `streak.ts` mirror the server rules and have tests. `useAuth` clears loaded data when the account changes and removes the device's alerts on logout.
+
+**Test results**
+- Dry run in the database as owner, friend, stranger and admin: every rule above passed.
+- In a browser with temporary accounts: choosing highlights, freeze, sealing with a photo, friend and stranger reveal, admin list, removal and log, group member and declined invitee, daily photo link, two accounts on one open page.
+- Alert sending ran in a copy of the published server's runtime; Google's service accepted the keys (it answered "device expired" for a made-up device).
+- Not exercised: an alert arriving on a real phone, reminders on the published site.
+
+**To do when publishing:** make the `daily-posts` bucket private straight after the new version is live. The older version shows these photos through public links and would lose them.
+
+**Found, not changed:** admins can read private messages; reactions and comments can be added by anyone who knows a post's id (Batch 5).
+
 **Known limitations, by planned batch**
-- S: reveal formats enforced only on screen; deadlines editable through the API; push alerts rejected; data kept after logout.
 - 2: six navigation items; nested screens are not highlighted; phone-width desktop.
 - 3: expired commitments counted as live; empty messages can appear while loading; hand-built form fields not yet using `Field`.
-- 4: reveal tap zones cover media controls; Highlights cannot be chosen.
+- 4: reveal tap zones cover media controls.
 - 6: weekly calendar drawn from streak length; login fields lack visible labels.
 - 7: small inline links and comment controls in the Daily feed are below 44px.
