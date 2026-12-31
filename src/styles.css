@@ -30,70 +30,73 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-danger: var(--danger);
   --color-success: var(--success);
-  --color-info: var(--info);
-  --color-gold: var(--gold);
+  --color-warning: var(--warning);
+  --color-field: var(--field);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-surface-raised: var(--surface-raised);
   --color-surface-secondary: var(--surface-secondary);
-  --color-border-active: var(--border-active);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-tertiary: var(--text-tertiary);
+  --color-surface-elevated: var(--surface-elevated);
+  --shadow-float: var(--elevation-float);
   --font-display: "Instrument Serif", "Times New Roman", Georgia, serif;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", "Menlo", monospace;
 }
 
-/* LOCKEDIN — refined dark system. Pure black shell, green accent. */
+/* LOCKEDIN 2.0 tokens: warm near-black, copper for action and brand.
+   Text tokens hold 4.5:1 and --field / icons 3:1 on every surface below. */
 :root, .dark {
   --radius: 0.75rem;
 
-  /* Surfaces */
-  --background: oklch(0.06 0 0);            /* #0A0A0A app shell */
-  --surface-raised: oklch(0.10 0 0);        /* #0F0F0F cards, modals */
-  --surface-secondary: oklch(0.13 0 0);     /* #131313 hover/selected */
-  --foreground: oklch(1 0 0);               /* #FFFFFF */
+  /* Surfaces, back to front */
+  --background: oklch(0.145 0.004 60);
+  --surface-raised: oklch(0.18 0.005 60);
+  --surface-secondary: oklch(0.215 0.006 60);
+  --surface-elevated: oklch(0.25 0.007 60);
 
   --card: var(--surface-raised);
   --card-foreground: var(--foreground);
-  --popover: var(--surface-raised);
+  --popover: var(--surface-secondary);
   --popover-foreground: var(--foreground);
-
-  /* Text */
-  --text-secondary: oklch(0.71 0 0);        /* #999999 */
-  --text-tertiary: oklch(0.43 0 0);         /* #555555 */
-  --muted: var(--surface-secondary);
-  --muted-foreground: var(--text-secondary);
-
-  /* Borders */
-  --border: oklch(0.18 0 0);                /* #1A1A1A */
-  --border-active: oklch(0.25 0 0);         /* #2A2A2A */
-  --input: var(--surface-raised);
-
-  /* Accents — warm subtle brown */
-  --primary: oklch(0.62 0.07 55);           /* muted bronze/brown */
-  --primary-foreground: oklch(0.97 0.01 80); /* warm off-white text */
-  --success: oklch(0.70 0.10 150);          /* sage green for success states */
-  --info: oklch(0.68 0.09 240);             /* muted slate-blue */
-  --destructive: oklch(0.58 0.16 25);       /* muted terracotta */
-  --destructive-foreground: oklch(0.97 0.01 80);
-  --danger: var(--destructive);
-  --gold: oklch(0.86 0.16 88);              /* #FFD700 */
-
   --secondary: var(--surface-secondary);
   --secondary-foreground: var(--foreground);
+  --muted: var(--surface-secondary);
+
+  /* Text */
+  --foreground: oklch(0.96 0.008 80);
+  --muted-foreground: oklch(0.77 0.012 70);
+  --subtle-foreground: oklch(0.68 0.012 70);
+
+  /* Lines: --border separates, --field outlines anything you can type in or toggle */
+  --border: oklch(0.29 0.008 60);
+  --field: oklch(0.55 0.02 60);
+  --input: var(--surface-raised);
+
+  /* Copper: actions, selection, brand, focus */
+  --primary: oklch(0.665 0.08 55);
+  --primary-foreground: oklch(0.17 0.015 55);
   --accent: var(--primary);
   --accent-foreground: var(--primary-foreground);
-  --ring: var(--primary);
-}
+  --ring: oklch(0.9 0.05 75);
 
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  /* Status: success = confirmed, warning = deadline near, destructive = failure or removal */
+  --success: oklch(0.76 0.11 150);
+  --warning: oklch(0.82 0.13 75);
+  --destructive: oklch(0.7 0.16 25);
+  --destructive-foreground: oklch(0.17 0.02 25);
+
+  --elevation-float: 0 12px 32px -12px oklch(0 0 0 / 0.7);
+}
 
 @layer base {
   * { border-color: var(--color-border); }
   html {
     color-scheme: dark;
-    scroll-behavior: smooth;
+  }
+  /* Anything reachable by keyboard shows where it is. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
   }
   body {
     background-color: var(--color-background);
@@ -105,55 +108,49 @@
   }
   .font-display { font-family: var(--font-display); }
   .font-mono { font-family: var(--font-mono); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Heading above a section or a form field */
+@utility label-section {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+/* Small supporting line: category, time, count */
+@utility label-meta {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+/* Comfortable touch target for icon-only controls */
+@utility tap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
 }
 
 @layer utilities {
-  /* ── Typography presets ────────────────────────────────────────── */
-  .text-display {
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-  }
-  .text-display-hero { font-size: 2rem; }       /* 32px */
-  .text-display-section { font-size: 1.5rem; }  /* 24px */
-  .text-display-card { font-size: 1.25rem; }    /* 20px */
-
-  .text-body {
-    font-family: var(--font-sans);
-    font-weight: 400;
-    line-height: 1.5;
-    letter-spacing: 0;
-  }
-  .text-body-sm { font-size: 0.875rem; line-height: 1.5; }   /* 14px */
-  .text-body-xs { font-size: 0.75rem;  line-height: 1.5; }   /* 12px */
-
-  .text-mono-data {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    font-size: 0.75rem;
-    color: var(--color-text-tertiary);
-  }
-
-  .text-label {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: 0.6875rem;          /* 11px */
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--color-text-tertiary);
-  }
-
   /* ── Safe-area helpers (notch / home indicator) ───────────────── */
   .safe-top    { padding-top: env(safe-area-inset-top); }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   .safe-x {
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-  }
-  .pb-nav {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
   }
 
   /* ── Surfaces (back-compat with existing components) ──────────── */

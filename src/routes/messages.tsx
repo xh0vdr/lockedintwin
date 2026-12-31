@@ -45,7 +45,7 @@ function MessagesPage() {
         {(convos.data ?? []).length === 0 && friendsWithoutConvo.length === 0 ? (
           <div className="surface-subtle rounded-2xl px-4 py-10 text-center">
             <MessageSquare className="mx-auto h-5 w-5 text-muted-foreground" />
-            <p className="mt-3 text-[12px] text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               Add friends first — you can only DM your circle.
             </p>
           </div>
@@ -64,14 +64,14 @@ function MessagesPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="truncate text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-[10px] text-muted-foreground">{formatWhen(c.last.created_at)}</div>
+                      <div className="text-xs text-muted-foreground">{formatWhen(c.last.created_at)}</div>
                     </div>
-                    <div className="mt-0.5 truncate text-[12px] text-muted-foreground">
+                    <div className="mt-0.5 truncate text-sm text-muted-foreground">
                       {c.last.body}
                     </div>
                   </div>
                   {c.unread > 0 && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
                       {c.unread}
                     </span>
                   )}
@@ -81,7 +81,7 @@ function MessagesPage() {
 
             {friendsWithoutConvo.length > 0 && (
               <>
-                <h3 className="mt-6 mb-1 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                <h3 className="mt-6 mb-1 label-section">
                   Start a chat
                 </h3>
                 {friendsWithoutConvo.map((id) => {

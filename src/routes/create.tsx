@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
-import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video } from "lucide-react";
+import { Lock, Camera, FileText, Plus, Loader2, Mic, Square, Trash2, Play, Pause, Video, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/connection-error";
@@ -117,7 +117,7 @@ function Create() {
       <div className="px-5 pt-5">
         {step === "choose" && (
           <div className="flex flex-col gap-3">
-            <p className="text-[12px] text-muted-foreground">Add to an existing lock or start a new one.</p>
+            <p className="text-sm text-muted-foreground">Add to an existing lock or start a new one.</p>
             {myGoals.data
               .filter(g => new Date(g.deadline).getTime() > Date.now())
               .map(g => (
@@ -127,7 +127,7 @@ function Create() {
                 className="surface flex items-center justify-between rounded-2xl px-4 py-4 text-left transition-colors hover:border-foreground/40"
               >
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="label-meta">{g.category}</div>
                   <div className="mt-0.5 font-display text-xl leading-tight">{g.title}</div>
                 </div>
               </button>
@@ -147,7 +147,7 @@ function Create() {
               <input
                 value={title} onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ship my portfolio…"
-                className="w-full rounded-lg border border-border bg-input px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-foreground"
+                className="w-full rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
               />
             </Field>
             <Field label="Category">
@@ -155,14 +155,14 @@ function Create() {
                 {categories.map((c) => (
                   <button key={c} onClick={() => setCat(c)}
                     className={cn(
-                      "rounded-full border px-3 py-1.5 text-[11px] transition-colors",
-                      cat === c ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+                      "min-h-11 rounded-full border px-4 text-sm transition-colors",
+                      cat === c ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
                     )}>{c}</button>
                 ))}
               </div>
             </Field>
             <Field label={`Deadline · ${days} day${days === 1 ? "" : "s"}`}>
-              <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-foreground" />
+              <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-primary min-h-11" />
             </Field>
             <Field label="Reveal format">
               <div className="flex flex-col gap-2">
@@ -170,15 +170,15 @@ function Create() {
                   <button key={f.id} onClick={() => setFmt(f.id)}
                     className={cn(
                       "rounded-xl border px-4 py-3 text-left transition-colors",
-                      fmt === f.id ? "border-foreground bg-foreground/5" : "border-border"
+                      fmt === f.id ? "border-primary bg-primary/10" : "border-border"
                     )}>
                     <div className="text-sm font-medium">{f.label}</div>
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">{f.desc}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{f.desc}</div>
                   </button>
                 ))}
               </div>
             </Field>
-            {err && <p className="text-[12px] text-destructive">{err}</p>}
+            {err && <p className="text-sm text-destructive">{err}</p>}
             <button disabled={!title || createGoal.isPending} onClick={handleCreateGoal}
               className="flex items-center justify-center gap-2 rounded-xl bg-primary py-4 text-sm font-medium text-primary-foreground disabled:opacity-40">
               {createGoal.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -190,7 +190,7 @@ function Create() {
         {step === "post" && (
           <div className="flex flex-col gap-5">
             <div className="surface rounded-2xl px-4 py-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="label-meta">
                 {challengeId ? "Sealing for team" : "Sealing for"}
               </div>
               <div className="mt-0.5 font-display text-lg leading-tight">
@@ -200,7 +200,7 @@ function Create() {
               </div>
             </div>
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Combine photos, text, and a voice note in one seal. Anything you add stays sealed until reveal.
             </p>
 
@@ -270,11 +270,11 @@ function Create() {
                         className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                       >
                         <Plus className="h-5 w-5" />
-                        <span className="text-[10px]">add</span>
+                        <span className="text-xs">Add</span>
                       </button>
                     )}
                   </div>
-                  <p className="text-center text-[11px] text-muted-foreground">{files.length}/10 sealed</p>
+                  <p className="text-center text-xs text-muted-foreground">{files.length}/10 sealed</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
@@ -284,7 +284,7 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
                   >
                     <Camera className="h-7 w-7" strokeWidth={1.6} />
-                    <span className="text-[11px] font-medium">Shoot photo</span>
+                    <span className="text-xs font-medium">Shoot photo</span>
                   </button>
                   <button
                     type="button"
@@ -292,7 +292,7 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-foreground/40 bg-foreground/5 text-foreground transition-colors hover:bg-foreground/10"
                   >
                     <Video className="h-7 w-7" strokeWidth={1.6} />
-                    <span className="text-[11px] font-medium">Record video</span>
+                    <span className="text-xs font-medium">Record video</span>
                   </button>
                   <button
                     type="button"
@@ -300,7 +300,7 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                   >
                     <FileText className="h-7 w-7" strokeWidth={1.4} />
-                    <span className="text-[11px]">Pick photo</span>
+                    <span className="text-xs">Pick photo</span>
                   </button>
                   <button
                     type="button"
@@ -308,7 +308,7 @@ function Create() {
                     className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
                   >
                     <Video className="h-7 w-7" strokeWidth={1.4} />
-                    <span className="text-[11px]">Pick video</span>
+                    <span className="text-xs">Pick video</span>
                   </button>
                 </div>
               )}
@@ -321,7 +321,7 @@ function Create() {
                 value={textContent} onChange={(e) => setTextContent(e.target.value)}
                 placeholder="What's the receipt?"
                 rows={4}
-                className="w-full resize-none rounded-lg border border-border bg-input px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+                className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
               />
             </Field>
 
@@ -335,18 +335,18 @@ function Create() {
                 value={caption} onChange={(e) => setCaption(e.target.value)}
                 placeholder="Future-me will read this at reveal…"
                 rows={2}
-                className="w-full resize-none rounded-lg border border-border bg-input px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+                className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
               />
             </Field>
 
-            {err && <p className="text-[12px] text-destructive">{err}</p>}
+            {err && <p className="text-sm text-destructive">{err}</p>}
 
             <button onClick={handleSeal} disabled={createPost.isPending}
               className="flex items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-medium text-primary-foreground transition active:scale-[0.99] disabled:opacity-50">
               {createPost.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" strokeWidth={2} />}
               Seal it
             </button>
-            <p className="text-center text-[11px] text-muted-foreground">
+            <p className="text-center text-xs text-muted-foreground">
               Once sealed you can't edit, delete, or preview from the feed.
             </p>
           </div>
@@ -359,7 +359,7 @@ function Create() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="mb-2 label-section">{label}</div>
       {children}
     </div>
   );
@@ -386,17 +386,17 @@ function MediaPreview({ file, onRemove }: { file: File; onRemove: () => void }) 
         <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" />
       )}
       {isVideo && (
-        <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-foreground backdrop-blur">
-          video
+        <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-xs text-foreground backdrop-blur">
+          Video
         </div>
       )}
       <button
         type="button"
         onClick={onRemove}
-        className="absolute right-1 top-1 z-10 rounded-full bg-background/80 px-1.5 text-[10px] text-foreground backdrop-blur"
+        className="tap absolute right-0 top-0 z-10 text-foreground"
         aria-label="Remove"
       >
-        ×
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-background/80"><X className="h-4 w-4" /></span>
       </button>
     </div>
   );
@@ -473,16 +473,16 @@ function VoiceRecorder({ value, onChange }: { value: Blob | null; onChange: (b: 
         <button
           type="button"
           onClick={toggle}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground"
           aria-label={playing ? "Pause" : "Play"}
         >
           {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </button>
-        <div className="flex-1 text-[11px] text-muted-foreground">Voice note ready · sealed at upload</div>
+        <div className="flex-1 text-xs text-muted-foreground">Voice note ready · sealed at upload</div>
         <button
           type="button"
           onClick={clear}
-          className="rounded-full p-2 text-muted-foreground hover:text-destructive"
+          className="tap rounded-full text-muted-foreground hover:text-destructive"
           aria-label="Remove voice note"
         >
           <Trash2 className="h-4 w-4" />
@@ -509,7 +509,7 @@ function VoiceRecorder({ value, onChange }: { value: Blob | null; onChange: (b: 
         {recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
         {recording ? `Recording… ${formatTime(elapsed)} · tap to stop` : "Record voice note"}
       </button>
-      {error && <p className="text-[12px] text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }
@@ -525,10 +525,10 @@ function SealedConfirmation({ onDone }: { onDone: () => void }) {
     <div className="flex min-h-[80vh] flex-col items-center justify-center px-5 text-center">
       <Lock className="h-20 w-20 text-foreground animate-pulse-soft" strokeWidth={1} />
       <h1 className="mt-8 font-display text-5xl leading-none">Sealed.</h1>
-      <p className="mt-4 max-w-xs text-[12px] text-muted-foreground">
+      <p className="mt-4 max-w-xs text-sm text-muted-foreground">
         Nobody else sees this until reveal. You can peek at your own vault from your profile.
       </p>
-      <button onClick={onDone} className="mt-10 rounded-full border border-border px-6 py-2.5 text-sm text-foreground hover:bg-foreground hover:text-background transition-colors">
+      <button onClick={onDone} className="mt-10 min-h-11 rounded-full border border-field px-6 text-sm text-foreground hover:bg-secondary transition-colors">
         Back to vault
       </button>
     </div>

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
+import { EmptyState } from "@/components/ui/state";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
 import { Zap, Unlock, X, Check } from "lucide-react";
@@ -59,8 +60,8 @@ function Drops() {
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-[11px] transition-colors",
-              filter === f ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+              "min-h-11 rounded-full border px-4 text-sm transition-colors",
+              filter === f ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
             )}
           >
             {f}
@@ -70,9 +71,9 @@ function Drops() {
 
       {filter === "Soon" && (
         <section className="px-5 pt-6">
-          <h2 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Dropping soon</h2>
+          <h2 className="mb-3 label-section">Dropping soon</h2>
           <div className="flex flex-col gap-2">
-            {upcoming.length === 0 && <Empty msg="Nothing scheduled." />}
+            {upcoming.length === 0 && <EmptyState message="Nothing scheduled." />}
             {upcoming.map(g => {
               const u = profiles.data?.[g.user_id];
               return (
@@ -81,7 +82,7 @@ function Drops() {
                     <Avatar name={u?.username} size="sm" />
                     <div>
                       <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
-                      <div className="text-[11px] text-muted-foreground">{g.title}</div>
+                      <div className="text-xs text-muted-foreground">{g.title}</div>
                     </div>
                   </div>
                   <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
@@ -95,13 +96,13 @@ function Drops() {
       {filter === "Just Unlocked" && (
         <section className="px-5 pt-6">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Just unlocked</h2>
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse-soft" /> live
+            <h2 className="label-section">Just unlocked</h2>
+            <span className="flex items-center gap-1.5 label-meta">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse-soft" /> Live
             </span>
           </div>
           <div className="flex flex-col gap-3">
-            {unlocked.length === 0 && <Empty msg="No reveals yet." />}
+            {unlocked.length === 0 && <EmptyState message="No reveals yet." />}
             {unlocked.map(g => {
               const u = profiles.data?.[g.user_id];
               const c = counts.data?.[g.id] ?? 0;
@@ -115,8 +116,8 @@ function Drops() {
                     <div className="absolute inset-0 grid-noise opacity-40" />
                     <div className="relative flex h-full flex-col items-center justify-center gap-3">
                       <Icon className={cn("h-9 w-9", won ? "text-foreground" : "text-destructive")} strokeWidth={1.4} />
-                      <div className={cn("text-[11px] uppercase tracking-[0.3em]", won ? "text-muted-foreground" : "text-destructive")}>
-                        {won ? "vault opened" : "goal missed"}
+                      <div className={cn("text-xs", won ? "text-muted-foreground" : "text-destructive")}>
+                        {won ? "Vault opened" : "Goal missed"}
                       </div>
                     </div>
                   </div>
@@ -125,10 +126,10 @@ function Drops() {
                       <Avatar name={u?.username} size="sm" />
                       <div>
                         <div className="text-sm font-medium">@{u?.username ?? "…"}</div>
-                        <div className="text-[11px] text-muted-foreground">{g.title}</div>
+                        <div className="text-xs text-muted-foreground">{g.title}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       {won && <Check className="h-3 w-3" />}
                       <span>{c} posts</span>
                     </div>
@@ -144,10 +145,3 @@ function Drops() {
   );
 }
 
-function Empty({ msg }: { msg: string }) {
-  return (
-    <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
-      <p className="text-[12px] text-muted-foreground">{msg}</p>
-    </div>
-  );
-}

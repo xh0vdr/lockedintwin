@@ -13,6 +13,7 @@ import {
   Trash2,
   MessageCircle,
 } from "lucide-react";
+import { LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
 import { fetchRevealedGoal } from "@/lib/reveal.functions";
 import {
@@ -51,7 +52,7 @@ function RevealScreen() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
-        loading…
+        <LoadingState label="Opening the reveal" />
       </div>
     );
   }
@@ -100,15 +101,15 @@ function RevealScreen() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/80 px-4 py-3 backdrop-blur">
-        <Link to="/" className="rounded-full border border-border p-2 text-muted-foreground">
+        <Link to="/" className="tap rounded-full border border-border text-muted-foreground">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="flex items-center gap-2.5">
           <Avatar name={profile?.username} url={profile?.avatar_url} size="sm" />
           <div className="text-left">
             <div className="text-sm font-medium leading-tight">@{profile?.username ?? "…"}</div>
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-              {goal.category} · revealed
+            <div className="label-meta">
+              {goal.category} · {data.locked ? "sealed" : "revealed"}
             </div>
           </div>
         </div>
@@ -116,7 +117,7 @@ function RevealScreen() {
           <button
             onClick={() => togglePin.mutate({ goalId, pinned: !goal.pinned })}
             className={cn(
-              "rounded-full border p-2 transition-colors",
+              "tap rounded-full border transition-colors",
               goal.pinned
                 ? "border-primary/60 bg-primary/15 text-primary"
                 : "border-border text-muted-foreground",
@@ -144,19 +145,19 @@ function RevealScreen() {
 
       <div className="px-5 pt-3">
         <h1 className="font-display text-3xl leading-tight">{goal.title}</h1>
-        {goal.why && <p className="mt-1 text-[12px] text-muted-foreground">&ldquo;{goal.why}&rdquo;</p>}
+        {goal.why && <p className="mt-1 text-sm text-muted-foreground">&ldquo;{goal.why}&rdquo;</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {goal.pinned && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">
-              <Pin className="h-3 w-3" /> pinned
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-primary">
+              <Pin className="h-3 w-3" /> Pinned
             </span>
           )}
-          <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-            {format === "final" ? "final drop" : format === "highlights" ? "highlights" : "full reel"}
+          <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 label-meta">
+            {format === "final" ? "Final Drop" : format === "highlights" ? "Highlights" : "Full reel"}
           </span>
         </div>
         {data.locked && data.isOwner && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-[11px] text-foreground/90">
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground/90">
             <Lock className="h-3.5 w-3.5 text-primary" />
             Only you can see this — sealed until reveal.
           </div>
@@ -187,7 +188,7 @@ function RevealScreen() {
                 <div className="flex h-16 w-16 items-center justify-center rounded-full border border-foreground/30 bg-foreground/5">
                   <MessageCircle className="h-7 w-7 text-foreground" strokeWidth={1.4} />
                 </div>
-                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">voice note</p>
+                <p className="label-meta">Voice note</p>
               </div>
             ) : current.caption ? (
               <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
@@ -227,8 +228,8 @@ function RevealScreen() {
 
           <div className="mt-3">
             {current.caption && <p className="text-sm text-foreground">{current.caption}</p>}
-            <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
-              sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
+            <p className="mt-1 label-meta">
+              Sealed {new Date(current.created_at).toLocaleDateString()} · {idx + 1}/{total}
             </p>
           </div>
 
@@ -238,16 +239,16 @@ function RevealScreen() {
             <button
               onClick={prev}
               disabled={idx === 0}
-              className="flex items-center gap-1 text-[11px] disabled:opacity-30"
+              className="flex min-h-11 items-center gap-1 text-sm disabled:opacity-40"
             >
-              <ChevronUp className="h-3.5 w-3.5" /> prev
+              <ChevronUp className="h-3.5 w-3.5" /> Previous
             </button>
             <button
               onClick={next}
               disabled={idx >= total - 1}
-              className="flex items-center gap-1 text-[11px] disabled:opacity-30"
+              className="flex min-h-11 items-center gap-1 text-sm disabled:opacity-40"
             >
-              next <ChevronDown className="h-3.5 w-3.5" />
+              Next <ChevronDown className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -255,7 +256,7 @@ function RevealScreen() {
 
       {!data.locked && (
         <section className="mt-8 px-5">
-          <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="mb-3 flex items-center gap-2 label-section">
             <MessageCircle className="h-3.5 w-3.5" />
             Comments
             <span className="text-foreground/60">{comments.data?.length ?? 0}</span>
@@ -263,7 +264,7 @@ function RevealScreen() {
 
           <div className="flex flex-col gap-3">
             {(comments.data ?? []).length === 0 && (
-              <p className="text-[12px] text-muted-foreground">Be the first to leave a receipt.</p>
+              <p className="text-sm text-muted-foreground">Be the first to leave a receipt.</p>
             )}
             {(comments.data ?? []).map((c) => (
               <div key={c.id} className="flex items-start gap-3">
@@ -271,7 +272,7 @@ function RevealScreen() {
                 <div className="flex-1">
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-medium">@{c.author?.username ?? "user"}</span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {new Date(c.created_at).toLocaleDateString()}
                     </span>
                   </div>
@@ -280,7 +281,7 @@ function RevealScreen() {
                 {user?.id === c.user_id && (
                   <button
                     onClick={() => delComment.mutate(c.id)}
-                    className="rounded-full p-1.5 text-muted-foreground hover:text-destructive"
+                    className="tap rounded-full text-muted-foreground hover:text-destructive"
                     aria-label="Delete comment"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -296,19 +297,19 @@ function RevealScreen() {
               onChange={(e) => setDraft(e.target.value)}
               maxLength={500}
               placeholder="Drop a comment…"
-              className="flex-1 rounded-full border border-border bg-input px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground"
+              className="flex-1 rounded-full border border-field bg-input px-4 py-2.5 text-base placeholder:text-subtle-foreground focus:border-primary"
             />
             <button
               type="submit"
               disabled={!draft.trim() || addComment.isPending}
-              className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40"
+              className="tap rounded-full bg-primary text-primary-foreground disabled:opacity-40"
               aria-label="Post comment"
             >
               <Send className="h-4 w-4" />
             </button>
           </form>
           {addComment.error && (
-            <p className="mt-2 text-[12px] text-destructive">
+            <p className="mt-2 text-sm text-destructive">
               {friendlyError(addComment.error)}
             </p>
           )}
@@ -376,7 +377,7 @@ function PostImages({ urls }: { urls: string[] }) {
             className="absolute right-1/4 top-0 z-10 h-full w-1/4"
             aria-label="Next image"
           />
-          <div className="absolute right-2 top-2 z-10 rounded-full bg-background/70 px-2 py-0.5 text-[10px] tabular-nums text-foreground backdrop-blur">
+          <div className="absolute right-2 top-2 z-10 rounded-full bg-background/70 px-2 py-0.5 text-xs tabular-nums text-foreground backdrop-blur">
             {i + 1}/{n}
           </div>
         </>

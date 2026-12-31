@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { TopBar } from "@/components/TopBar";
+import { EmptyState } from "@/components/ui/state";
 import { Flame, Trophy, Lock, LogOut, Check, Shield, Snowflake, Camera, Loader2, Pin, Gift } from "lucide-react";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { Avatar } from "@/components/Avatar";
@@ -65,7 +66,7 @@ function Profile() {
         title="Profile"
         subtitle={profile.data ? `@${profile.data.username}` : "…"}
         right={
-          <button onClick={signOut} className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground">
+          <button onClick={signOut} className="tap rounded-full border border-border text-muted-foreground hover:text-foreground">
             <LogOut className="h-4 w-4" />
           </button>
         }
@@ -106,14 +107,14 @@ function Profile() {
         </div>
 
         {/* Hero session card */}
-        <div className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-[var(--color-surface-raised)] px-6 py-7">
+        <div className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-card px-6 py-7">
           <div
             className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full opacity-60 blur-3xl"
             style={{ background: "radial-gradient(circle, color-mix(in oklab, var(--color-primary) 35%, transparent), transparent 70%)" }}
             aria-hidden
           />
           <div className="relative">
-            <div className="text-label">Today's vault</div>
+            <div className="label-section">Today's vault</div>
             <div className="mt-4 flex items-baseline gap-1">
               <span className="font-display text-7xl leading-none tracking-tight text-foreground">
                 {profile.data?.streak ?? 0}
@@ -125,7 +126,7 @@ function Profile() {
             <div className="my-6 h-px w-full bg-border" />
 
             <div className="flex items-center justify-between">
-              <span className="text-label">Weekly streak</span>
+              <span className="label-section">Weekly streak</span>
               <span className="flex items-center gap-1.5 font-mono text-xs text-primary">
                 <Flame className="h-3.5 w-3.5" />
                 {profile.data?.streak ?? 0} days
@@ -142,8 +143,8 @@ function Profile() {
                       "flex h-10 flex-1 items-center justify-center rounded-xl text-xs font-medium transition-all",
                       filled
                         ? "bg-primary text-primary-foreground shadow-[0_0_18px_-4px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
-                        : "border border-border bg-[var(--color-surface-secondary)] text-muted-foreground",
-                      filled && isToday && "ring-2 ring-primary/40 ring-offset-2 ring-offset-[var(--color-surface-raised)]",
+                        : "border border-border bg-secondary text-muted-foreground",
+                      filled && isToday && "ring-2 ring-primary/40 ring-offset-2 ring-offset-card",
                     )}
                   >
                     {d}
@@ -156,9 +157,9 @@ function Profile() {
 
         {/* Stat tiles */}
         <div className="mt-3 grid grid-cols-3 gap-3">
-          <BigStat value={String(active.length)} label="active locks" />
-          <BigStat value={String(totalSealed)} label="total seals" />
-          <BigStat value={(profile.data?.vault_score ?? 0).toLocaleString()} label="vault score" accent />
+          <BigStat value={String(active.length)} label="Active locks" />
+          <BigStat value={String(totalSealed)} label="Total seals" />
+          <BigStat value={(profile.data?.vault_score ?? 0).toLocaleString()} label="Vault score" accent />
         </div>
 
         {(profile.data?.streak ?? 0) === 0 && (
@@ -177,9 +178,9 @@ function Profile() {
                 <Snowflake className="h-4 w-4" />
                 {freezeAvailable ? "Streak ended — use freeze to save it" : "Freeze used this week"}
               </span>
-              <span className="text-[11px] text-muted-foreground">1 / week</span>
+              <span className="text-xs text-muted-foreground">1 / week</span>
             </button>
-            {freezeErr && <p className="mt-2 text-[12px] text-destructive">{freezeErr}</p>}
+            {freezeErr && <p className="mt-2 text-sm text-destructive">{freezeErr}</p>}
           </>
         )}
 
@@ -189,7 +190,7 @@ function Profile() {
               <Gift className="h-4 w-4 text-primary" />
               {profile.data?.bonus_freezes} bonus freeze{profile.data?.bonus_freezes !== 1 ? 's' : ''} available
             </span>
-            <span className="text-[11px] text-muted-foreground">from admin</span>
+            <span className="text-xs text-muted-foreground">from admin</span>
           </div>
         )}
       </section>
@@ -201,7 +202,7 @@ function Profile() {
 
       {pinned.length > 0 && (
         <section className="mt-8 px-5">
-          <h3 className="mb-3 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <h3 className="mb-3 flex items-center gap-1.5 label-section">
 
 
             <Pin className="h-3 w-3" /> Pinned
@@ -215,9 +216,9 @@ function Profile() {
                 className="surface flex items-center justify-between rounded-2xl border-primary/40 px-4 py-3 transition-colors hover:border-foreground/40"
               >
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-primary">{g.category}</div>
+                  <div className="text-xs text-primary">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
                 </div>
                 <Pin className="h-4 w-4 text-primary" />
               </Link>
@@ -227,9 +228,9 @@ function Profile() {
       )}
 
       <section className="mt-8 px-5">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">In progress</h3>
+        <h3 className="mb-3 label-section">In progress</h3>
         {active.length === 0 ? (
-          <Empty msg="No active locks." />
+          <EmptyState message="No active locks." />
         ) : (
           <div className="flex flex-col gap-2">
             {active.map(g => (
@@ -238,9 +239,9 @@ function Profile() {
                 className="surface flex items-center justify-between rounded-2xl px-4 py-3"
               >
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="label-meta">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed · locked until reveal</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{counts.data?.[g.id] ?? 0} sealed · locked until reveal</div>
                 </div>
                 <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
               </div>
@@ -250,9 +251,9 @@ function Profile() {
       </section>
 
       <section className="mt-8 px-5">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Revealed</h3>
+        <h3 className="mb-3 label-section">Revealed</h3>
         {revealed.length === 0 ? (
-          <Empty msg="Nothing revealed yet." />
+          <EmptyState message="Nothing revealed yet." />
         ) : (
           <div className="flex flex-col gap-2">
             {revealed.map(g => (
@@ -263,12 +264,12 @@ function Profile() {
                 className="surface flex items-center justify-between rounded-2xl px-4 py-3 transition-colors hover:border-foreground/40"
               >
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="label-meta">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{counts.data?.[g.id] ?? 0} posts unlocked</div>
                 </div>
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Check className="h-3 w-3" /> open
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Check className="h-3 w-3" /> Open
                 </span>
               </Link>
             ))}
@@ -286,7 +287,7 @@ function Profile() {
               <Shield className="h-4 w-4 text-primary" />
               Admin console
             </span>
-            <span className="text-[11px] text-muted-foreground">manage everything →</span>
+            <span className="text-xs text-muted-foreground">manage everything →</span>
           </Link>
         </section>
       )}
@@ -297,20 +298,12 @@ function Profile() {
   );
 }
 
-function Empty({ msg }: { msg: string }) {
-  return (
-    <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
-      <p className="text-[12px] text-muted-foreground">{msg}</p>
-    </div>
-  );
-}
-
 function Stat({ icon: Icon, label, value }: { icon: typeof Flame; label: string; value: string }) {
   return (
     <div className="surface rounded-2xl px-3 py-3">
       <Icon className="h-3.5 w-3.5 text-muted-foreground" />
       <div className="mt-2 font-display text-2xl leading-none">{value}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="mt-1 label-meta">{label}</div>
     </div>
   );
 }
@@ -321,10 +314,10 @@ function BigStat({ value, label, accent }: { value: string; label: string; accen
       "rounded-2xl border px-4 py-4 transition-colors",
       accent
         ? "border-primary/40 bg-primary/10"
-        : "border-border bg-[var(--color-surface-raised)]",
+        : "border-border bg-card",
     )}>
       <div className={cn("font-display text-3xl leading-none", accent && "text-primary")}>{value}</div>
-      <div className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="mt-2 label-meta">{label}</div>
     </div>
   );
 }

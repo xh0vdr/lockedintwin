@@ -54,7 +54,7 @@ export function AuthScreen() {
             <Lock className="h-5 w-5 text-foreground" strokeWidth={1.8} />
           </div>
           <h1 className="font-display text-5xl leading-none">Lockedin</h1>
-          <p className="text-center text-[12px] text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground">
             Post to commit, not to perform.
           </p>
         </div>
@@ -66,8 +66,8 @@ export function AuthScreen() {
               type="button"
               onClick={() => { setMode(m); setErr(null); }}
               className={cn(
-                "flex-1 rounded-full py-2 text-xs transition-colors",
-                mode === m ? "bg-foreground text-background" : "text-muted-foreground"
+                "min-h-11 flex-1 rounded-full text-sm transition-colors",
+                mode === m ? "bg-surface-elevated text-foreground" : "text-muted-foreground"
               )}
             >
               {m === "signup" ? "Sign up" : "Log in"}
@@ -81,7 +81,7 @@ export function AuthScreen() {
             onChange={(e) => setUsername(e.target.value)}
             placeholder="username"
             autoComplete="username"
-            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
+            className="rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
             required
           />
           <input
@@ -91,11 +91,11 @@ export function AuthScreen() {
             placeholder="password (8+ chars)"
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             minLength={8}
-            className="rounded-lg border border-border bg-input px-4 py-3 outline-none placeholder:text-muted-foreground focus:border-foreground"
+            className="rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
             required
           />
           {err && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {err}
             </div>
           )}
@@ -109,7 +109,7 @@ export function AuthScreen() {
           </button>
         </form>
 
-        <p className="mt-10 text-center text-[11px] text-muted-foreground">
+        <p className="mt-10 text-center text-xs text-muted-foreground">
           No edits. No deletes. Just receipts.
         </p>
       </div>

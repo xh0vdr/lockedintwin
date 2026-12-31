@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
+import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Users, Plus, Loader2, Check, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/connection-error";
@@ -63,7 +64,7 @@ function GroupPage() {
 
         {(invites.data ?? []).length > 0 && (
           <section>
-            <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">Invites</div>
+            <div className="mb-2 label-section">Invites</div>
             <div className="flex flex-col gap-2">
               {(invites.data ?? []).map((inv) => {
                 const prof = senderProfiles.data?.[inv.sender_id];
@@ -95,12 +96,10 @@ function GroupPage() {
         )}
 
         <section>
-          <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">Active</div>
-          {challenges.isLoading && <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+          <div className="mb-2 label-section">Active</div>
+          {challenges.isLoading && <LoadingState />}
           {!challenges.isLoading && active.length === 0 && (
-            <div className="surface-subtle rounded-2xl px-4 py-8 text-center text-[12px] text-muted-foreground">
-              No active team challenges. Start one ↑
-            </div>
+            <EmptyState message="No active team challenges. Start one above." />
           )}
           <div className="flex flex-col gap-2">
             {active.map((c) => (
@@ -111,7 +110,7 @@ function GroupPage() {
 
         {past.length > 0 && (
           <section>
-            <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">Revealed</div>
+            <div className="mb-2 label-section">Revealed</div>
             <div className="flex flex-col gap-2">
               {past.map((c) => (
                 <ChallengeCard key={c.id} c={c} revealed />
@@ -138,7 +137,7 @@ function ChallengeCard({ c, revealed }: { c: { id: string; title: string; catego
       )}
     >
       <div className="relative flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+        <div className="flex items-center gap-1.5 label-meta">
           {!revealed && <span className="relative inline-flex h-1.5 w-1.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
@@ -150,7 +149,7 @@ function ChallengeCard({ c, revealed }: { c: { id: string; title: string; catego
       <div className="relative ml-3 flex flex-col items-end gap-1 shrink-0">
         <Users className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
         {revealed ? (
-          <span className="text-[10px] uppercase tracking-widest text-accent">revealed · tap to view</span>
+          <span className="text-xs text-accent">Revealed</span>
         ) : (
           <CountdownTimer target={new Date(c.deadline).getTime()} size="sm" />
         )}
@@ -211,7 +210,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="30-day workout streak…"
-            className="w-full rounded-lg border border-border bg-input px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-foreground"
+            className="w-full rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
           />
         </Field>
         <Field label="Description (optional)">
@@ -220,7 +219,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
             onChange={(e) => setDesc(e.target.value)}
             rows={3}
             placeholder="What's the team committing to?"
-            className="w-full resize-none rounded-lg border border-border bg-input px-4 py-3 text-sm outline-none focus:border-foreground"
+            className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base focus:border-primary"
           />
         </Field>
         <Field label="Category">
@@ -230,29 +229,29 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
                 key={c}
                 onClick={() => setCat(c)}
                 className={cn(
-                  "rounded-full border px-3 py-1.5 text-[11px] transition-colors",
-                  cat === c ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+                  "min-h-11 rounded-full border px-4 text-sm transition-colors",
+                  cat === c ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
                 )}
               >{c}</button>
             ))}
           </div>
         </Field>
         <Field label={`Deadline · ${days} day${days === 1 ? "" : "s"}`}>
-          <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-foreground" />
+          <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-primary min-h-11" />
         </Field>
 
         <Field label={`Invite friends · ${selected.size} selected`}>
-          <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-input px-3 py-2">
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-field bg-input focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/60 px-3 py-2">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search friends"
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="flex-1 bg-transparent min-h-8 min-w-0 text-base outline-none placeholder:text-subtle-foreground"
             />
           </div>
           {friends.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted-foreground">
+            <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
               No friends yet. Add some from the Friends tab.
             </div>
           ) : (
@@ -265,7 +264,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
                     onClick={() => toggle(p.id)}
                     className={cn(
                       "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors",
-                      on ? "border-foreground bg-foreground/10" : "border-border"
+                      on ? "border-primary bg-primary/10" : "border-border"
                     )}
                   >
                     <span>@{p.username}</span>
@@ -277,7 +276,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
           )}
         </Field>
 
-        {err && <p className="text-[12px] text-destructive">{err}</p>}
+        {err && <p className="text-sm text-destructive">{err}</p>}
         <div className="flex gap-2 pb-6">
           <button onClick={onClose} className="flex-1 rounded-xl border border-border py-3 text-sm">Cancel</button>
           <button
@@ -297,7 +296,7 @@ function NewChallengeForm({ onClose }: { onClose: () => void }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="mb-2 label-section">{label}</div>
       {children}
     </div>
   );

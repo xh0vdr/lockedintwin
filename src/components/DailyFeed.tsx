@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
 import {
   dailyImageUrl,
@@ -17,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/lib/api/admin";
 import { friendlyError } from "@/lib/connection-error";
 import { Button } from "@/components/ui/button";
+import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
 import { DailyReactionsBar } from "@/components/DailyReactionsBar";
 
@@ -37,13 +39,9 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
     <div className="flex flex-col gap-4">
       <DailyComposer />
       {feed.isLoading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
+        <LoadingState />
       ) : visible.length === 0 ? (
-        <div className="surface-subtle rounded-2xl px-4 py-6 text-center text-[12px] text-muted-foreground">
-          {scope === "friends" ? "No daily posts from friends yet." : "Nobody posted today. Be first."}
-        </div>
+        <EmptyState message={scope === "friends" ? "No daily posts from friends yet." : "Nobody posted today. Be first."} />
       ) : (
         visible.map((p) => (
           <DailyCard
@@ -70,8 +68,8 @@ function DailyComposer() {
   return (
     <div className="rounded-2xl border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Post your day</span>
-        <span className="text-[10px] text-muted-foreground">up to 2 photos</span>
+        <span className="label-section">Post your day</span>
+        <span className="text-xs text-muted-foreground">up to 2 photos</span>
       </div>
       {previews.length > 0 && (
         <div className="mb-2 grid grid-cols-2 gap-2">
@@ -120,7 +118,7 @@ function DailyComposer() {
               setFiles([]);
               setCaption("");
             } catch (e: any) {
-              alert(friendlyError(e, "Failed to post"));
+              toast.error(friendlyError(e, "Failed to post"));
             }
           }}
         >
@@ -152,8 +150,8 @@ function DailyCard({
           className="flex items-center gap-2 hover:opacity-80"
         >
           <span className="text-base">{emoji}</span>
-          <span className="font-mono text-[12px]">@{username ?? "user"}</span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-sm font-medium">@{username ?? "user"}</span>
+          <span className="text-xs text-muted-foreground">
             · {new Date(post.created_at).toLocaleDateString()}
           </span>
         </Link>
@@ -181,7 +179,7 @@ function DailyCard({
         ))}
       </div>
       {post.caption && (
-        <p className="px-3 py-2 text-[13px] text-foreground">{post.caption}</p>
+        <p className="px-3 py-2 text-sm text-foreground">{post.caption}</p>
       )}
       <DailyReactionsBar postId={post.id} />
       <DailyComments postId={post.id} />
@@ -204,7 +202,7 @@ function DailyComments({ postId }: { postId: string }) {
     <div className="border-t border-border px-3 py-2">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
       >
         <MessageCircle className="h-3.5 w-3.5" />
         {list.length > 0 ? `${list.length} comment${list.length === 1 ? "" : "s"}` : "Comment"}
@@ -216,9 +214,9 @@ function DailyComments({ postId }: { postId: string }) {
             const mine = c.user_id === user?.id;
             const canDelete = mine || isAdmin.data;
             return (
-              <div key={c.id} className="flex items-start justify-between gap-2 text-[12px]">
+              <div key={c.id} className="flex items-start justify-between gap-2 text-sm">
                 <div className="min-w-0">
-                  <span className="font-mono text-muted-foreground">@{p?.username ?? "user"}</span>{" "}
+                  <span className="font-medium text-muted-foreground">@{p?.username ?? "user"}</span>{" "}
                   <span className="break-words">{c.body}</span>
                 </div>
                 {canDelete && (
@@ -248,7 +246,7 @@ function DailyComments({ postId }: { postId: string }) {
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Add a comment…"
               maxLength={300}
-              className="h-8 text-[12px]"
+              className="flex-1"
             />
             <Button type="submit" size="sm" disabled={!draft.trim() || add.isPending}>
               {add.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}

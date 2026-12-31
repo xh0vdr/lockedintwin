@@ -2,9 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { SealedTile } from "@/components/SealedTile";
 import { GoalChip } from "@/components/GoalChip";
-import { Flame, Loader2, Bell } from "lucide-react";
+import { Flame, Bell } from "lucide-react";
 import { useGoals, useMyGoals, useMyProfile, useProfiles } from "@/lib/api/goals";
 import { useFeedPosts, useGoalPostCounts, usePostReactions } from "@/lib/api/posts";
 import { useFriendIds } from "@/lib/api/friends";
@@ -78,7 +80,7 @@ function Vault() {
           <div className="flex items-center gap-2">
             <Link
               to="/notifications"
-              className="relative rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+              className="relative tap rounded-full border border-border text-muted-foreground hover:text-foreground"
               aria-label="Alerts"
             >
               <Bell className="h-4 w-4" />
@@ -96,13 +98,11 @@ function Vault() {
 
       <section className="px-5 pt-6">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Active locks</h2>
-          <span className="font-mono text-[10px] text-muted-foreground">{myGoals.data.length} live</span>
+          <h2 className="label-section">Active locks</h2>
+          <span className="font-mono text-xs text-muted-foreground">{myGoals.data.length} live</span>
         </div>
         {myGoals.data.length === 0 ? (
-          <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
-            <p className="text-[12px] text-muted-foreground">No locks yet. Tap Seal below to start one.</p>
-          </div>
+          <EmptyState message="No locks yet. Tap Seal below to start one." />
         ) : (
           <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 scrollbar-none">
             {myGoals.data.map((g) => (
@@ -114,10 +114,10 @@ function Vault() {
 
       <section className="mt-7 px-5 pb-6">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <h2 className="label-section">
             {tab === "daily" ? "Daily" : "Fresh seals"}
           </h2>
-          <div className="surface-subtle flex rounded-full p-0.5 text-[11px]">
+          <div className="surface-subtle flex rounded-full p-0.5 text-xs">
             <TabButton active={tab === "seals"} onClick={() => setTab("seals")}>
               Seals
             </TabButton>
@@ -132,19 +132,19 @@ function Vault() {
         ) : posts.isLoading ? (
           <div className="flex flex-col gap-4">
             {[0, 1].map((i) => (
-              <div key={i} className="skeleton aspect-[5/6] w-full" />
+              <Skeleton key={i} className="aspect-[5/6] w-full" />
             ))}
           </div>
         ) : visiblePosts.length === 0 ? (
-          <div className="surface-subtle rounded-2xl px-4 py-8 text-center">
-            <p className="text-[12px] text-muted-foreground">No seals from your circle yet.</p>
-            <Link
+          <EmptyState
+            message="No seals from your circle yet."
+            action={<Link
               to="/friends"
-              className="mt-3 inline-block text-[12px] font-medium text-foreground underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
             >
               Find friends →
-            </Link>
-          </div>
+            </Link>}
+          />
         ) : (
           <div className="flex flex-col gap-4">
             {visiblePosts.map((p) => {
@@ -181,8 +181,8 @@ function TabButton({
     <button
       onClick={onClick}
       className={cn(
-        "rounded-full px-3 py-1 transition-colors",
-        active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+        "min-h-11 rounded-full px-4 text-sm transition-colors",
+        active ? "bg-surface-elevated text-foreground" : "text-muted-foreground hover:text-foreground"
       )}
     >
       {children}

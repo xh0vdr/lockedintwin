@@ -117,9 +117,9 @@ export function SealedTile({
           <div>
             <div className="text-sm font-medium leading-tight">
               @{profile?.username ?? "…"}
-              {isMine && <span className="ml-1 text-[10px] text-muted-foreground">· you</span>}
+              {isMine && <span className="ml-1 text-xs text-muted-foreground">· you</span>}
             </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 text-xs text-muted-foreground">
               {goal.category.toLowerCase()} · {goal.title}
             </div>
           </div>
@@ -128,9 +128,9 @@ export function SealedTile({
           <Link
             to="/reveal/$goalId"
             params={{ goalId: goal.id }}
-            className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-foreground"
+            className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs text-foreground"
           >
-            open
+            Open
           </Link>
         ) : (
           <TypeIcon className="h-4 w-4 text-muted-foreground" />
@@ -156,14 +156,14 @@ export function SealedTile({
               style={{ background: ghostGradient(post.id) }}
               aria-hidden
             />
-            <div className="absolute inset-0 bg-background/30 backdrop-blur-md" aria-hidden />
+            <div className="absolute inset-0 bg-background/30" aria-hidden />
             <div className="absolute inset-0 grid-noise opacity-20" aria-hidden />
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
               <div className="rounded-full border border-border/60 bg-background/60 p-3 backdrop-blur-sm">
                 <Lock className="h-7 w-7 text-foreground/80 animate-pulse-soft" strokeWidth={1.5} />
               </div>
-              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-                sealed
+              <div className="text-xs text-muted-foreground">
+                Sealed
               </div>
               <CountdownTimer target={deadlineMs} size="md" />
             </div>
@@ -172,8 +172,8 @@ export function SealedTile({
           </>
         )}
         {revealedContent && (
-          <div className="absolute right-2 top-2 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground backdrop-blur">
-            unlocked
+          <div className="absolute right-2 top-2 rounded-full border border-border bg-background/80 px-2 py-0.5 label-meta backdrop-blur">
+            Unlocked
           </div>
         )}
       </div>
@@ -182,7 +182,7 @@ export function SealedTile({
         {revealedContent?.caption ? (
           <span className="text-foreground">{revealedContent.caption}</span>
         ) : (
-          <span className="italic">sealed until reveal</span>
+          <span className="italic">Sealed until reveal</span>
         )}
       </div>
 
@@ -190,25 +190,28 @@ export function SealedTile({
         <div className="flex items-center gap-1.5">
           <HypeBtn
             icon={Lock}
+            label="Respect"
             count={reactions.lock}
             active={myReactions.has("lock")}
             onClick={() => handleHype("lock")}
           />
           <HypeBtn
             icon={Flame}
+            label="Fire"
             count={reactions.fire}
             active={myReactions.has("fire")}
             onClick={() => handleHype("fire")}
           />
           <HypeBtn
             icon={Eye}
+            label="Watching"
             count={reactions.eyes}
             active={myReactions.has("eyes")}
             onClick={() => handleHype("eyes")}
           />
         </div>
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-          {isRevealed ? "hype" : "blind hype"}
+        <div className="label-meta">
+          {isRevealed ? "Hype" : "Blind hype"}
         </div>
       </div>
     </article>
@@ -217,11 +220,13 @@ export function SealedTile({
 
 function HypeBtn({
   icon: Icon,
+  label,
   count,
   active,
   onClick,
 }: {
   icon: typeof Lock;
+  label: string;
   count: number;
   active: boolean;
   onClick: () => void;
@@ -229,8 +234,10 @@ function HypeBtn({
   return (
     <button
       onClick={onClick}
+      aria-label={`${label}, ${count}`}
+      aria-pressed={active}
       className={cn(
-        "flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors",
+        "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 transition-colors",
         active
           ? "border-foreground/40 bg-foreground/5 text-foreground"
           : "border-border bg-transparent text-muted-foreground hover:text-foreground",
@@ -247,10 +254,11 @@ function HypeBtn({
 function ghostGradient(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  const a = h % 360;
-  const b = (a + 60 + (h % 80)) % 360;
-  const c = (a + 200) % 360;
-  return `radial-gradient(circle at 30% 20%, hsl(${a} 40% 45%), transparent 60%), radial-gradient(circle at 70% 80%, hsl(${b} 45% 40%), transparent 55%), linear-gradient(135deg, hsl(${c} 25% 18%), hsl(${a} 30% 12%))`;
+  // Stay in the copper family, so tiles differ without adding competing colours.
+  const a = 14 + (h % 24);
+  const b = 22 + ((h >>> 5) % 26);
+  const c = 16 + ((h >>> 10) % 20);
+  return `radial-gradient(circle at 30% 20%, hsl(${a} 34% 38%), transparent 60%), radial-gradient(circle at 70% 80%, hsl(${b} 30% 32%), transparent 55%), linear-gradient(135deg, hsl(${c} 18% 15%), hsl(${a} 22% 10%))`;
 }
 
 // Progress bar across the bottom of a sealed tile — fills from 0 → 100% as

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
-import { Lock, Flame, Zap, Eye, AlertTriangle, Loader2 } from "lucide-react";
+import { EmptyState, LoadingState } from "@/components/ui/state";
+import { Lock, Flame, Zap, Eye, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/api/notifications";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,11 +94,9 @@ function Notifications() {
     <div>
       <TopBar title="Alerts" subtitle="reveals first" />
       <div className="flex flex-col gap-2 px-5 pt-5">
-        {q.isLoading && <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+        {q.isLoading && <LoadingState />}
         {!q.isLoading && (q.data ?? []).length === 0 && (
-          <div className="surface-subtle rounded-2xl px-4 py-8 text-center">
-            <p className="text-[12px] text-muted-foreground">No alerts. The vault is silent.</p>
-          </div>
+          <EmptyState message="No alerts. The vault is silent." />
         )}
         {(q.data ?? []).map(n => {
           const Icon = iconFor(n.type);
@@ -124,10 +123,10 @@ function Notifications() {
               <div className="flex-1">
                 <div className={cn("text-sm leading-snug", unread && "font-medium")}>{renderTitle(n.type, n.data)}</div>
                 {n.data?.meta && (
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">{n.data.meta}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{n.data.meta}</div>
                 )}
               </div>
-              <span className="font-mono text-[10px] text-muted-foreground">{timeAgo(n.created_at)}</span>
+              <span className="font-mono text-xs text-muted-foreground">{timeAgo(n.created_at)}</span>
             </div>
           );
         })}

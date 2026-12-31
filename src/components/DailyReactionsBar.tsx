@@ -22,10 +22,12 @@ export function DailyReactionsBar({ postId }: { postId: string }) {
         return (
           <button
             key={r}
+            aria-label={`React with ${r}`}
+            aria-pressed={active}
             onClick={() => toggle.mutate(r)}
             disabled={toggle.isPending}
             className={cn(
-              "flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors",
+              "flex items-center min-h-11 min-w-11 justify-center gap-1 rounded-full border px-3 text-sm transition-colors",
               active
                 ? "border-primary/50 bg-primary/10 text-foreground"
                 : "border-border text-muted-foreground hover:text-foreground",

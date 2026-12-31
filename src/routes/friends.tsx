@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
+import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Check, X, UserPlus, Loader2, Search, MessageSquare } from "lucide-react";
+import { Check, X, UserPlus, Search, MessageSquare } from "lucide-react";
 import { useProfiles } from "@/lib/api/goals";
 import {
   useFriendRequests,
@@ -75,7 +76,7 @@ function FriendsPage() {
         right={
           <Link
             to="/messages"
-            className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+            className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
             aria-label="Messages"
           >
             <MessageSquare className="h-4 w-4" />
@@ -90,7 +91,7 @@ function FriendsPage() {
 
       {incoming.length > 0 && (
         <section className="mt-8 px-5">
-          <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <h3 className="mb-3 label-section">
             Requests · {incoming.length}
           </h3>
           <div className="flex flex-col gap-2">
@@ -105,20 +106,20 @@ function FriendsPage() {
                     <Avatar name={p?.username} size="sm" />
                     <div>
                       <div className="text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-[11px] text-muted-foreground">wants to lock in</div>
+                      <div className="text-xs text-muted-foreground">wants to lock in</div>
                     </div>
                   </div>
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => respond.mutate({ id: r.id, accept: false })}
-                      className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+                      className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
                       aria-label="Decline"
                     >
                       <X className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => respond.mutate({ id: r.id, accept: true })}
-                      className="rounded-full bg-primary p-2 text-primary-foreground"
+                      className="tap rounded-full bg-primary text-primary-foreground"
                       aria-label="Accept"
                     >
                       <Check className="h-4 w-4" />
@@ -132,15 +133,11 @@ function FriendsPage() {
       )}
 
       <section className="mt-8 px-5">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        <h3 className="mb-3 label-section">
           Friends · {accepted.length}
         </h3>
         {accepted.length === 0 ? (
-          <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
-            <p className="text-[12px] text-muted-foreground">
-              No friends yet. Search above to add someone.
-            </p>
-          </div>
+          <EmptyState message="No friends yet. Search above to add someone." />
         ) : (
           <div className="flex flex-col gap-2">
             {accepted.map((r) => {
@@ -159,7 +156,7 @@ function FriendsPage() {
                     <Avatar name={p?.username} size="sm" />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {p?.vault_score ?? 0} pts · {p?.streak ?? 0}d streak
                       </div>
                     </div>
@@ -168,14 +165,14 @@ function FriendsPage() {
                     <Link
                       to="/messages/$friendId"
                       params={{ friendId: otherId }}
-                      className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+                      className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
                       aria-label="Message"
                     >
                       <MessageSquare className="h-4 w-4" />
                     </Link>
                     <button
                       onClick={() => remove.mutate(otherId)}
-                      className="text-[11px] text-muted-foreground hover:text-foreground"
+                      className="text-xs text-muted-foreground hover:text-foreground"
                     >
                       Remove
                     </button>
@@ -189,7 +186,7 @@ function FriendsPage() {
 
       {outgoing.length > 0 && (
         <section className="mt-8 px-5 pb-8">
-          <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <h3 className="mb-3 label-section">
             Sent · {outgoing.length}
           </h3>
           <div className="flex flex-col gap-2">
@@ -204,12 +201,12 @@ function FriendsPage() {
                     <Avatar name={p?.username} size="sm" />
                     <div>
                       <div className="text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-[11px] text-muted-foreground">pending…</div>
+                      <div className="text-xs text-muted-foreground">pending…</div>
                     </div>
                   </div>
                   <button
                     onClick={() => remove.mutate(r.receiver_id)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                    className="text-xs text-muted-foreground hover:text-foreground"
                   >
                     Cancel
                   </button>
@@ -242,11 +239,9 @@ function FindPeople() {
       {q.trim().length >= 2 && (
         <div className="mt-3 flex flex-col gap-2">
           {results.isLoading ? (
-            <div className="flex justify-center py-4">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            </div>
+            <LoadingState label="Searching" className="py-4" />
           ) : (results.data ?? []).length === 0 ? (
-            <p className="px-1 py-2 text-[12px] text-muted-foreground">No users found.</p>
+            <p className="px-1 py-2 text-sm text-muted-foreground">No users found.</p>
           ) : (
             (results.data ?? []).map((p) => <SearchResultRow key={p.id} userId={p.id} username={p.username} />)
           )}
@@ -270,9 +265,9 @@ function SearchResultRow({ userId, username }: { userId: string; username: strin
 
   let action: React.ReactNode;
   if (status === "friends") {
-    action = <span className="text-[11px] text-muted-foreground">Friends</span>;
+    action = <span className="text-xs text-muted-foreground">Friends</span>;
   } else if (status === "outgoing") {
-    action = <span className="text-[11px] text-muted-foreground">Requested</span>;
+    action = <span className="text-xs text-muted-foreground">Requested</span>;
   } else if (status === "incoming" && row) {
     action = (
       <Button size="sm" onClick={() => respond.mutate({ id: row.id, accept: true })}>

@@ -6,6 +6,7 @@ import {
   type Query,
 } from "@tanstack/react-query";
 import { CloudOff, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { friendlyError, isConnectionError, OUTAGE_MESSAGE } from "@/lib/connection-error";
 
 const RETRY_MS = 10_000;
@@ -26,13 +27,9 @@ export function OutageScreen({ onRetry }: { onRetry: () => void }) {
       <p className="max-w-xs text-sm text-muted-foreground">
         {OUTAGE_MESSAGE} We'll keep trying for you.
       </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-11 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground"
-      >
+      <Button type="button" onClick={onRetry} className="px-6">
         Try again
-      </button>
+      </Button>
     </div>
   );
 }
@@ -92,10 +89,10 @@ export function ConnectionGuard({ children }: { children: ReactNode }) {
       {notice && !down && (
         <div
           role="alert"
-          className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 mx-auto flex max-w-sm items-start gap-3 rounded-2xl border border-destructive/40 bg-card px-4 py-3 text-[13px] text-foreground shadow-lg"
+          className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 mx-auto flex max-w-sm items-start gap-3 rounded-2xl border border-destructive/40 bg-card px-4 py-3 text-sm text-foreground shadow-lg"
         >
           <p className="min-w-0 flex-1">{notice}</p>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="shrink-0 p-1">
+          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="tap -my-2 -mr-2 shrink-0">
             <X className="h-4 w-4 text-muted-foreground" />
           </button>
         </div>

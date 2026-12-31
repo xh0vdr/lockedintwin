@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { TopBar } from "@/components/TopBar";
+import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
-import { Flame, Trophy, Lock, MessageSquare, UserPlus, Check, Loader2, ArrowLeft } from "lucide-react";
+import { Flame, Trophy, Lock, MessageSquare, UserPlus, Check, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoals } from "@/lib/api/goals";
@@ -68,9 +69,7 @@ function UserProfilePage() {
     return (
       <div>
         <TopBar title="Profile" />
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
+        <LoadingState />
       </div>
     );
   }
@@ -79,7 +78,7 @@ function UserProfilePage() {
     return (
       <div>
         <TopBar title="Not found" />
-        <div className="surface-subtle mx-5 mt-6 rounded-2xl px-4 py-8 text-center text-[12px] text-muted-foreground">
+        <div className="surface-subtle mx-5 mt-6 rounded-2xl px-4 py-8 text-center text-sm text-muted-foreground">
           No user with that handle.
         </div>
       </div>
@@ -99,7 +98,7 @@ function UserProfilePage() {
         right={
           <button
             onClick={() => navigate({ to: "/friends" })}
-            className="rounded-full border border-border p-2 text-muted-foreground hover:text-foreground"
+            className="tap rounded-full border border-border text-muted-foreground hover:text-foreground"
             aria-label="Back"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -163,25 +162,25 @@ function UserProfilePage() {
 
       {!canSeeLocks && !reqs.isLoading && !isAdmin.isLoading && (
         <section className="mt-8 px-5 pb-12">
-          <Empty msg={`Only friends can see what @${profile.username} is locking in.`} />
+          <EmptyState message={`Only friends can see what @${profile.username} is locking in.`} />
         </section>
       )}
 
       {canSeeLocks && <>
       <section className="mt-8 px-5">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        <h3 className="mb-3 label-section">
           In progress · {active.length}
         </h3>
         {active.length === 0 ? (
-          <Empty msg="No active locks." />
+          <EmptyState message="No active locks." />
         ) : (
           <div className="flex flex-col gap-2">
             {active.map((g) => (
               <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="label-meta">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">
+                  <div className="mt-1 text-xs text-muted-foreground">
                     {counts.data?.[g.id] ?? 0} sealed
                   </div>
                 </div>
@@ -193,11 +192,11 @@ function UserProfilePage() {
       </section>
 
       <section className="mt-8 px-5 pb-12">
-        <h3 className="mb-3 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        <h3 className="mb-3 label-section">
           Revealed · {revealed.length}
         </h3>
         {revealed.length === 0 ? (
-          <Empty msg="Nothing revealed yet." />
+          <EmptyState message="Nothing revealed yet." />
         ) : (
           <div className="flex flex-col gap-2">
             {revealed.map((g) => (
@@ -208,9 +207,9 @@ function UserProfilePage() {
                 className="surface flex items-center justify-between rounded-2xl px-4 py-3 transition-colors hover:border-foreground/40"
               >
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{g.category}</div>
+                  <div className="label-meta">{g.category}</div>
                   <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">
+                  <div className="mt-1 text-xs text-muted-foreground">
                     {counts.data?.[g.id] ?? 0} posts unlocked
                   </div>
                 </div>
@@ -225,20 +224,12 @@ function UserProfilePage() {
   );
 }
 
-function Empty({ msg }: { msg: string }) {
-  return (
-    <div className="surface-subtle rounded-2xl px-4 py-6 text-center">
-      <p className="text-[12px] text-muted-foreground">{msg}</p>
-    </div>
-  );
-}
-
 function Stat({ icon: Icon, label, value }: { icon: typeof Flame; label: string; value: string }) {
   return (
     <div className="surface rounded-2xl px-3 py-3">
       <Icon className="h-3.5 w-3.5 text-muted-foreground" />
       <div className="mt-2 font-display text-2xl leading-none">{value}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="mt-1 label-meta">{label}</div>
     </div>
   );
 }

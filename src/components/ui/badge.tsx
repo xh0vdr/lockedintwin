@@ -4,20 +4,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full border gap-1 px-2.5 py-0.5 text-xs font-medium transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary/15 text-primary border-primary/30",
+        default: "border-primary/40 bg-primary/10 text-primary",
         secondary:
-          "border-border bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]",
+          "border-border bg-secondary text-muted-foreground",
         destructive:
-          "border-destructive/30 bg-destructive/15 text-destructive",
+          "border-destructive/40 bg-destructive/10 text-destructive",
         outline: "border-border text-foreground",
-        category: "border-border bg-transparent text-[var(--color-text-secondary)]",
-        active: "border-primary/30 bg-primary/15 text-primary",
-        revealed: "border-[var(--color-gold)]/30 bg-[var(--color-gold)]/10 text-[var(--color-gold)]",
-        missed: "border-destructive/30 bg-destructive/10 text-destructive",
+        category: "border-border bg-transparent text-muted-foreground",
+        active: "border-primary/40 bg-primary/10 text-primary",
+        revealed: "border-border bg-surface-elevated text-foreground",
+        success: "border-success/40 bg-success/10 text-success",
+        warning: "border-warning/40 bg-warning/10 text-warning",
+        missed: "border-destructive/40 bg-destructive/10 text-destructive",
       },
     },
     defaultVariants: {

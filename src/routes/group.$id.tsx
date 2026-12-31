@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { TopBar } from "@/components/TopBar";
+import { LoadingState } from "@/components/ui/state";
 import { Plus, Loader2, Check, X, Trash2, UserPlus, Search, Lock, Play, Pause } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTeamChallengeDetail, useInviteToTeam, useDeleteChallenge } from "@/lib/api/teams";
@@ -45,7 +46,7 @@ function ChallengeDetail() {
     return (
       <div>
         <TopBar title="Challenge" />
-        <div className="flex justify-center pt-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        <LoadingState />
       </div>
     );
   }
@@ -90,7 +91,7 @@ function ChallengeDetail() {
             <p className="mt-2 text-sm text-muted-foreground">{challenge.description}</p>
           )}
           <div className="mt-3 flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="label-meta">
               {revealed ? "Revealed" : "Reveals in"}
             </span>
             <CountdownTimer target={deadlineMs} size="md" />
@@ -104,17 +105,17 @@ function ChallengeDetail() {
             className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all active:scale-[0.98] animate-fade-in"
           >
             <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-foreground/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-            <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" /> Add my seal {mySealCount > 0 && <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-[10px]">{mySealCount}</span>}
+            <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" /> Add my seal {mySealCount > 0 && <span className="rounded-full bg-primary-foreground/20 px-2 py-0.5 text-xs">{mySealCount}</span>}
           </Link>
         )}
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Team · {members.length}</div>
+            <div className="label-section">Team · {members.length}</div>
             {!revealed && myMember && (
               <button
                 onClick={() => setShowInvite((v) => !v)}
-                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                className="flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
               >
                 <UserPlus className="h-3.5 w-3.5" /> Invite more
               </button>
@@ -131,18 +132,18 @@ function ChallengeDetail() {
                     <div className="flex-1">
                       <div className="text-sm font-medium">@{m.profile?.username ?? "user"}</div>
                       {!revealed && (
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {m.sealCount === 0 ? "no seals yet" : `${m.sealCount} sealed`}
                         </div>
                       )}
                       {revealed && (
-                        <div className={cn("text-[11px]", completed ? "text-accent" : "text-destructive")}>
+                        <div className={cn("text-xs", completed ? "text-accent" : "text-destructive")}>
                           {completed ? `✅ ${m.sealCount} seal${m.sealCount === 1 ? "" : "s"}` : "❌ didn't finish"}
                         </div>
                       )}
                     </div>
                     {m.user_id === challenge.owner_id && (
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">owner</span>
+                      <span className="rounded-full border border-border px-2 py-0.5 label-meta">Owner</span>
                     )}
                   </div>
                   {revealed && userPosts.length > 0 && (
@@ -153,7 +154,7 @@ function ChallengeDetail() {
                     </div>
                   )}
                   {revealed && userPosts.length === 0 && (
-                    <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
+                    <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                       <Lock className="h-3 w-3" /> nothing sealed
                     </div>
                   )}
@@ -183,7 +184,7 @@ function ChallengeDetail() {
 function SealView({ post }: { post: { id: string; content_type: string; text_content: string | null; caption: string | null; mediaUrls: string[]; audioUrl: string | null; locked: boolean } }) {
   if (post.locked) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
         <Lock className="h-3 w-3" /> sealed — unlocks at reveal
       </div>
     );
@@ -202,10 +203,10 @@ function SealView({ post }: { post: { id: string; content_type: string; text_con
         </div>
       )}
       {post.text_content && (
-        <p className="whitespace-pre-wrap rounded-lg bg-muted/40 px-3 py-2 text-[13px]">{post.text_content}</p>
+        <p className="whitespace-pre-wrap rounded-lg bg-muted/40 px-3 py-2 text-sm">{post.text_content}</p>
       )}
       {post.audioUrl && <AudioPlayer src={post.audioUrl} />}
-      {post.caption && <p className="text-[11px] italic text-muted-foreground">"{post.caption}"</p>}
+      {post.caption && <p className="text-xs italic text-muted-foreground">"{post.caption}"</p>}
     </div>
   );
 }
@@ -231,11 +232,11 @@ function AudioPlayer({ src }: { src: string }) {
           const a = ref.current; if (!a) return;
           if (playing) { a.pause(); setPlaying(false); } else { a.play(); setPlaying(true); }
         }}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
       >
         {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
       </button>
-      <span className="text-[11px] text-muted-foreground">Voice note</span>
+      <span className="text-xs text-muted-foreground">Voice note</span>
       <audio ref={ref} src={src} onEnded={() => setPlaying(false)} hidden />
     </div>
   );
@@ -270,19 +271,19 @@ function InvitePanel({ challengeId, memberIds, onClose }: { challengeId: string;
     <div className="surface rounded-2xl px-4 py-4">
       <div className="mb-2 flex items-center justify-between">
         <div className="text-sm font-medium">Invite friends</div>
-        <button onClick={onClose} className="p-1 text-muted-foreground"><X className="h-4 w-4" /></button>
+        <button onClick={onClose} aria-label="Close" className="tap text-muted-foreground"><X className="h-4 w-4" /></button>
       </div>
-      <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-input px-3 py-2">
+      <div className="mb-2 flex items-center gap-2 rounded-lg border border-field bg-input focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/60 px-3 py-2">
         <Search className="h-4 w-4 text-muted-foreground" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search friends"
-          className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent min-h-8 min-w-0 text-base outline-none placeholder:text-subtle-foreground"
         />
       </div>
       {list.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[12px] text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
           {(friendIds.data ?? []).length === 0 ? "No friends to invite." : "Everyone's already on the team."}
         </div>
       ) : (
@@ -295,7 +296,7 @@ function InvitePanel({ challengeId, memberIds, onClose }: { challengeId: string;
                 onClick={() => toggle(p.id)}
                 className={cn(
                   "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm",
-                  on ? "border-foreground bg-foreground/10" : "border-border"
+                  on ? "border-primary bg-primary/10" : "border-border"
                 )}
               >
                 <span>@{p.username}</span>

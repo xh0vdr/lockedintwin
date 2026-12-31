@@ -55,7 +55,7 @@ export function EnableNotifications({ className }: Props) {
           onClick={toggle}
           disabled={busy || denied}
           className={cn(
-            "rounded-full border px-3 py-1.5 text-[11px] uppercase tracking-widest transition-colors",
+            "min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm transition-colors",
             granted
               ? "border-border text-muted-foreground hover:text-foreground"
               : "border-primary/50 bg-primary/10 text-foreground hover:bg-primary/20",
@@ -66,11 +66,11 @@ export function EnableNotifications({ className }: Props) {
         </button>
       </div>
       {denied && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           You blocked notifications. Enable them for this site in your browser settings.
         </p>
       )}
-      {err && <p className="mt-2 text-[11px] text-destructive">{err}</p>}
+      {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
     </div>
   );
 }

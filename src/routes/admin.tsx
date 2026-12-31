@@ -56,7 +56,7 @@ function AdminPage() {
         <Shield className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
         <h1 className="font-display text-2xl">Admins only</h1>
         <p className="mt-2 text-xs text-muted-foreground">You don't have access to this console.</p>
-        <Link to="/" className="mt-6 inline-block text-xs underline">Back to vault</Link>
+        <Link to="/" className="mt-6 inline-flex min-h-11 items-center text-sm underline">Back to vault</Link>
       </div>
     );
   }
@@ -74,8 +74,8 @@ function AdminPage() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs capitalize ${
-                tab === t ? "bg-foreground text-background" : "text-muted-foreground"
+              className={`min-h-11 flex-1 whitespace-nowrap rounded-full px-3 text-sm capitalize ${
+                tab === t ? "bg-surface-elevated text-foreground" : "text-muted-foreground"
               }`}
             >
               {t}
@@ -158,26 +158,27 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-col gap-2">
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span>{p.avatar_emoji ?? "🔒"}</span>
                     <span className="truncate font-mono text-sm">@{p.username}</span>
                     {p.id === currentUserId && (
-                      <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] text-primary">you</span>
+                      <span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs text-primary">you</span>
                     )}
                   </div>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {p.display_name} · score {p.vault_score} · streak {p.streak}
                     {(p as any).bonus_freezes > 0 && ` · ${(p as any).bonus_freezes} bonus freeze${(p as any).bonus_freezes > 1 ? 's' : ''}`}
                   </p>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => setEditing(p.id)}>Edit</Button>
                   <Button
                     size="sm"
                     variant="outline"
                     title="Give bonus freeze"
+                    aria-label="Give bonus freeze"
                     onClick={() => giveFreeze.mutate(p.id)}
                   >
                     <Gift className="h-3.5 w-3.5" />
@@ -186,6 +187,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                     size="sm"
                     variant="outline"
                     title="Reset weekly cooldown"
+                    aria-label="Reset weekly cooldown"
                     onClick={() => resetCooldown.mutate(p.id)}
                   >
                     <Snowflake className="h-3.5 w-3.5" />
@@ -194,6 +196,7 @@ function UsersPanel({ currentUserId }: { currentUserId: string }) {
                     size="sm"
                     variant="outline"
                     title="Reset password"
+                    aria-label="Reset password"
                     onClick={async () => {
                       const pw = prompt(`Set new password for @${p.username} (min 6 chars). Share it with them so they can sign in and change it.`);
                       if (!pw || pw.length < 6) return;
@@ -245,7 +248,7 @@ function GoalsPanel() {
           <div key={g.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm">{g.title}</p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 @{pmap[g.user_id]?.username ?? g.user_id.slice(0, 6)} · {g.category} · {g.status}
                 {pinned && " · pinned"}
               </p>
@@ -284,7 +287,7 @@ function PostsPanel() {
         <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm">{p.caption ?? <span className="text-muted-foreground">(no caption)</span>}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               @{pmap[p.user_id]?.username ?? p.user_id.slice(0, 6)} · {p.content_type}
             </p>
           </div>
@@ -316,7 +319,7 @@ function CommentsPanel() {
         <div key={c.id} className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm">{c.body}</p>
-            <p className="mt-1 truncate text-[11px] text-muted-foreground">
+            <p className="mt-1 truncate text-xs text-muted-foreground">
               @{pmap[c.user_id]?.username ?? c.user_id.slice(0, 6)} · on goal {c.goal_id.slice(0, 8)} · {new Date(c.created_at).toLocaleString()}
             </p>
           </div>
@@ -351,8 +354,8 @@ function DeletionLogPanel() {
           <button
             key={t}
             onClick={() => setFilter(t)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
-              filter === t ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
+            className={`min-h-11 rounded-full border px-3 text-xs transition-colors ${
+              filter === t ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
             }`}
           >
             {t}
@@ -380,14 +383,14 @@ function DeletionLogPanel() {
                 <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-xs">
                   <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{row.table_name}</span>
                   {row.deleted_by_is_admin && (
-                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] text-primary">admin</span>
+                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs text-primary">admin</span>
                   )}
                   <span className="truncate text-muted-foreground">
                     by @{who} · owner @{owner} · {new Date(row.deleted_at).toLocaleString()}
                   </span>
                   {preview && <span className="truncate text-foreground/80">— {preview.slice(0, 80)}</span>}
                 </summary>
-                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[10px] leading-snug text-muted-foreground">
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs leading-snug text-muted-foreground">
                   {JSON.stringify(row.row_data, null, 2)}
                 </pre>
               </details>
