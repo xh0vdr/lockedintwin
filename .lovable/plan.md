@@ -4,9 +4,9 @@ Approving this plan starts **Batch 1 only**. I stop after each batch for you to 
 
 ## 1. Assessment
 
-The core works: commitments, mixed-media seals, reveals, friends, group challenges, outage handling. Late seals are refused by the server, and other people cannot read a seal before its deadline. No rewrite is needed. The weak points are inconsistent rules between screens, promises the app does not keep, and hand-built styling on almost every screen.
+The core works and needs no rewrite. The server refuses late seals, and friends cannot read a seal before its deadline. The weak points are rules that differ between screens, promises the app does not keep, and hand-built styling almost everywhere.
 
-Checked by reading the code and querying the live database. I did not click through signed-in screens or measure speed. Your Amplify version is not in this project, so I could not compare against it.
+I read the code and queried the live database. I did not click through signed-in screens, measure speed, or see your Amplify version, which is not in this project.
 
 ## 2. Confirmed problems
 
@@ -56,7 +56,7 @@ Words stay fixed: Lock, Seal, Receipt, Drop, Reveal, Reflection.
 | 9 | 8: Admin, testing, AWS handoff | Medium | 12–18 | all |
 | | **Total** | | **138–186** | |
 
-These are estimates, not quotes. Your last 59 finished requests used 128 credits, about 2 each and 7.3 at most; each batch equals several of those. The workspace holds 259 credits, so a 200 limit leaves a small margin. I will report actual use after each batch. If we run over, I would cut in this order: admin polish, desktop extras, archive search, accountability partners.
+These are estimates, not quotes. Your last 59 requests used 128 credits, 7.3 at most; each batch equals several of those. A 200 limit leaves a small margin (the workspace holds 259). I will report actual use after each batch. If we run over, I would cut in this order: admin polish, desktop extras, archive search, accountability partners.
 
 **Batch S.** Enforce formats on the server, lock deadline and format once started, protect seal times, files and streak values, clear data on logout, make daily photos private, close the "admin" name loophole, fix the freeze, and repair alerts. I recommend it straight after Batch 1 because these affect the live app.
 
@@ -87,7 +87,6 @@ These are estimates, not quotes. Your last 59 finished requests used 128 credits
 - **Audience choice (Batch 3)** touches who can see goals, seals, files, comments and alerts. This is the biggest risk. I will test it as owner, friend, stranger and group member.
 - **Format enforcement (S)** changes old reveals. Until highlights are picked, friends see "no highlights chosen"; the owner can pick them.
 - **Locking deadlines (S)** means mistakes cannot be corrected after starting, so Batch 3 adds a review step.
-- **Private daily photos (S)** change how existing photos load.
 - **Navigation (2)** could break links in old notifications. Redirects cover this.
 
 Database changes only add things. Each batch is a separate version you can return to; that does not undo database additions.
@@ -105,7 +104,7 @@ None affect Batch 1. I will use the recommendation unless you say otherwise.
 | 5 | Keep Messages and Daily? | Yes, both smaller |
 | 6 | Password recovery? 8 of 10 accounts have no real email | Build it in Amplify; until then admin reset stays, confirmed and logged |
 
-Sharing your Amplify database schema before Batch 3 would avoid mismatched names.
+Sharing your Amplify database schema before Batch 3 avoids mismatched names.
 
 ## 8. Batch 1 scope and acceptance criteria
 
@@ -129,6 +128,6 @@ Scope: colours, type, spacing, motion rules and shared components (buttons, fiel
 - **Batch 3:** `goals.audience`, `starts_at`, `description`, `success_criterion`, `checkin_frequency`; new `goal_viewers`. `visible_seals()`, comments, reactions and `notify_friends()` must respect audience.
 - **Batch 4:** `sealed_posts.client_request_id` (unique per user), `goal_reflections`, bucket size and type limits, server-side file signature checks, orphan cleanup.
 - **Batches 5, 6, 8:** `blocks`, `reports`, `goal_partners`, `profiles.timezone`, `admin_actions`.
-- **Not portable as is:** username login through made-up emails, live subscriptions, storage signing and `pg_cron`/`pg_net` push. Each needs an Amplify equivalent. Migration history spans `supabase/migrations` and `drizzle/migrations`; both stay.
+- **Not portable as is:** username login through made-up emails, live subscriptions, storage signing and `pg_cron`/`pg_net` push. Each needs an Amplify equivalent. Both migration folders stay.
 - **AWS must re-implement and test:** format, deadline and audience enforcement, admin roles, recovery, rate limits, private S3 access and file validation.
 - **Documents:** Batch 1 adds the spec as `docs/LOCKEDIN_2_SPEC.md` and starts `docs/HANDOFF.md`, updated every batch.
