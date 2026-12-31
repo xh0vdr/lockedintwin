@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_actions: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          id: string
+          outcome: string
+          reason: string | null
+          target_id: string | null
+          target_type: string
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          id?: string
+          outcome?: string
+          reason?: string | null
+          target_id?: string | null
+          target_type: string
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          id?: string
+          outcome?: string
+          reason?: string | null
+          target_id?: string | null
+          target_type?: string
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       daily_comments: {
         Row: {
           body: string
@@ -181,43 +237,91 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_viewers: {
+        Row: {
+          access: string
+          created_at: string
+          goal_id: string
+          is_partner: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access?: string
+          created_at?: string
+          goal_id: string
+          is_partner?: boolean
+          user_id: string
+        }
+        Update: {
+          access?: string
+          created_at?: string
+          goal_id?: string
+          is_partner?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_viewers_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goals: {
         Row: {
+          audience: string
           buddy_id: string | null
           category: string
+          checkin_every: string
           created_at: string
           deadline: string
+          description: string | null
           format: string
           id: string
           pinned: boolean
+          starts_at: string
           status: string
+          success_criterion: string | null
           title: string
           user_id: string
           why: string | null
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           buddy_id?: string | null
           category: string
+          checkin_every?: string
           created_at?: string
           deadline: string
+          description?: string | null
           format?: string
           id?: string
           pinned?: boolean
+          starts_at?: string
           status?: string
+          success_criterion?: string | null
           title: string
           user_id: string
           why?: string | null
         }
         Update: {
+          audience?: string
           buddy_id?: string | null
           category?: string
+          checkin_every?: string
           created_at?: string
           deadline?: string
+          description?: string | null
           format?: string
           id?: string
           pinned?: boolean
+          starts_at?: string
           status?: string
+          success_criterion?: string | null
           title?: string
           user_id?: string
           why?: string | null
@@ -426,6 +530,113 @@ export type Database = {
         }
         Relationships: []
       }
+      reflections: {
+        Row: {
+          body: string | null
+          challenge_id: string | null
+          changed: string | null
+          created_at: string
+          goal_id: string | null
+          id: string
+          learned: string | null
+          next_time: string | null
+          outcome: string
+          shared: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          challenge_id?: string | null
+          changed?: string | null
+          created_at?: string
+          goal_id?: string | null
+          id?: string
+          learned?: string | null
+          next_time?: string | null
+          outcome: string
+          shared?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          challenge_id?: string | null
+          changed?: string | null
+          created_at?: string
+          goal_id?: string | null
+          id?: string
+          learned?: string | null
+          next_time?: string | null
+          outcome?: string
+          shared?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reflections_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "team_challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reflections_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+          target_type: string
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_id: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+          target_user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       reveal_comments: {
         Row: {
           body: string
@@ -456,6 +667,7 @@ export type Database = {
           audio_path: string | null
           caption: string | null
           challenge_id: string | null
+          client_request_id: string | null
           content_type: string
           created_at: string
           goal_id: string | null
@@ -471,6 +683,7 @@ export type Database = {
           audio_path?: string | null
           caption?: string | null
           challenge_id?: string | null
+          client_request_id?: string | null
           content_type: string
           created_at?: string
           goal_id?: string | null
@@ -485,6 +698,7 @@ export type Database = {
           audio_path?: string | null
           caption?: string | null
           challenge_id?: string | null
+          client_request_id?: string | null
           content_type?: string
           created_at?: string
           goal_id?: string | null
@@ -608,6 +822,31 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          default_audience: string
+          muted_alerts: string[]
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_audience?: string
+          muted_alerts?: string[]
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          default_audience?: string
+          muted_alerts?: string[]
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -627,7 +866,34 @@ export type Database = {
           table_name: string
         }[]
       }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_remove: {
+        Args: { _id: string; _reason: string; _type: string }
+        Returns: string[]
+      }
+      admin_resolve_report: {
+        Args: { _id: string; _note: string; _status: string }
+        Returns: undefined
+      }
       are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
+      create_commitment: {
+        Args: {
+          _audience: string
+          _category: string
+          _checkin_every?: string
+          _deadline: string
+          _description?: string
+          _format: string
+          _partners?: string[]
+          _starts_at?: string
+          _success_criterion?: string
+          _title: string
+          _viewers?: string[]
+          _why?: string
+        }
+        Returns: string
+      }
+      erase_account_data: { Args: { _uid: string }; Returns: undefined }
       get_admin_user_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -671,12 +937,24 @@ export type Database = {
         Returns: boolean
       }
       is_team_member: { Args: { _cid: string; _uid: string }; Returns: boolean }
+      leave_challenge: {
+        Args: { _challenge_id: string; _user_id?: string }
+        Returns: undefined
+      }
+      local_today: { Args: { _uid: string }; Returns: string }
       my_friend_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_shared_goal_ids: { Args: { _open: boolean }; Returns: string[] }
       my_teammate_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      notify_audience: {
+        Args: { _author: string; _data: Json; _goal_id: string; _type: string }
+        Returns: undefined
+      }
       notify_friends: {
         Args: { _author: string; _data: Json; _type: string }
         Returns: undefined
       }
+      owns_goal: { Args: { _goal_id: string }; Returns: boolean }
+      purge_deletion_log: { Args: { _uid: string }; Returns: undefined }
       reset_inactive_streaks: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -693,6 +971,7 @@ export type Database = {
           vault_score: number
         }[]
       }
+      server_time: { Args: Record<PropertyKey, never>; Returns: string }
       set_seal_highlight: {
         Args: { _on: boolean; _post_id: string }
         Returns: undefined
