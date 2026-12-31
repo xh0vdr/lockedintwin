@@ -33,7 +33,7 @@ I read the code and queried the live database. I did not click through signed-in
 **Design and accessibility**
 17. Faint text has 2.6:1 contrast and copper button text 3.4:1. The target is 4.5:1.
 18. Over 100 pieces of text are 9 to 11px, and pinch-zoom is blocked.
-19. Reduced motion is ignored, many buttons are too small, and desktop is a narrow phone column.
+19. Reduced motion is ignored, many buttons are small, and desktop is a narrow phone column.
 
 ## 3. Direction
 
@@ -89,7 +89,7 @@ These are estimates, not quotes. Your last 59 requests used 128 credits, 7.3 at 
 - **Locking deadlines (S)** means mistakes cannot be corrected after starting, so Batch 3 adds a review step.
 - **Navigation (2)** could break links in old notifications. Redirects cover this.
 
-Database changes only add things. Each batch is a separate version you can return to; that does not undo database additions.
+No data is deleted. You can return to the version before any batch, though database changes stay in place.
 
 ## 7. Decisions I need later
 
@@ -117,8 +117,7 @@ Scope: colours, type, spacing, motion and shared components (buttons, fields, ta
 - Reduced-motion settings are respected.
 - Every shared component has its relevant default, focus, pressed, disabled, loading and error states.
 - No sideways scrolling at 360, 393, 768 and 1280px.
-- Login, sealing, reveal, friends and group screens still work as before.
-- No database, access or navigation changes, and nothing is published.
+- Every existing screen still works; no database, access or navigation changes; nothing is published.
 
 ## Technical details
 
