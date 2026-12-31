@@ -27,7 +27,7 @@ I read the code and queried the live database. I did not click through signed-in
 12. **"Goal missed" and "didn't finish" are based on number of seals**, not the outcome.
 13. **Vault, Profile and Drops can say "nothing here" while loading.**
 14. **Reveal tap zones cover video controls.** Revealed videos and voice notes also display wrongly in the Vault.
-15. **Voice preview** probably fails right after recording. This comes from the code; I will confirm it in Batch 4.
+15. **Voice preview** probably fails right after recording (from the code; I will confirm in Batch 4).
 16. Group reveals never appear in Drops, and Back from a reveal always goes to the Vault.
 
 **Design and accessibility**
@@ -37,7 +37,7 @@ I read the code and queried the live database. I did not click through signed-in
 
 ## 3. Direction
 
-**A private vault, told like an editorial story.** Near-black and copper stay. Serif is for commitments, reveals and reflections; Inter for everything you operate; mono only for time and receipts. Fewer boxes, more lists and timelines. Copper means action, green confirmed, amber deadline near, red failure.
+**A private vault, told like an editorial story.** Near-black and copper stay. Serif is for commitments, reveals and reflections; Inter for everything you operate; mono only for time and receipts. Fewer boxes, more lists and timelines. Copper means action, green success, amber deadline near, red failure.
 
 Words stay fixed: Lock, Seal, Receipt, Drop, Reveal, Reflection.
 
@@ -58,7 +58,7 @@ Words stay fixed: Lock, Seal, Receipt, Drop, Reveal, Reflection.
 
 These are estimates, not quotes. Your last 59 requests used 128 credits, 7.3 at most; each batch equals several of those. A 200 limit leaves a small margin (the workspace holds 259). I will report actual use after each batch. If we run over, I would cut in this order: admin polish, desktop extras, archive search, accountability partners.
 
-**Batch S.** Enforce formats on the server, lock deadline and format once started, protect seal times, files and streak values, clear data on logout, make daily photos private, close the "admin" name loophole, fix the freeze, and repair alerts. I recommend it straight after Batch 1 because these affect the live app.
+**Batch S.** Enforce formats on the server, lock deadline and format once started, protect seal times, files and streak values, clear data on logout, make daily photos private, close the "admin" name loophole, fix the freeze, and repair alerts. It comes early because these affect the live app.
 
 **Batch 2.** Vault, Drops, Seal, Circle, You. Circle holds Friends, Requests and Challenges, with Messages inside. Old links keep working. Back returns to the real previous screen. Desktop gets a sidebar.
 
@@ -70,7 +70,7 @@ These are estimates, not quotes. Your last 59 requests used 128 credits, 7.3 at 
 
 **Batch 6.** Real activity calendar, commitment history, settings, data export, account deletion, clearer sign-up, and a short sample commitment.
 
-**Batch 7.** Each batch already includes phone and accessibility checks; this is the full keyboard, screen-reader, zoom and desktop pass.
+**Batch 7.** Full keyboard, screen-reader, zoom and desktop pass. Every batch also gets its own phone and accessibility checks.
 
 **Batch 8.** Structured admin with reports and an action log, measured speed, full regression, demo data, usability test script and final handoff.
 
@@ -80,11 +80,11 @@ These are estimates, not quotes. Your last 59 requests used 128 credits, 7.3 at 
 - **Improve:** everything in section 2.
 - **Remove from view:** Vault Score (it only counts seals), the lock/fire/eyes reactions on locked seals (one encouragement instead), swipe-to-react, repeated sealed tiles. Data is kept.
 - **Add:** commitment timeline, reflection, accountability partners, receipts.
-- **Defer:** time capsules, templates, insights, new messaging features, advanced reminders.
+- **Defer:** time capsules, templates, insights, new messaging, advanced reminders.
 
 ## 6. Main regression risks
 
-- **Audience choice (Batch 3)** touches who can see goals, seals, files, comments and alerts. This is the biggest risk. I will test it as owner, friend, stranger and group member.
+- **Audience choice (Batch 3)** touches who can see goals, seals, files, comments and alerts. It is the biggest risk; I will test it as owner, friend, stranger and group member.
 - **Format enforcement (S)** changes old reveals. Until highlights are picked, friends see "no highlights chosen"; the owner can pick them.
 - **Locking deadlines (S)** means mistakes cannot be corrected after starting, so Batch 3 adds a review step.
 - **Navigation (2)** could break links in old notifications. Redirects cover this.
@@ -108,7 +108,7 @@ Sharing your Amplify database schema before Batch 3 avoids mismatched names.
 
 ## 8. Batch 1 scope and acceptance criteria
 
-Scope: colours, type, spacing, motion rules and shared components (buttons, fields, tabs, cards, status labels, empty and loading states, dialogs, bottom sheets, toasts). Screens inherit these now; layouts change in their own batches, so nothing is styled twice.
+Scope: colours, type, spacing, motion and shared components (buttons, fields, tabs, cards, status labels, empty and loading states, dialogs, sheets, toasts). Layouts change in their own batches, so nothing is styled twice.
 
 - Text contrast is at least 4.5:1; field borders and icons at least 3:1.
 - No text below 12px; form text is 16px.
@@ -122,8 +122,8 @@ Scope: colours, type, spacing, motion rules and shared components (buttons, fiel
 
 ## Technical details
 
-- **Seams for AWS:** data access already sits in `src/lib/api/*`. `AuthScreen`, `notifications.tsx` and `u.$username.tsx` call the backend directly and move there when touched. No repository-wide abstraction layer.
-- **Shared lifecycle:** `src/lib/domain/commitment.ts`, pure functions with tests, using server time.
+- **Seams for AWS:** data access already sits in `src/lib/api/*`. `AuthScreen`, `notifications.tsx` and `u.$username.tsx` call the backend directly and move there when touched.
+- **Shared lifecycle:** `src/lib/domain/commitment.ts`, tested pure functions using server time.
 - **Batch S:** format-aware function used by `sealed_posts` read rules, `fetchPostContent` and `fetchRevealedGoal`; `sealed_posts.is_highlight`; column-level update grants on `goals`, `team_challenges`, `profiles`, `messages`; server-set `created_at`; no update on `sealed-media`; private `daily-posts` with signed links; `queryClient.clear()` on account change; drop `auto_grant_admin`; `x-cron-secret` in scheduled jobs and Vault.
 - **Batch 3:** `goals.audience`, `starts_at`, `description`, `success_criterion`, `checkin_frequency`; new `goal_viewers`. `visible_seals()`, comments, reactions and `notify_friends()` must respect audience.
 - **Batch 4:** `sealed_posts.client_request_id` (unique per user), `goal_reflections`, bucket size and type limits, server-side file signature checks, orphan cleanup.
