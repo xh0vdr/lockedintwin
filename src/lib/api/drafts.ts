@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { useAuth } from '@/hooks/useAuth';
 export function useDraft(kind: string) {
   const { user } = useAuth();
@@ -10,7 +11,7 @@ export function useDraft(kind: string) {
 }
 export function useSaveDraft(kind: string) {
   const { user } = useAuth(); const qc = useQueryClient();
-  return useMutation({ mutationFn: async (body: Record<string, unknown> | null) => {
+  return useMutation({ mutationFn: async (body: { [key: string]: Json | undefined } | null) => {
     if (!user) throw new Error('Please sign in again.');
     const result = body === null ? await supabase.from('drafts').delete().eq('user_id', user.id).eq('kind', kind) :
       await supabase.from('drafts').upsert({ user_id: user.id, kind, body, updated_at: new Date().toISOString() });

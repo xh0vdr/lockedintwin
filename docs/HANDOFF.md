@@ -77,3 +77,7 @@ Presentation and routing changes only. No database migration, authentication, au
 - AWS integration: copy the route redirects, Circle components, navigation and shared back button. Preserve these route URLs and existing API contracts; no new data fields, storage behavior or access grants are needed.
 
 **Verification:** browser as the preview user: five links, section switching/reload, old links, username search/profile/back (search retained), messages/back, challenge form/cancel, no sideways scrolling at 360/394/768/1280px. Viewed phone and desktop screenshots. Existing domain tests and new navigation mapping tests passed. No friend request, message or challenge was sent in this check. Real phones and group/reveal playback remain untested in this batch.
+
+## Draft-saving type correction
+
+The draft-saving hook accepts a JSON-compatible object instead of arbitrary unknown values, matching the generated `drafts.body` contract. Draft deletion still uses `null`. No new data, access, or storage requirements; no runtime behavior changes.
