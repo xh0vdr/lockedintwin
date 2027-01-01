@@ -2,6 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { friendlyError } from "@/lib/connection-error";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Check, X, UserPlus, Search, MessageSquare } from "lucide-react";
 import { useProfiles } from "@/lib/api/goals";
@@ -58,10 +61,10 @@ export function CircleFriends({ tab, query, onQueryChange }: { tab: string; quer
                   className="surface flex items-center justify-between rounded-2xl px-3 py-3"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar name={p?.username} size="sm" />
+                    <Avatar name={p?.username} url={p?.avatar_url} size="sm" />
                     <div>
                       <div className="text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-xs text-muted-foreground">wants to lock in</div>
+                      <div className="text-xs text-muted-foreground">Wants to join your circle</div>
                     </div>
                   </div>
                   <div className="flex gap-1.5">
@@ -108,7 +111,7 @@ export function CircleFriends({ tab, query, onQueryChange }: { tab: string; quer
                     params={{ username: p?.username ?? "" }}
                     className="flex min-w-0 flex-1 items-center gap-3"
                   >
-                    <Avatar name={p?.username} size="sm" />
+                    <Avatar name={p?.username} url={p?.avatar_url} size="sm" />
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium">@{p?.username ?? "…"}</div>
                       <div className="text-xs text-muted-foreground">
@@ -125,12 +128,13 @@ export function CircleFriends({ tab, query, onQueryChange }: { tab: string; quer
                     >
                       <MessageSquare className="h-4 w-4" />
                     </Link>
-                    <button
-                      onClick={() => { if (confirm("Remove this friend? They will lose access to your friends-only content.")) remove.mutate(otherId); }}
-                      className="min-h-11 px-2 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      Remove
-                    </button>
+                    <ConfirmDialog
+                      trigger={(open) => <Button variant="ghost" size="sm" onClick={open}>Remove</Button>}
+                      title={`Remove @${p?.username ?? "this friend"}?`}
+                      description="You both lose access to what you shared with each other. Becoming friends again doesn't bring it back."
+                      confirmLabel="Remove friend"
+                      onConfirm={() => remove.mutateAsync(otherId)}
+                    />
                   </div>
                 </div>
               );
@@ -153,15 +157,15 @@ export function CircleFriends({ tab, query, onQueryChange }: { tab: string; quer
                   className="surface flex items-center justify-between rounded-2xl px-3 py-3"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar name={p?.username} size="sm" />
+                    <Avatar name={p?.username} url={p?.avatar_url} size="sm" />
                     <div>
                       <div className="text-sm font-medium">@{p?.username ?? "…"}</div>
-                      <div className="text-xs text-muted-foreground">pending…</div>
+                      <div className="text-xs text-muted-foreground">Waiting for an answer</div>
                     </div>
                   </div>
                   <button
                     onClick={() => remove.mutate(r.receiver_id)}
-                    className="min-h-11 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    className="min-h-11 px-3 text-sm text-muted-foreground hover:text-foreground"
                   >
                     Cancel
                   </button>
@@ -197,7 +201,7 @@ function FindPeople({ q, setQ }: { q: string; setQ: (value: string) => void }) {
           {results.isError ? <EmptyState message="Search couldn’t load." action={<Button variant="outline" onClick={() => results.refetch()}>Try again</Button>} /> : results.isLoading ? (
             <LoadingState label="Searching" className="py-4" />
           ) : (results.data ?? []).length === 0 ? (
-            <p className="px-1 py-2 text-sm text-muted-foreground">No users found.</p>
+            <p className="px-1 py-2 text-sm text-muted-foreground">Nobody with that username. Check the spelling.</p>
           ) : (
             (results.data ?? []).map((p) => <SearchResultRow key={p.id} userId={p.id} username={p.username} />)
           )}
@@ -224,6 +228,8 @@ function SearchResultRow({ userId, username }: { userId: string; username: strin
     action = <span className="text-xs text-muted-foreground">Friends</span>;
   } else if (status === "outgoing") {
     action = <span className="text-xs text-muted-foreground">Requested</span>;
+  } else if (status === "declined") {
+    action = <span className="text-xs text-muted-foreground">Not accepted</span>;
   } else if (status === "incoming" && row) {
     action = (
       <Button size="sm" onClick={() => respond.mutate({ id: row.id, accept: true })}>
@@ -232,7 +238,7 @@ function SearchResultRow({ userId, username }: { userId: string; username: strin
     );
   } else {
     action = (
-      <Button size="sm" variant="outline" onClick={() => send.mutate(userId)} disabled={send.isPending}>
+      <Button size="sm" variant="outline" onClick={() => send.mutate(userId, { onSuccess: () => toast.success(`Request sent to @${username}.`), onError: (e) => toast.error(friendlyError(e)) })} disabled={send.isPending}>
         <UserPlus className="h-3.5 w-3.5" /> Add
       </Button>
     );

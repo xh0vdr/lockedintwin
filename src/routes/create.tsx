@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { DeadlineField, localInput } from '@/components/DeadlineField';
+import { REVEAL_FORMATS, revealFormat, type RevealFormat } from '@/lib/domain/reveal';
 import { Lock, Plus, ArrowUp, ArrowDown, Camera, Video } from 'lucide-react';
 import { TopBar } from '@/components/TopBar';
 import { Button } from '@/components/ui/button';
@@ -22,6 +24,7 @@ import { useServerClock } from '@/hooks/useServerClock';
 import { commitmentState } from '@/lib/domain/commitment';
 import { validateMedia } from '@/lib/domain/media';
 import { friendlyError } from '@/lib/connection-error';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 export const Route = createFileRoute('/create')({
   validateSearch: (s: Record<string, unknown>): { goal?: string; challenge?: string; followup?: string } => ({
@@ -32,8 +35,6 @@ export const Route = createFileRoute('/create')({
     { property: 'og:title', content: 'Seal — LOCKEDIN' }, { property: 'og:description', content: 'Your work, your deadline, your trusted audience.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }),
 });
 const categories = ['Career','Fitness','Creative','Academic','Personal','Side Hustle','Mental Health'];
-const formats = { reel: 'Reel · every receipt in order', final: 'Final Drop · the final receipt only', highlights: 'Highlights · only moments you mark' };
-const localInput = (ms: number) => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0,16); };
 function Create() {
   const search = Route.useSearch(); const nav = Route.useNavigate(); const now = useServerClock();
   const myGoals = useMyGoals(); const team = useTeamChallengeDetail(search.challenge); const settings = useSettings();
@@ -50,8 +51,11 @@ function Create() {
   useEffect(() => { setDeadline(localInput(Date.now() + 7 * 86400000)); }, []);
   useEffect(() => { if (settings.data) setAudience(settings.data.default_audience); }, [settings.data]);
   useEffect(() => { if (search.goal) { setGoalId(search.goal); setStep('post'); } else if (search.challenge) setStep('post'); }, [search.goal, search.challenge]);
+  // Set just before leaving on purpose, when the draft has already become a commitment.
+  const leaving = useRef(false);
+  useEffect(() => { if (!search.goal && !search.challenge && !search.followup) setStep(v => v === 'post' || v === 'receipt' ? 'choose' : v); }, [search.goal, search.challenge, search.followup]);
   const dirty = step !== 'receipt' && !!(title || text || caption || files.length || audio);
-  const blocker = useBlocker({ shouldBlockFn: () => dirty || seal.isPending, enableBeforeUnload: dirty || seal.isPending, withResolver: true });
+  const blocker = useBlocker({ shouldBlockFn: () => !leaving.current && (dirty || seal.isPending), enableBeforeUnload: dirty || seal.isPending, withResolver: true });
   const selected = myGoals.data.find(g => g.id === goalId); const destination = search.challenge ? team.data?.challenge : selected;
   const open = destination && commitmentState(destination, now) === 'active'; const destinationTitle = destination?.title ?? title;
   const summaryDate = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -61,13 +65,13 @@ function Create() {
   function restore() { const d = draft.data; if (!d) return;
     const str = (key: string) => typeof d[key] === 'string' ? d[key] as string : '';
     setTitle(str('title')); setCategory(str('category') || 'Personal'); setWhy(str('why')); setDescription(str('description')); setCriterion(str('criterion')); setDeadline(str('deadline')); setStartsAt(str('startsAt')); setRhythm(str('rhythm') || 'daily'); setFormat(str('format') || 'reel'); setAudience(str('audience') || 'me'); setViewers(Array.isArray(d['viewers']) ? d['viewers'] as string[] : []); setPartners(Array.isArray(d['partners']) ? d['partners'] as string[] : []); setText(str('text')); setCaption(str('caption')); setGoalId(str('goalId')); setHighlight(!!d['highlight']);
-    if (str('challenge')) nav({ to: '/create', search: { challenge: str('challenge') } });
+    if (str('challenge')) { leaving.current = true; nav({ to: '/create', search: { challenge: str('challenge') } }).finally(() => { leaving.current = false; }); }
     setStep(str('step') === 'post' ? 'post' : 'lock'); toast.message('Text draft restored. Reattach any photos or recordings.');
   }
   function validateLock() { if (!title.trim()) return 'Give your commitment a title.'; if (!deadline || +new Date(deadline) <= now) return 'Choose a deadline in the future.'; if (startsAt && +new Date(startsAt) >= +new Date(deadline)) return 'The deadline must be after the start.'; if (audience === 'selected' && !viewers.length && !partners.length) return 'Choose a trusted friend or use Only me.'; return ''; }
   async function startLock() { const problem = validateLock(); if (problem) { setErr(problem); setStep('lock'); return; } try {
     const id = await create.mutateAsync({ title, category, why, description, successCriterion: criterion, deadline: new Date(deadline).toISOString(), startsAt: startsAt ? new Date(startsAt).toISOString() : undefined, format, audience, checkinEvery: rhythm, viewers, partners });
-    await saveDraft.mutateAsync(null).catch(() => {}); setTitle(''); setStep('choose'); toast.success('Your commitment has started.'); nav({ to: '/lock/$id', params: { id } });
+    await saveDraft.mutateAsync(null).catch(() => {}); leaving.current = true; toast.success('Your commitment has started.'); nav({ to: '/lock/$id', params: { id } });
   } catch (e) { setErr(friendlyError(e)); } }
   async function acceptSeal() { if (!open || seal.isPending) return; setErr(''); if (!request.current) request.current = crypto.randomUUID();
     try { const r = await seal.mutateAsync({ requestId: request.current, goalId: search.challenge ? undefined : goalId, challengeId: search.challenge, textContent: text, caption, files, audio, isHighlight: highlight, onProgress: (phase, completed, total) => setProgress({ phase, completed, total }) });
@@ -86,12 +90,11 @@ function Create() {
       {step === 'lock' && <form className="space-y-5" onSubmit={e => { e.preventDefault(); const problem = validateLock(); setErr(problem); if (!problem) setStep('review'); }}>
         <Field label="Commitment title"><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Finish the first draft of my portfolio" required /></Field>
         <Field label="Category"><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></Field>
-        <fieldset><legend className="mb-2 text-sm font-medium">Deadline</legend><div className="flex flex-wrap gap-2">{[1,7,14,30].map(days => <Button type="button" key={days} variant="outline" onClick={() => setDeadline(localInput(now + days * 86400000))}>{days} day{days > 1 ? 's' : ''}</Button>)}</div></fieldset>
-        <Field label="Exact opening date and time" hint={`Your device timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}. Opens ${deadline ? summaryDate(deadline) : 'on the date you choose'}.`}><Input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} required /></Field>
+        <DeadlineField value={deadline} onChange={setDeadline} now={now} />
         <Field label="Audience" hint="Friends means the people in your circle when you start. Adding a friend later does not share old locks."><Select value={audience} onValueChange={setAudience}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="me">Only me</SelectItem><SelectItem value="friends">My current friends</SelectItem><SelectItem value="selected">Selected trusted friends</SelectItem></SelectContent></Select></Field>
         {audience === 'selected' && <FriendPicker title="Choose who can open it" ids={viewers} toggle={id => toggle(id, viewers, setViewers)} friends={cards.data} loading={friends.isLoading || cards.isLoading} />}
-        <Field label="Reveal format"><Select value={format} onValueChange={setFormat}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(formats).map(([key,label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
-        <p className="text-sm text-muted-foreground">Others see that you sealed, not the proof, until the deadline. Only you can preview your own receipts. No highlights chosen means no shared highlight content.</p>
+        <fieldset><legend className="mb-2 text-sm font-medium">How should it be revealed?</legend><div className="grid gap-2 sm:grid-cols-2">{(Object.keys(REVEAL_FORMATS) as RevealFormat[]).map(key => <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormat(key)} className={cn('press flex items-start gap-4 rounded-xl border p-4 text-left', format === key ? 'border-primary bg-primary/10' : 'border-border hover:border-field')}><FormatSketch format={key} /><span><span className="block font-display text-xl">{REVEAL_FORMATS[key].name}</span><span className="mt-1 block text-sm text-muted-foreground">{REVEAL_FORMATS[key].explains}</span></span></button>)}</div></fieldset>
+        <p className="text-sm text-muted-foreground">Others see that you sealed, not the proof, until the deadline. Only you can preview your own receipts. If you choose Highlights and mark none, others see nothing.</p>
         <details><summary className="min-h-11 cursor-pointer text-sm text-primary">Make it personal · optional details</summary><div className="space-y-4 pt-3">
           <Field label="Why does this matter to you?"><Textarea value={why} onChange={e => setWhy(e.target.value)} maxLength={1000} /></Field>
           <Field label="Description"><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} /></Field>
@@ -102,7 +105,7 @@ function Create() {
         </div></details>
         {err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex flex-wrap gap-2"><Button>Review commitment</Button><Button type="button" variant="outline" loading={saveDraft.isPending} onClick={storeDraft}>Save draft</Button><Button type="button" variant="ghost" onClick={() => setStep('choose')}>Back</Button></div>
       </form>}
-      {step === 'review' && <><h2 className="font-display text-3xl">Before you lock it in</h2><dl className="space-y-4 rounded-2xl border border-border p-5"><div><dt className="text-sm text-muted-foreground">Commitment</dt><dd className="font-display text-2xl">{title}</dd></div><div><dt className="text-sm text-muted-foreground">Audience</dt><dd>{audience === 'me' ? 'Only me' : audience === 'friends' ? 'My current friends' : `${viewers.length} trusted friends`}{partners.length > 0 && ` · ${partners.length} progress-only partners unless also in the audience`}</dd></div><div><dt className="text-sm text-muted-foreground">Opens</dt><dd>{summaryDate(deadline)}</dd></div><div><dt className="text-sm text-muted-foreground">Format</dt><dd>{formats[format as keyof typeof formats]}</dd></div></dl><p className="text-sm text-warning">Once started, the commitment, deadline and format cannot be changed. Audience access can be revoked; anything already downloaded cannot be taken back.</p>{err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex gap-2"><Button loading={create.isPending} onClick={startLock}>Start commitment</Button><Button variant="outline" onClick={() => setStep('lock')}>Edit draft</Button></div></>}
+      {step === 'review' && <><h2 className="font-display text-3xl">Before you lock it in</h2><dl className="space-y-4 rounded-2xl border border-border p-5"><div><dt className="text-sm text-muted-foreground">Commitment</dt><dd className="font-display text-2xl">{title}</dd></div><div><dt className="text-sm text-muted-foreground">Audience</dt><dd>{audience === 'me' ? 'Only me' : audience === 'friends' ? 'My current friends' : `${viewers.length} trusted friends`}{partners.length > 0 && ` · ${partners.length} progress-only partners unless also in the audience`}</dd></div><div><dt className="text-sm text-muted-foreground">Opens</dt><dd>{summaryDate(deadline)}</dd></div><div><dt className="text-sm text-muted-foreground">Format</dt><dd>{revealFormat(format).name} · {revealFormat(format).explains}</dd></div></dl><p className="text-sm text-warning">Once started, the commitment, deadline and format cannot be changed. Audience access can be revoked; anything already downloaded cannot be taken back.</p>{err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex gap-2"><Button loading={create.isPending} onClick={startLock}>Start commitment</Button><Button variant="outline" onClick={() => setStep('lock')}>Edit draft</Button></div></>}
       {step === 'post' && <>
         {myGoals.isLoading || (search.challenge && team.isLoading) ? <LoadingState /> : !destination ? <EmptyState message="This commitment is unavailable to you." action={<Button onClick={() => setStep('choose')}>Choose another</Button>} /> : !open ? <EmptyState message={commitmentState(destination, now) === 'scheduled' ? 'This commitment has not started yet.' : 'This commitment has revealed. New receipts are no longer accepted.'} action={<Button asChild>{search.challenge ? <Link to="/group/$id" params={{ id: search.challenge }}>View challenge</Link> : <Link to="/lock/$id" params={{ id: goalId }}>View commitment</Link>}</Button>} /> : <>
           <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5"><p className="text-sm text-muted-foreground">Sealing for</p><h2 className="mt-1 font-display text-3xl">{destinationTitle}</h2><div className="mt-3 flex flex-wrap justify-between gap-2 text-sm"><span>{search.challenge ? 'Challenge members' : selected?.audience === 'me' ? 'Only you and any progress-only partners' : 'Your chosen trusted audience'}</span><CountdownTimer target={+new Date(destination.deadline)} size="sm" /></div></div>
@@ -127,4 +130,14 @@ function Create() {
 }
 function FriendPicker({ title, ids, toggle, friends, loading }: { title: string; ids: string[]; toggle: (id: string) => void; friends?: Record<string,{ id: string; username: string }>; loading: boolean }) {
   return <fieldset><legend className="mb-2 text-sm">{title}</legend>{loading ? <LoadingState /> : !Object.keys(friends ?? {}).length ? <p className="text-sm text-muted-foreground">No friends yet. You can start privately and share later.</p> : <div className="flex flex-wrap gap-2">{Object.values(friends ?? {}).map(p => <Button type="button" key={p.id} variant={ids.includes(p.id) ? 'default' : 'outline'} aria-pressed={ids.includes(p.id)} onClick={() => toggle(p.id)}>@{p.username}</Button>)}</div>}</fieldset>;
+}
+/** A tiny picture of each style, so the choice is recognisable before reading. */
+function FormatSketch({ format }: { format: RevealFormat }) {
+  const block = 'rounded-[3px] bg-primary/70'; const quiet = 'rounded-[3px] bg-muted-foreground/25';
+  return <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-background p-1.5">
+    {format === 'reel' && <span className="flex h-full w-full gap-1"><span className={cn(quiet, 'w-1/5')} /><span className={cn(block, 'flex-1')} /><span className={cn(quiet, 'w-1/5')} /></span>}
+    {format === 'collage' && <span className="grid h-full w-full grid-cols-2 gap-1"><span className={cn(block, 'col-span-2')} /><span className={block} /><span className={block} /></span>}
+    {format === 'final' && <span className="flex h-full w-full items-end gap-1"><span className={cn(quiet, 'h-1/3 flex-1')} /><span className={cn(quiet, 'h-1/2 flex-1')} /><span className={cn(block, 'h-full flex-[2]')} /></span>}
+    {format === 'highlights' && <span className="grid h-full w-full grid-cols-3 gap-1">{[0, 1, 0, 0, 0, 1].map((on, i) => <span key={i} className={on ? block : quiet} />)}</span>}
+  </span>;
 }

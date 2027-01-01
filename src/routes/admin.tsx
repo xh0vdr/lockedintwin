@@ -1,404 +1,72 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Loader2, Shield, Trash2, Save, ArrowLeft, Pin, PinOff, History, Snowflake, Gift, KeyRound } from "lucide-react";
-import { TopBar } from "@/components/TopBar";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
-import { friendlyError } from "@/lib/connection-error";
-import {
-  useIsAdmin,
-  useAllProfiles,
-  useAllGoals,
-  useAllSealedPosts,
-  useUpdateProfileAdmin,
-  useDeleteGoalAdmin,
-  useDeletePostAdmin,
-  useDeleteUserAdmin,
-  useDeletionLog,
-  useAllRevealComments,
-  useDeleteCommentAdmin,
-  useTogglePinAdmin,
-  useResetFreezeCooldownAdmin,
-  useGiveFreezeAdmin,
-  useAdminResetPassword,
-} from "@/lib/api/admin";
-
-export const Route = createFileRoute("/admin")({
-  component: AdminPage,
-  head: () => ({
-    meta: [
-      { title: "Admin Console — LOCKEDIN" },
-      { name: "description", content: "Internal admin console for LOCKEDIN — manage users, goals, and sealed posts." },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
-  }),
-});
-
-type Tab = "users" | "goals" | "posts" | "comments" | "log";
-
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState, type ReactNode } from 'react';
+import { Copy, Shield } from 'lucide-react';
+import { TopBar } from '@/components/TopBar';
+import { BackButton } from '@/components/BackButton';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useAuth } from '@/hooks/useAuth';
+import { friendlyError } from '@/lib/connection-error';
+import { useAdminActions, useAdminOverview, useAdminRemove, useAdminResetPassword, useAllGoals, useAllProfiles, useAllRevealComments, useAllSealedPosts, useDeleteUserAdmin, useDeletionLog, useGiveFreezeAdmin, useIsAdmin, useReports, useResetFreezeCooldownAdmin, useResolveReport, type RemovableType } from '@/lib/api/admin';
+import { toast } from 'sonner';
+const sections = { overview: 'Overview', reports: 'Reports', people: 'People', content: 'Content', record: 'Record' } as const;
+type Section = keyof typeof sections;
+export const Route = createFileRoute('/admin')({
+  validateSearch: (s: Record<string, unknown>): { tab?: Section } => typeof s['tab'] === 'string' && s['tab'] in sections ? { tab: s['tab'] as Section } : {},
+  component: AdminPage, head: () => ({ meta: [{ title: 'Admin — LOCKEDIN' }, { name: 'description', content: 'Reports, people and a record of every admin action.' }, { name: 'robots', content: 'noindex,nofollow' }] }) });
+const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+function useNames() { const people = useAllProfiles(); const map = new Map((people.data ?? []).map(p => [p.id, p.username])); return (id: string | null) => id ? `@${map.get(id) ?? 'removed account'}` : 'unknown'; }
+function Loaded<T>({ q, empty, children }: { q: { isLoading: boolean; isError: boolean; data: T[] | undefined; refetch: () => unknown }; empty: string; children: (rows: T[]) => ReactNode }) { return q.isLoading ? <LoadingState /> : q.isError ? <EmptyState message="This couldn’t load." action={<Button onClick={() => q.refetch()}>Try again</Button>} /> : !q.data?.length ? <EmptyState message={empty} /> : <>{children(q.data)}</>; }
 function AdminPage() {
-  const { user, loading } = useAuth();
-  const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<Tab>("users");
-
-  if (loading || isAdmin.isLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!user || !isAdmin.data) {
-    return (
-      <div className="px-6 py-16 text-center">
-        <Shield className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
-        <h1 className="font-display text-2xl">Admins only</h1>
-        <p className="mt-2 text-xs text-muted-foreground">You don't have access to this console.</p>
-        <Link to="/" className="mt-6 inline-flex min-h-11 items-center text-sm underline">Back to vault</Link>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <TopBar title="Admin" subtitle="manage the app" />
-      <div className="px-4 pt-2">
-        <div className="mb-3 flex items-center gap-2">
-          <Shield className="h-4 w-4 text-primary" />
-          <h1 className="font-display text-xl">Admin Console</h1>
-        </div>
-        <div className="mb-4 flex gap-1 overflow-x-auto rounded-full border border-border bg-card p-1">
-          {(["users", "goals", "posts", "comments", "log"] as Tab[]).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`min-h-11 flex-1 whitespace-nowrap rounded-full px-3 text-sm capitalize ${
-                tab === t ? "bg-surface-elevated text-foreground" : "text-muted-foreground"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-        {tab === "users" && <UsersPanel currentUserId={user.id} />}
-        {tab === "goals" && <GoalsPanel />}
-        {tab === "posts" && <PostsPanel />}
-        {tab === "comments" && <CommentsPanel />}
-        {tab === "log" && <DeletionLogPanel />}
-      </div>
-    </div>
-  );
+  const { user } = useAuth(); const isAdmin = useIsAdmin(); const tab = Route.useSearch().tab ?? 'overview';
+  const back = <BackButton fallback="/profile" />;
+  if (isAdmin.isLoading) return <><TopBar title="Admin" right={back} /><LoadingState label="Checking access" /></>;
+  if (!user || !isAdmin.data) return <><TopBar title="Admin" right={back} /><div className="px-6 py-16 text-center"><Shield className="mx-auto h-9 w-9 text-muted-foreground" aria-hidden /><h2 className="mt-4 font-display text-3xl">Admins only</h2><Button asChild variant="outline" className="mt-5"><Link to="/">Back to your vault</Link></Button></div></>;
+  return <div><TopBar title="Admin" subtitle="Everything done here is recorded." right={back} /><nav aria-label="Admin sections" className="flex flex-wrap gap-2 px-5 pt-5">{Object.entries(sections).map(([key, label]) => <Button key={key} asChild size="sm" variant={tab === key ? 'default' : 'outline'}><Link to="/admin" search={{ tab: key as Section }} aria-current={tab === key ? 'page' : undefined}>{label}</Link></Button>)}</nav>
+    <div className="px-5 py-7">{tab === 'overview' ? <Overview /> : tab === 'reports' ? <Reports /> : tab === 'people' ? <People me={user.id} /> : tab === 'content' ? <Content /> : <ActionRecord />}</div></div>;
 }
-
-function UsersPanel({ currentUserId }: { currentUserId: string }) {
-  const { data, isLoading } = useAllProfiles();
-  const update = useUpdateProfileAdmin();
-  const del = useDeleteUserAdmin();
-  const resetCooldown = useResetFreezeCooldownAdmin();
-  const giveFreeze = useGiveFreezeAdmin();
-  const resetPw = useAdminResetPassword();
-  const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm] = useState<any>({});
-
-  if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
-
-  return (
-    <div className="space-y-3">
-      {(data ?? []).map((p) => {
-        const isEditing = editing === p.id;
-        return (
-          <div key={p.id} className="rounded-lg border border-border bg-card p-3">
-            {isEditing ? (
-              <div className="space-y-2">
-                <Input
-                  placeholder="username"
-                  defaultValue={p.username}
-                  onChange={(e) => setForm((f: any) => ({ ...f, username: e.target.value }))}
-                />
-                <Input
-                  placeholder="display name"
-                  defaultValue={p.display_name ?? ""}
-                  onChange={(e) => setForm((f: any) => ({ ...f, display_name: e.target.value }))}
-                />
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="emoji"
-                    defaultValue={p.avatar_emoji ?? ""}
-                    onChange={(e) => setForm((f: any) => ({ ...f, avatar_emoji: e.target.value }))}
-                  />
-                  <Input
-                    type="number"
-                    placeholder="score"
-                    defaultValue={p.vault_score}
-                    onChange={(e) => setForm((f: any) => ({ ...f, vault_score: Number(e.target.value) }))}
-                  />
-                  <Input
-                    type="number"
-                    placeholder="streak"
-                    defaultValue={p.streak}
-                    onChange={(e) => setForm((f: any) => ({ ...f, streak: Number(e.target.value) }))}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={async () => {
-                      await update.mutateAsync({ id: p.id, ...form });
-                      setEditing(null);
-                      setForm({});
-                    }}
-                  >
-                    <Save className="mr-1 h-3.5 w-3.5" /> Save
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setForm({}); }}>
-                    <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span>{p.avatar_emoji ?? "🔒"}</span>
-                    <span className="truncate font-mono text-sm">@{p.username}</span>
-                    {p.id === currentUserId && (
-                      <span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs text-primary">you</span>
-                    )}
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {p.display_name} · score {p.vault_score} · streak {p.streak}
-                    {(p as any).bonus_freezes > 0 && ` · ${(p as any).bonus_freezes} bonus freeze${(p as any).bonus_freezes > 1 ? 's' : ''}`}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => setEditing(p.id)}>Edit</Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title="Give bonus freeze"
-                    aria-label="Give bonus freeze"
-                    onClick={() => giveFreeze.mutate(p.id)}
-                  >
-                    <Gift className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title="Reset weekly cooldown"
-                    aria-label="Reset weekly cooldown"
-                    onClick={() => resetCooldown.mutate(p.id)}
-                  >
-                    <Snowflake className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title="Reset password"
-                    aria-label="Reset password"
-                    onClick={async () => {
-                      const pw = prompt(`Set new password for @${p.username} (min 6 chars). Share it with them so they can sign in and change it.`);
-                      if (!pw || pw.length < 6) return;
-                      try {
-                        await resetPw.mutateAsync({ userId: p.id, newPassword: pw });
-                        alert(`Password updated for @${p.username}.`);
-                      } catch (e: any) {
-                        alert(`Failed: ${friendlyError(e)}`);
-                      }
-                    }}
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                  </Button>
-                  {p.id !== currentUserId && (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => {
-                        if (confirm(`Delete @${p.username} permanently? This wipes all their data.`)) {
-                          del.mutate(p.id);
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+function Overview() {
+  const q = useAdminOverview(); if (q.isLoading) return <LoadingState label="Loading figures" />; if (!q.data) return <EmptyState message="The figures couldn’t load." action={<Button onClick={() => q.refetch()}>Try again</Button>} />; const d = q.data;
+  const facts = [['People', d.people], ['Sealed this week', d.sealed_this_week], ['Open commitments', d.active_commitments], ['Revealed', d.revealed_commitments], ['Open groups', d.active_groups], ['Receipts', d.seals], ['Receipts this week', d.seals_this_week], ['Reflections', d.reflections]] as const;
+  const mb = d.storage.reduce((n, s) => n + s.bytes, 0) / 1048576;
+  return <div className="space-y-8">{d.open_reports > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"><span>{d.open_reports} report{d.open_reports === 1 ? '' : 's'} waiting for you.</span><Button asChild size="sm" variant="outline"><Link to="/admin" search={{ tab: 'reports' }}>Review</Link></Button></div>}
+    <dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">{facts.map(([label, value]) => <div key={label} className="border-t border-border py-4"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 font-display text-3xl">{value}</dd></div>)}</dl>
+    <section><h2 className="font-display text-2xl">System</h2><ul className="mt-3 divide-y divide-border border-y border-border text-sm"><li className="flex justify-between gap-4 py-3"><span>Database</span><span className="text-success">Answering</span></li><li className="flex justify-between gap-4 py-3"><span>Alerts waiting over 10 minutes</span><span>{d.alerts_waiting}</span></li><li className="flex justify-between gap-4 py-3"><span>Files stored</span><span>{d.storage.reduce((n, s) => n + s.files, 0)} · {mb.toFixed(1)} MB</span></li>{d.storage.filter(s => s.public && s.bucket !== 'avatars').map(s => <li key={s.bucket} className="py-3 text-warning">Daily photos are still reachable by link until the next version is published.</li>)}</ul><p className="mt-3 text-sm text-muted-foreground">Error and hosting monitoring isn’t connected here, so it isn’t shown.</p></section></div>;
 }
-
-function GoalsPanel() {
-  const { data, isLoading } = useAllGoals();
-  const { data: profiles } = useAllProfiles();
-  const del = useDeleteGoalAdmin();
-  const togglePin = useTogglePinAdmin();
-  if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
-  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
-  return (
-    <div className="space-y-2">
-      {(data ?? []).map((g) => {
-        const pinned = (g as { pinned?: boolean }).pinned ?? false;
-        return (
-          <div key={g.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm">{g.title}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                @{pmap[g.user_id]?.username ?? g.user_id.slice(0, 6)} · {g.category} · {g.status}
-                {pinned && " · pinned"}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => togglePin.mutate({ id: g.id, pinned: !pinned })}
-              title={pinned ? "Unpin from profile" : "Pin to profile"}
-            >
-              {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={() => confirm("Delete this goal?") && del.mutate(g.id)}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        );
-      })}
-    </div>
-  );
+const reportable: Partial<Record<string, RemovableType>> = { goal: 'goal', daily: 'daily', comment: 'comment', challenge: 'challenge' };
+function Reports() {
+  const [view, setView] = useState<'open' | 'closed'>('open'); const q = useReports(view); const name = useNames(); const resolve = useResolveReport(); const remove = useAdminRemove();
+  return <div className="space-y-5"><div className="flex gap-2">{(['open', 'closed'] as const).map(v => <Button key={v} size="sm" variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'open' ? 'Waiting' : 'Closed'}</Button>)}</div>
+    <Loaded q={q} empty={view === 'open' ? 'No reports are waiting.' : 'No closed reports yet.'}>{rows => <ul className="divide-y divide-border border-y border-border">{rows.map(r => <li key={r.id} className="space-y-3 py-5"><div className="flex flex-wrap items-center gap-2"><Badge variant="warning">{r.reason}</Badge><span className="text-sm">{r.target_type === 'user' ? 'Person' : r.target_type} · {name(r.target_user_id)}</span></div>{r.details && <p className="whitespace-pre-wrap text-sm">{r.details}</p>}<p className="text-sm text-muted-foreground">Reported by {name(r.reporter_id)}, {when(r.created_at)}</p>{r.resolution && <p className="text-sm text-muted-foreground">{r.status === 'resolved' ? 'Acted on' : 'Dismissed'}: {r.resolution}</p>}
+      {r.status === 'open' && <div className="flex flex-wrap gap-2">{reportable[r.target_type] && <ConfirmDialog trigger={open => <Button size="sm" variant="destructive" onClick={open}>Remove it</Button>} title={`Remove this ${r.target_type}?`} description="It disappears for everyone, and the report is closed. You still can’t see sealed content." reasonLabel="Why are you removing it?" confirmLabel="Remove and close" onConfirm={async reason => { await remove.mutateAsync({ type: reportable[r.target_type]!, id: r.target_id, reason }); await resolve.mutateAsync({ id: r.id, status: 'resolved', note: reason }); toast.success('Removed, and the report is closed.'); }} />}
+        {(['resolved', 'dismissed'] as const).map(status => <ConfirmDialog key={status} trigger={open => <Button size="sm" variant="outline" onClick={open}>{status === 'resolved' ? 'Close as handled' : 'Dismiss'}</Button>} title={status === 'resolved' ? 'Close this report?' : 'Dismiss this report?'} description="Your note is kept in the admin record." reasonLabel="What did you decide?" confirmLabel={status === 'resolved' ? 'Close report' : 'Dismiss report'} destructive={false} onConfirm={note => resolve.mutateAsync({ id: r.id, status, note })} />)}</div>}</li>)}</ul>}</Loaded></div>;
 }
-
-function PostsPanel() {
-  const { data, isLoading } = useAllSealedPosts();
-  const { data: profiles } = useAllProfiles();
-  const del = useDeletePostAdmin();
-  if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
-  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
-  return (
-    <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">What people seal is private. You can remove a seal, not read it.</p>
-      {(data ?? []).map((p) => (
-        <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm">@{pmap[p.user_id]?.username ?? p.user_id.slice(0, 6)}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {p.content_type} · {new Date(p.created_at).toLocaleString()}
-            </p>
-          </div>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => confirm("Delete this sealed post?") && del.mutate(p.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ))}
-    </div>
-  );
+function People({ me }: { me: string }) {
+  const people = useAllProfiles(); const [q, setQ] = useState(''); const give = useGiveFreezeAdmin(); const cooldown = useResetFreezeCooldownAdmin(); const remove = useDeleteUserAdmin(); const reset = useAdminResetPassword(); const [temporary, setTemporary] = useState<{ name: string; password: string } | null>(null);
+  const shown = people.data?.filter(p => p.username.includes(q.trim().toLowerCase())); const done = (message: string) => ({ onSuccess: () => toast.success(message), onError: (e: Error) => toast.error(friendlyError(e)) });
+  return <div className="space-y-5"><Field label="Find a person"><Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Username" autoCapitalize="off" /></Field>
+    <Loaded q={{ ...people, data: shown }} empty="Nobody matches.">{rows => <ul className="divide-y divide-border border-y border-border">{rows.map(p => <li key={p.id} className="space-y-3 py-5"><div><p className="text-sm font-medium">@{p.username}{p.id === me && ' · you'}</p><p className="text-sm text-muted-foreground">Joined {new Date(p.created_at).toLocaleDateString([], { dateStyle: 'medium' })} · {p.streak}-day streak · {p.bonus_freezes} extra freeze{p.bonus_freezes === 1 ? '' : 's'}</p></div>
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={give.isPending} onClick={() => give.mutate(p.id, done(`@${p.username} has one more freeze.`))}>Give a freeze</Button>{p.streak_freeze_used_at && <Button size="sm" variant="outline" disabled={cooldown.isPending} onClick={() => cooldown.mutate(p.id, done('Their weekly freeze is available again.'))}>Renew weekly freeze</Button>}
+        {p.id !== me && <><ConfirmDialog trigger={open => <Button size="sm" variant="outline" onClick={open}>Temporary password</Button>} title={`Give @${p.username} a temporary password?`} description="Their current password stops working. First make sure the person asking really is them." reasonLabel="How did you confirm who they are?" confirmLabel="Create password" destructive={false} onConfirm={async reason => { setTemporary({ name: p.username, password: await reset.mutateAsync({ userId: p.id, reason }) }); }} />
+          <ConfirmDialog trigger={open => <Button size="sm" variant="destructive" onClick={open}>Remove account</Button>} title={`Remove @${p.username} for good?`} description="Their locks, receipts, files and messages are deleted. This can’t be undone." reasonLabel="Why are you removing this account?" confirmLabel="Remove account" onConfirm={async reason => { await remove.mutateAsync({ userId: p.id, reason }); toast.success(`@${p.username} was removed.`); }} /></>}</div></li>)}</ul>}</Loaded>
+    <Dialog open={!!temporary} onOpenChange={o => { if (!o) setTemporary(null); }}><DialogContent><DialogTitle>Temporary password for @{temporary?.name}</DialogTitle><DialogDescription>It’s shown only once. Ask them to change it in Settings straight away.</DialogDescription><p className="select-all rounded-xl border border-border bg-background p-4 text-center font-mono text-lg">{temporary?.password}</p><Button onClick={() => navigator.clipboard.writeText(temporary?.password ?? '').then(() => toast.success('Copied.'), () => toast.error('Select the password and copy it yourself.'))}><Copy />Copy</Button></DialogContent></Dialog></div>;
 }
-
-function CommentsPanel() {
-  const { data, isLoading } = useAllRevealComments();
-  const { data: profiles } = useAllProfiles();
-  const del = useDeleteCommentAdmin();
-  if (isLoading) return <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />;
-  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
-  return (
-    <div className="space-y-2">
-      {(data ?? []).length === 0 && (
-        <p className="mt-6 text-center text-xs text-muted-foreground">No comments yet.</p>
-      )}
-      {(data ?? []).map((c) => (
-        <div key={c.id} className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm">{c.body}</p>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              @{pmap[c.user_id]?.username ?? c.user_id.slice(0, 6)} · on goal {c.goal_id.slice(0, 8)} · {new Date(c.created_at).toLocaleString()}
-            </p>
-          </div>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => confirm("Delete this comment?") && del.mutate(c.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      ))}
-    </div>
-  );
+function Content() {
+  const [view, setView] = useState<'goal' | 'seal' | 'comment'>('goal'); const name = useNames(); const goals = useAllGoals(); const seals = useAllSealedPosts(); const comments = useAllRevealComments(); const remove = useAdminRemove();
+  const source = view === 'goal' ? goals : view === 'seal' ? seals : comments;
+  const rows = view === 'goal' ? goals.data?.map(g => ({ id: g.id, by: g.user_id, at: g.created_at, text: g.title })) : view === 'seal' ? seals.data?.map(s => ({ id: s.id, by: s.user_id, at: s.created_at, text: `Sealed ${s.content_type === 'mixed' ? 'receipt with several parts' : s.content_type}` })) : comments.data?.map(c => ({ id: c.id, by: c.user_id, at: c.created_at, text: c.body }));
+  return <div className="space-y-5"><div className="flex flex-wrap gap-2">{([['goal', 'Commitments'], ['seal', 'Receipts'], ['comment', 'Comments']] as const).map(([key, label]) => <Button key={key} size="sm" variant={view === key ? 'default' : 'outline'} aria-pressed={view === key} onClick={() => setView(key)}>{label}</Button>)}</div>{view === 'seal' && <p className="text-sm text-muted-foreground">What people seal is private. You can remove a receipt, not read it.</p>}
+    <Loaded q={{ ...source, data: rows }} empty="Nothing here.">{list => <ul className="divide-y divide-border border-y border-border">{list.map(r => <li key={r.id} className="flex items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-words text-sm">{r.text}</p><p className="text-sm text-muted-foreground">{name(r.by)} · {when(r.at)}</p></div><ConfirmDialog trigger={open => <Button size="sm" variant="ghost" onClick={open}>Remove</Button>} title="Remove this for everyone?" description="It can’t be put back from here." reasonLabel="Why are you removing it?" confirmLabel="Remove" onConfirm={async reason => { await remove.mutateAsync({ type: view, id: r.id, reason }); toast.success('Removed.'); }} /></li>)}</ul>}</Loaded></div>;
 }
-
-const LOG_TABLES = ["all", "goals", "sealed_posts", "friend_requests", "hype_reactions", "reveal_comments", "profiles"] as const;
-
-function DeletionLogPanel() {
-  const [filter, setFilter] = useState<string>("all");
-  const { data, isLoading } = useDeletionLog(filter);
-  const { data: profiles } = useAllProfiles();
-  const pmap = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <History className="h-3.5 w-3.5" />
-        Audit trail · last 200
-      </div>
-      <div className="flex flex-wrap gap-1">
-        {LOG_TABLES.map((t) => (
-          <button
-            key={t}
-            onClick={() => setFilter(t)}
-            className={`min-h-11 rounded-full border px-3 text-xs transition-colors ${
-              filter === t ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {isLoading ? (
-        <Loader2 className="mx-auto mt-8 h-5 w-5 animate-spin" />
-      ) : (data ?? []).length === 0 ? (
-        <p className="mt-6 text-center text-xs text-muted-foreground">Nothing deleted yet.</p>
-      ) : (
-        <div className="space-y-2">
-          {(data ?? []).map((row) => {
-            const who = row.deleted_by ? pmap[row.deleted_by]?.username ?? row.deleted_by.slice(0, 6) : "system";
-            const owner = row.row_user_id ? pmap[row.row_user_id]?.username ?? row.row_user_id.slice(0, 6) : "—";
-            const preview =
-              (row.row_data?.title as string) ??
-              (row.row_data?.body as string) ??
-              (row.row_data?.caption as string) ??
-              (row.row_data?.username as string) ??
-              (row.row_data?.text_content as string) ??
-              "";
-            return (
-              <details key={row.id} className="rounded-lg border border-border bg-card p-3">
-                <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{row.table_name}</span>
-                  {row.deleted_by_is_admin && (
-                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-xs text-primary">admin</span>
-                  )}
-                  <span className="truncate text-muted-foreground">
-                    by @{who} · owner @{owner} · {new Date(row.deleted_at).toLocaleString()}
-                  </span>
-                  {preview && <span className="truncate text-foreground/80">— {preview.slice(0, 80)}</span>}
-                </summary>
-                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-xs leading-snug text-muted-foreground">
-                  {JSON.stringify(row.row_data, null, 2)}
-                </pre>
-              </details>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+const tables: Record<string, string> = { goals: 'Commitment', sealed_posts: 'Receipt', friend_requests: 'Friendship', hype_reactions: 'Encouragement', reveal_comments: 'Comment', profiles: 'Account', daily_posts: 'Daily', daily_comments: 'Daily comment', messages: 'Message', team_challenges: 'Group challenge', team_members: 'Group membership' };
+function ActionRecord() {
+  const [view, setView] = useState<'actions' | 'deleted'>('actions'); const actions = useAdminActions(); const log = useDeletionLog(); const name = useNames();
+  return <div className="space-y-5"><div className="flex flex-wrap gap-2"><Button size="sm" variant={view === 'actions' ? 'default' : 'outline'} aria-pressed={view === 'actions'} onClick={() => setView('actions')}>Admin actions</Button><Button size="sm" variant={view === 'deleted' ? 'default' : 'outline'} aria-pressed={view === 'deleted'} onClick={() => setView('deleted')}>Deleted items</Button></div>
+    {view === 'actions' ? <Loaded q={actions} empty="No admin actions recorded yet.">{rows => <ul className="divide-y divide-border border-y border-border">{rows.map(a => <li key={a.id} className="py-4 text-sm"><p>{name(a.admin_id)} {a.action}{a.target_user_id && ` · ${name(a.target_user_id)}`} <span className="text-muted-foreground">({tables[a.target_type] ?? a.target_type})</span>{a.outcome !== 'done' && <span className="text-warning"> · {a.outcome === 'failed' ? 'failed' : 'not finished'}</span>}</p>{a.reason && <p className="mt-1 text-muted-foreground">“{a.reason}”</p>}<p className="mt-1 text-xs text-muted-foreground">{when(a.created_at)}</p></li>)}</ul>}</Loaded>
+      : <><p className="text-sm text-muted-foreground">The last 200 deletions. Receipt and message contents are left out.</p><Loaded q={log} empty="Nothing has been deleted.">{rows => <ul className="divide-y divide-border border-y border-border">{rows.map(r => <li key={r.id}><details className="py-3"><summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 text-sm"><Badge variant="secondary">{tables[r.table_name] ?? r.table_name}</Badge>{name(r.row_user_id)}<span className="text-muted-foreground">deleted by {r.deleted_by ? name(r.deleted_by) : 'the app'}, {when(r.deleted_at)}</span></summary><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-card p-3 text-xs text-muted-foreground">{JSON.stringify(r.row_data, null, 2)}</pre></details></li>)}</ul>}</Loaded></>}</div>;
 }

@@ -6,47 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { finalizeSeal } from "@/lib/seal-finalize.functions";
 import { validateMedia } from "@/lib/domain/media";
 
-export type PostRow = {
-  id: string;
-  goal_id: string;
-  user_id: string;
-  content_type: string;
-  created_at: string;
-};
-
 export type ReactionCounts = { lock: number; fire: number; eyes: number };
-
-export function useFeedPosts() {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ["feed-posts"],
-    queryFn: async () => {
-      // Metadata only: a friend's seal contents aren't readable before the reveal.
-      const { data, error } = await supabase
-        .rpc("visible_seals")
-        .select("id, goal_id, user_id, content_type, created_at")
-        .order("created_at", { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      return data as PostRow[];
-    },
-  });
-  useEffect(() => {
-    const ch = supabase.channel(`posts-rt-${crypto.randomUUID()}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sealed_posts" }, () => {
-        qc.invalidateQueries({ queryKey: ["feed-posts"] });
-        qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
-      })
-      // A friend's locked seal isn't broadcast to us; the alert about it is.
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => {
-        qc.invalidateQueries({ queryKey: ["feed-posts"] });
-        qc.invalidateQueries({ queryKey: ["goal-post-counts"] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [qc]);
-  return q;
-}
 
 export function usePostReactions(postIds: string[]) {
   const qc = useQueryClient();
@@ -104,6 +64,19 @@ export function useToggleReaction() {
   });
 }
 
+/** Receipt counts refresh when I seal, or when an alert says someone I follow did. */
+export function useLiveReceipts() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const refresh = () => { for (const key of ["goal-post-counts", "goal-post-latest", "commitment-receipts", "goals"]) qc.invalidateQueries({ queryKey: [key] }); };
+    const ch = supabase.channel(`receipts-rt-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sealed_posts" }, refresh)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, refresh)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+}
+
 export function useGoalPostCounts() {
   return useQuery({ queryKey: ["goal-post-counts"], queryFn: async () => {
     const { data, error } = await supabase.rpc("goal_post_counts"); if (error) throw error;
@@ -150,6 +123,6 @@ export function useCreatePost() {
       throw error;
     }
   }, onSuccess: () => {
-    for (const key of ["feed-posts", "goal-post-counts", "goal-post-latest", "my-receipts", "commitment-receipts", "team-detail", "challenge-reveal", "my-profile", "vault-summary", "reveal"]) qc.invalidateQueries({ queryKey: [key] });
+    for (const key of ["goal-post-counts", "goal-post-latest", "my-receipts", "commitment-receipts", "team-detail", "challenge-reveal", "my-profile", "vault-summary", "reveal"]) qc.invalidateQueries({ queryKey: [key] });
   }});
 }

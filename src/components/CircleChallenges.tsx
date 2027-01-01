@@ -1,289 +1,48 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { EmptyState, LoadingState } from "@/components/ui/state";
-import { Users, Plus, Loader2, Check, X, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { friendlyError } from "@/lib/connection-error";
-import {
-  useMyChallenges,
-  useMyTeamInvites,
-  useRespondTeamInvite,
-  useCreateChallenge,
-} from "@/lib/api/teams";
-import { useFriendIds } from "@/lib/api/friends";
-import { useProfiles } from "@/lib/api/goals";
-import { CountdownTimer } from "@/components/CountdownTimer";
-
-const categories = ["Career", "Fitness", "Creative", "Academic", "Personal", "Side Hustle", "Mental Health"] as const;
-
+import { Link } from '@tanstack/react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Check, Plus } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { CountdownTimer } from '@/components/CountdownTimer';
+import { DeadlineField, localInput } from '@/components/DeadlineField';
+import { useCreateChallenge, useMyChallenges, useMyTeamInvites, useRespondTeamInvite, type TeamChallengeRow } from '@/lib/api/teams';
+import { useFriendIds } from '@/lib/api/friends';
+import { useProfiles } from '@/lib/api/goals';
+import { useServerClock } from '@/hooks/useServerClock';
+import { friendlyError } from '@/lib/connection-error';
+import { toast } from 'sonner';
+const categories = ['Career', 'Fitness', 'Creative', 'Academic', 'Personal', 'Side Hustle', 'Mental Health'];
 export function CircleChallenges() {
-  const challenges = useMyChallenges();
-  const invites = useMyTeamInvites();
-  const respond = useRespondTeamInvite();
-  const inviteSenderIds = (invites.data ?? []).map((i) => i.sender_id);
-  const senderProfiles = useProfiles(inviteSenderIds);
-  const [creating, setCreating] = useState(false);
-
-  if (creating) return <NewChallengeForm onClose={() => setCreating(false)} />;
-
-  if (challenges.isError || invites.isError) return <EmptyState message="Challenges couldn’t load." action={<Button variant="outline" onClick={() => { challenges.refetch(); invites.refetch(); }}>Try again</Button>} />;
+  const challenges = useMyChallenges(); const invites = useMyTeamInvites(); const respond = useRespondTeamInvite(); const now = useServerClock(); const senders = useProfiles((invites.data ?? []).map(i => i.sender_id)); const [creating, setCreating] = useState(false);
+  if (creating) return <NewChallenge onClose={() => setCreating(false)} />;
   if (challenges.isLoading || invites.isLoading) return <LoadingState label="Loading challenges" />;
-
-  const now = Date.now();
-  const active = (challenges.data ?? []).filter((c) => new Date(c.deadline).getTime() > now);
-  const past = (challenges.data ?? []).filter((c) => new Date(c.deadline).getTime() <= now);
-
-  // Pull challenge titles for invite cards
-  const challengeTitleMap: Record<string, string> = {};
-  for (const c of (challenges.data ?? [])) challengeTitleMap[c.id] = c.title;
-
-  return (
-    <div>
-      <div className="flex flex-col gap-5 px-5 pt-5">
-        <button
-          onClick={() => setCreating(true)}
-          className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-primary py-4 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
-        >
-          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary-foreground/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-          <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" /> New team challenge
-        </button>
-
-        {(invites.data ?? []).length > 0 && (
-          <section>
-            <div className="mb-2 label-section">Invites</div>
-            <div className="flex flex-col gap-2">
-              {(invites.data ?? []).map((inv) => {
-                const prof = senderProfiles.data?.[inv.sender_id];
-                return (
-                  <div key={inv.id} className="surface rounded-2xl px-4 py-3">
-                    <div className="text-sm">
-                      <span className="font-medium">@{prof?.username ?? "someone"}</span> invited you to
-                      <span className="font-display"> {`"${challengeTitleMap[inv.challenge_id] ?? "a challenge"}"`}</span>
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        onClick={() => respond.mutate({ id: inv.id, accept: true })}
-                        className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-primary py-2 text-xs font-medium text-primary-foreground"
-                      >
-                        <Check className="h-3.5 w-3.5" /> Accept
-                      </button>
-                      <button
-                        onClick={() => respond.mutate({ id: inv.id, accept: false })}
-                        className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border py-2 text-xs"
-                      >
-                        <X className="h-3.5 w-3.5" /> Decline
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <section>
-          <div className="mb-2 label-section">Active</div>
-          {challenges.isLoading && <LoadingState />}
-          {!challenges.isLoading && active.length === 0 && (
-            <EmptyState message="No active team challenges. Start one above." />
-          )}
-          <div className="flex flex-col gap-2">
-            {active.map((c) => (
-              <ChallengeCard key={c.id} c={c} />
-            ))}
-          </div>
-        </section>
-
-        {past.length > 0 && (
-          <section>
-            <div className="mb-2 label-section">Revealed</div>
-            <div className="flex flex-col gap-2">
-              {past.map((c) => (
-                <ChallengeCard key={c.id} c={c} revealed />
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
-  );
+  if (challenges.isError || invites.isError) return <div className="p-5"><EmptyState message="Challenges couldn’t load." action={<Button variant="outline" onClick={() => { challenges.refetch(); invites.refetch(); }}>Try again</Button>} /></div>;
+  const open = (challenges.data ?? []).filter(c => +new Date(c.deadline) > now); const past = (challenges.data ?? []).filter(c => +new Date(c.deadline) <= now).reverse();
+  return <div className="space-y-8 px-5 py-6"><Button className="w-full" onClick={() => setCreating(true)}><Plus />Start a group challenge</Button>
+    {!!invites.data?.length && <section><h2 className="font-display text-2xl">Invitations</h2><ul className="mt-3 divide-y divide-border border-y border-border">{invites.data.map(i => <li key={i.id} className="space-y-3 py-5"><p className="text-sm text-muted-foreground">@{senders.data?.[i.sender_id]?.username ?? 'A friend'} invited you to</p><p className="font-display text-2xl">{i.challenge?.title ?? 'A group challenge'}</p>{i.challenge && <p className="text-sm text-muted-foreground">{i.challenge.description && `${i.challenge.description} · `}Opens {new Date(i.challenge.deadline).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>}<div className="flex gap-2"><Button size="sm" disabled={respond.isPending} onClick={() => respond.mutate({ id: i.id, accept: true }, { onSuccess: () => toast.success('You’re in.'), onError: e => toast.error(friendlyError(e)) })}><Check />Join</Button><Button size="sm" variant="outline" disabled={respond.isPending} onClick={() => respond.mutate({ id: i.id, accept: false })}>Not this time</Button></div></li>)}</ul></section>}
+    <section><h2 className="font-display text-2xl">In progress</h2><div className="mt-3">{open.length === 0 ? <EmptyState message="Commit to something together. Everyone’s receipts open at the same moment." /> : <Rows list={open} />}</div></section>
+    {past.length > 0 && <section><h2 className="font-display text-2xl">Revealed</h2><div className="mt-3"><Rows list={past} revealed /></div></section>}</div>;
 }
-
-function ChallengeCard({ c, revealed }: { c: { id: string; title: string; category: string; deadline: string; owner_id: string }; revealed?: boolean }) {
-  return (
-    <Link
-      to="/group/$id"
-      params={{ id: c.id }}
-      className={cn(
-        "group relative flex items-center justify-between overflow-hidden rounded-2xl px-4 py-4 transition-all duration-300 active:scale-[0.98] cursor-pointer animate-fade-in",
-        "border border-border bg-card hover:border-foreground/50",
-        revealed
-          ? "before:absolute before:inset-0 before:bg-gradient-to-br before:from-accent/10 before:via-transparent before:to-transparent before:opacity-100"
-          : "before:absolute before:inset-0 before:bg-gradient-to-br before:from-primary/10 before:via-transparent before:to-foreground/5 before:opacity-0 before:transition-opacity hover:before:opacity-100"
-      )}
-    >
-      <div className="relative flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 label-meta">
-          {!revealed && <span className="relative inline-flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-          </span>}
-          {c.category}
-        </div>
-        <div className="mt-0.5 font-display text-lg leading-tight truncate transition-transform group-hover:translate-x-0.5">{c.title}</div>
-      </div>
-      <div className="relative ml-3 flex flex-col items-end gap-1 shrink-0">
-        <Users className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-        {revealed ? (
-          <span className="text-xs text-accent">Revealed</span>
-        ) : (
-          <CountdownTimer target={new Date(c.deadline).getTime()} size="sm" />
-        )}
-      </div>
-    </Link>
-  );
+function Rows({ list, revealed = false }: { list: TeamChallengeRow[]; revealed?: boolean }) {
+  return <ul className="divide-y divide-border border-y border-border">{list.map(c => <li key={c.id}><Link to="/group/$id" params={{ id: c.id }} className="flex min-h-16 items-center justify-between gap-4 py-4 hover:text-primary"><span className="min-w-0"><span className="block truncate font-display text-xl">{c.title}</span><span className="text-sm text-muted-foreground">{c.category}</span></span><span className="shrink-0">{revealed ? <Badge variant="revealed">Open</Badge> : <CountdownTimer target={+new Date(c.deadline)} size="sm" />}</span></Link></li>)}</ul>;
 }
-
-function NewChallengeForm({ onClose }: { onClose: () => void }) {
-  const friendIds = useFriendIds();
-  const friendProfiles = useProfiles(friendIds.data ?? []);
-  const create = useCreateChallenge();
-  const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
-  const [cat, setCat] = useState<string>(categories[0]);
-  const [days, setDays] = useState(7);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [err, setErr] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  async function submit() {
-    setErr(null);
-    if (!title.trim()) { setErr("Give it a title."); return; }
-    try {
-      await create.mutateAsync({
-        title: title.trim(),
-        description: desc.trim() || undefined,
-        category: cat,
-        deadlineDays: days,
-        inviteeIds: Array.from(selected),
-      });
-      onClose();
-    } catch (e: any) {
-      setErr(friendlyError(e));
-    }
-  }
-
-  const friends = Object.values(friendProfiles.data ?? {}).filter((p) =>
-    !q.trim() || p.username.toLowerCase().includes(q.trim().toLowerCase())
-  );
-
-  return (
-    <div>
-      <h2 className="px-5 pt-5 font-display text-2xl">New challenge</h2>
-      <div className="flex flex-col gap-5 px-5 pt-5">
-        <Field label="Title">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="30-day workout streak…"
-            className="w-full rounded-lg border border-field bg-input px-4 py-3 text-base placeholder:text-subtle-foreground focus:border-primary"
-          />
-        </Field>
-        <Field label="Description (optional)">
-          <textarea
-            value={desc}
-            onChange={(e) => setDesc(e.target.value)}
-            rows={3}
-            placeholder="What's the team committing to?"
-            className="w-full resize-none rounded-lg border border-field bg-input px-4 py-3 text-base focus:border-primary"
-          />
-        </Field>
-        <Field label="Category">
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCat(c)}
-                className={cn(
-                  "min-h-11 rounded-full border px-4 text-sm transition-colors",
-                  cat === c ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"
-                )}
-              >{c}</button>
-            ))}
-          </div>
-        </Field>
-        <Field label={`Deadline · ${days} day${days === 1 ? "" : "s"}`}>
-          <input type="range" min={1} max={60} value={days} onChange={(e) => setDays(+e.target.value)} className="w-full accent-primary min-h-11" />
-        </Field>
-
-        <Field label={`Invite friends · ${selected.size} selected`}>
-          <div className="mb-2 flex items-center gap-2 rounded-lg border border-field bg-input focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/60 px-3 py-2">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search friends"
-              className="flex-1 bg-transparent min-h-8 min-w-0 text-base outline-none placeholder:text-subtle-foreground"
-            />
-          </div>
-          {friends.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-              No friends yet. Add some from Circle’s Friends section.
-            </div>
-          ) : (
-            <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
-              {friends.map((p) => {
-                const on = selected.has(p.id);
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => toggle(p.id)}
-                    className={cn(
-                      "flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors",
-                      on ? "border-primary bg-primary/10" : "border-border"
-                    )}
-                  >
-                    <span>@{p.username}</span>
-                    {on && <Check className="h-4 w-4" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </Field>
-
-        {err && <p className="text-sm text-destructive">{err}</p>}
-        <div className="flex gap-2 pb-6">
-          <button onClick={onClose} className="flex-1 rounded-xl border border-border py-3 text-sm">Cancel</button>
-          <button
-            onClick={submit}
-            disabled={create.isPending || !title.trim()}
-            className="flex flex-[2] items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Create challenge
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-2 label-section">{label}</div>
-      {children}
-    </div>
-  );
+function NewChallenge({ onClose }: { onClose: () => void }) {
+  const now = useServerClock(); const friends = useFriendIds(); const cards = useProfiles(friends.data); const create = useCreateChallenge();
+  const [title, setTitle] = useState(''); const [description, setDescription] = useState(''); const [category, setCategory] = useState('Personal'); const [deadline, setDeadline] = useState(''); const [invited, setInvited] = useState<string[]>([]); const [error, setError] = useState<string | null>(null);
+  useEffect(() => { setDeadline(localInput(Date.now() + 7 * 86400000)); }, []);
+  async function submit(e: FormEvent) { e.preventDefault(); if (!title.trim()) return setError('Give the challenge a title.'); if (!deadline || +new Date(deadline) <= now) return setError('Choose a deadline in the future.'); setError(null);
+    try { await create.mutateAsync({ title: title.trim(), description: description.trim() || undefined, category, deadline: new Date(deadline).toISOString(), inviteeIds: invited }); toast.success('The challenge has started.'); onClose(); } catch (err) { setError(friendlyError(err)); } }
+  return <form onSubmit={submit} className="space-y-6 px-5 py-6"><h2 className="font-display text-3xl">A group challenge</h2>
+    <Field label="Title"><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={120} placeholder="Thirty days of drawing" required /></Field>
+    <Field label="What is everyone committing to? (optional)"><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={3} /></Field>
+    <Field label="Category"><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></Field>
+    <DeadlineField value={deadline} onChange={setDeadline} now={now} />
+    <fieldset><legend className="mb-2 text-sm font-medium">Invite friends</legend>{friends.isLoading ? <LoadingState /> : friends.data.length === 0 ? <p className="text-sm text-muted-foreground">No friends yet. You can invite them later.</p> : <div className="flex flex-wrap gap-2">{friends.data.map(id => { const on = invited.includes(id); return <Button key={id} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} onClick={() => setInvited(v => on ? v.filter(x => x !== id) : [...v, id])}>@{cards.data?.[id]?.username ?? 'friend'}</Button>; })}</div>}</fieldset>
+    <p className="text-sm text-warning">The title and deadline can’t be changed once it starts.</p>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <div className="flex flex-wrap gap-2"><Button loading={create.isPending}>Start the challenge</Button><Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>Cancel</Button></div></form>;
 }

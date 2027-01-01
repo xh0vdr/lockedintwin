@@ -36,6 +36,54 @@ export function useAllProfiles() {
   });
 }
 
+export function useAdminOverview() {
+  return useQuery({ queryKey: ["admin-overview"], queryFn: async () => {
+    const { data, error } = await supabase.rpc("admin_overview");
+    if (error) throw error;
+    return data as {
+      people: number; sealed_this_week: number; active_commitments: number; revealed_commitments: number; active_groups: number;
+      seals: number; seals_this_week: number; reflections: number; open_reports: number; alerts_waiting: number;
+      storage: { bucket: string; public: boolean; files: number; bytes: number }[];
+    };
+  } });
+}
+
+export function useReports(status: "open" | "closed") {
+  return useQuery({ queryKey: ["admin-reports", status], queryFn: async () => {
+    const q = supabase.from("reports").select("*").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await (status === "open" ? q.eq("status", "open") : q.neq("status", "open"));
+    if (error) throw error;
+    return data;
+  } });
+}
+
+export function useResolveReport() {
+  const qc = useQueryClient();
+  return useMutation({ meta: { showsOwnError: true }, mutationFn: async (v: { id: string; status: "resolved" | "dismissed"; note: string }) => {
+    const { error } = await supabase.rpc("admin_resolve_report", { _id: v.id, _status: v.status, _note: v.note });
+    if (error) throw error;
+  }, onSuccess: () => { for (const k of ["admin-reports", "admin-actions", "admin-overview"]) qc.invalidateQueries({ queryKey: [k] }); } });
+}
+
+export type RemovableType = "goal" | "seal" | "comment" | "daily" | "challenge";
+/** Removes one item, recording who did it and why. */
+export function useAdminRemove() {
+  const qc = useQueryClient();
+  return useMutation({ meta: { showsOwnError: true }, mutationFn: async (v: { type: RemovableType; id: string; reason: string }) => {
+    const { data: files, error } = await supabase.rpc("admin_remove", { _type: v.type, _id: v.id, _reason: v.reason });
+    if (error) throw error;
+    if (files?.length) await supabase.storage.from("daily-posts").remove(files);
+  }, onSuccess: () => { qc.invalidateQueries(); } });
+}
+
+export function useAdminActions() {
+  return useQuery({ queryKey: ["admin-actions"], queryFn: async () => {
+    const { data, error } = await supabase.from("admin_actions").select("*").order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    return data;
+  } });
+}
+
 export function useAllGoals() {
   return useQuery({
     queryKey: ["admin-goals"],
@@ -65,61 +113,12 @@ export function useAllSealedPosts() {
   });
 }
 
-export function useUpdateProfileAdmin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: {
-      id: string;
-      username?: string;
-      display_name?: string | null;
-      avatar_emoji?: string | null;
-      vault_score?: number;
-      streak?: number;
-    }) => {
-      const { id, ...patch } = input;
-      const { error } = await supabase.from("profiles").update(patch).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-profiles"] });
-      qc.invalidateQueries({ queryKey: ["my-profile"] });
-    },
-  });
-}
-
-export function useDeleteGoalAdmin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("goals").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-goals"] });
-      qc.invalidateQueries({ queryKey: ["goals"] });
-    },
-  });
-}
-
-export function useDeletePostAdmin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc("admin_delete_seal", { _post_id: id });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-posts"] });
-      qc.invalidateQueries({ queryKey: ["feed-posts"] });
-    },
-  });
-}
-
 export function useDeleteUserAdmin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (userId: string) => {
-      await adminDeleteUser({ data: { userId } });
+    meta: { showsOwnError: true },
+    mutationFn: async (v: { userId: string; reason: string }) => {
+      await adminDeleteUser({ data: v });
     },
     onSuccess: () => {
       qc.invalidateQueries();
@@ -163,35 +162,6 @@ export function useAllRevealComments() {
         .limit(200);
       if (error) throw error;
       return data ?? [];
-    },
-  });
-}
-
-export function useDeleteCommentAdmin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("reveal_comments").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-reveal-comments"] });
-      qc.invalidateQueries({ queryKey: ["reveal-comments"] });
-      qc.invalidateQueries({ queryKey: ["admin-deletion-log"] });
-    },
-  });
-}
-
-export function useTogglePinAdmin() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, pinned }: { id: string; pinned: boolean }) => {
-      const { error } = await supabase.from("goals").update({ pinned }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-goals"] });
-      qc.invalidateQueries({ queryKey: ["my-goals"] });
     },
   });
 }
@@ -240,8 +210,6 @@ export function useAdminResetPassword() {
   return useMutation({
     // The screen shows this error itself.
     meta: { showsOwnError: true },
-    mutationFn: async ({ userId, newPassword }: { userId: string; newPassword: string }) => {
-      await adminResetPassword({ data: { userId, newPassword } });
-    },
+    mutationFn: async (v: { userId: string; reason: string }) => (await adminResetPassword({ data: v })).temporary,
   });
 }

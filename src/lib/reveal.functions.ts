@@ -25,11 +25,14 @@ export const fetchRevealedGoal = createServerFn({ method: "POST" })
     const isOwner = userId === goal.user_id;
     if (!publiclyRevealed && !isOwner) return { revealed: false as const, reason: "locked" as const };
 
-    // Admins can see that a goal exists, not what was sealed in it.
+    // Seeing that a goal exists (a progress-only partner, an admin) is not permission to open it.
     if (!isOwner) {
-      const { data: friends, error } = await supabase.rpc("are_friends", { _a: userId, _b: goal.user_id });
+      const { data: viewer, error } = await supabase
+        .from("goal_viewers").select("access").eq("goal_id", goal.id).eq("user_id", userId).maybeSingle();
       if (error) throw new Error(friendlyError(error));
-      if (!friends) return { revealed: false as const, reason: "not_shared" as const };
+      const { data: friends, error: fErr } = await supabase.rpc("are_friends", { _a: userId, _b: goal.user_id });
+      if (fErr) throw new Error(friendlyError(fErr));
+      if (!friends || viewer?.access !== "reveal") return { revealed: false as const, reason: "not_shared" as const };
     }
 
     const [cards, posts, all] = await Promise.all([

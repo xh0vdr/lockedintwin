@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DailyFeed } from '@/components/DailyFeed';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { useGoals, useMyProfile, useProfiles } from '@/lib/api/goals';
-import { useGoalPostCounts, useGoalLatestSeals } from '@/lib/api/posts';
+import { useGoalPostCounts, useGoalLatestSeals, useLiveReceipts } from '@/lib/api/posts';
 import { useServerClock } from '@/hooks/useServerClock';
 import { useAuth } from '@/hooks/useAuth';
 import { commitmentState, needsCheckin } from '@/lib/domain/commitment';
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/')({
 });
 function Vault() {
   const { user } = useAuth(); const now = useServerClock(); const qc = useQueryClient(); const search = Route.useSearch();
-  const goals = useGoals(); const profile = useMyProfile(); const summary = useVaultSummary(); const counts = useGoalPostCounts(); const latest = useGoalLatestSeals();
+  const goals = useGoals(); const profile = useMyProfile(); const summary = useVaultSummary(); const counts = useGoalPostCounts(); const latest = useGoalLatestSeals(); useLiveReceipts();
   const mine = (goals.data ?? []).filter(g => g.user_id === user?.id); const active = mine.filter(g => commitmentState(g,now) === 'active');
   const scheduled = mine.filter(g => commitmentState(g,now) === 'scheduled'); const revealed = mine.filter(g => commitmentState(g,now) === 'revealed').sort((a,b) => b.deadline.localeCompare(a.deadline));
   const circle = (goals.data ?? []).filter(g => g.user_id !== user?.id).sort((a,b) => (latest.data?.[b.id] ?? '').localeCompare(latest.data?.[a.id] ?? ''));
@@ -29,9 +29,9 @@ function Vault() {
     </section>
     <section className="space-y-4 px-5 pt-7"><div className="flex items-center justify-between gap-2"><h2 className="label-section">Your commitments</h2><Button asChild variant="ghost" size="sm"><Link to="/create">Start a lock →</Link></Button></div>
       {goals.isLoading || counts.isLoading ? <LoadingState label="Loading commitments" /> : goals.isError || counts.isError ? <EmptyState message="Your commitments couldn’t load." action={<Button variant="outline" onClick={() => { goals.refetch(); counts.refetch(); }}>Try again</Button>} /> : <>
-        {!active.length && !scheduled.length && <EmptyState message={mine.length ? 'No open commitments. Revisit a reveal or begin the next chapter.' : 'Choose something that matters. Start a lock, then seal your first small step.'} action={<Button asChild><Link to="/create">Start your first commitment</Link></Button>} />}
+        {!active.length && !scheduled.length && <EmptyState message={mine.length ? 'No open commitments. Revisit a reveal or begin the next chapter.' : 'Choose something that matters. Start a lock, then seal your first small step.'} action={mine.length ? <Button asChild><Link to="/create">Start a lock</Link></Button> : <div className="flex flex-wrap justify-center gap-2"><Button asChild><Link to="/welcome">Try a one-minute sample</Link></Button><Button asChild variant="outline"><Link to="/create">Start a lock</Link></Button></div>} />}
         <div className="grid gap-4 lg:grid-cols-2">{[...active,...scheduled].map(g => <CommitmentCard key={g.id} goal={g} now={now} mine count={counts.data?.[g.id] ?? 0} checkin={needsCheckin(g,latest.data?.[g.id],now)} />)}</div>
-        {revealed.length > 0 && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5"><p className="text-sm text-muted-foreground">A chapter is ready to revisit</p><h3 className="mt-1 font-display text-2xl">{revealed[0].title}</h3><Button asChild className="mt-3" variant="outline"><Link to="/reveal/$goalId" params={{ goalId: revealed[0].id }}>Open reveal and reflect</Link></Button></div>}
+        {revealed.length > 0 && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5"><p className="text-sm text-muted-foreground">{now - +new Date(revealed[0].deadline) < 7 * 86400000 ? 'Just opened' : 'Your latest reveal'}</p><h3 className="mt-1 font-display text-2xl">{revealed[0].title}</h3><Button asChild className="mt-3" variant="outline"><Link to="/reveal/$goalId" params={{ goalId: revealed[0].id }}>Open reveal and reflect</Link></Button></div>}
       </>}
     </section>
     <section className="space-y-4 px-5 py-8"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="label-section">From your circle</h2><nav aria-label="Vault activity" className="flex gap-1 rounded-full bg-secondary p-1">{[['seals','Commitments'],['daily','Daily']].map(([tab,label]) => <Button asChild key={tab} variant={(daily ? 'daily' : 'seals') === tab ? 'default' : 'ghost'} size="sm"><Link to="/" search={{ tab }} resetScroll={false}>{label}</Link></Button>)}</nav></div>

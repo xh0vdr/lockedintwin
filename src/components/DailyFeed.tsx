@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2, Image as ImageIcon, X, Trash2, MessageCircle, Send } from "lucide-react";
@@ -20,6 +20,9 @@ import { friendlyError } from "@/lib/connection-error";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/state";
 import { Input } from "@/components/ui/input";
+import { Avatar } from "@/components/Avatar";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ReportButton } from "@/components/ReportButton";
 import { DailyReactionsBar } from "@/components/DailyReactionsBar";
 
 export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) {
@@ -41,6 +44,8 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
       <DailyComposer />
       {feed.isLoading ? (
         <LoadingState />
+      ) : feed.isError ? (
+        <EmptyState message="Daily posts couldn’t load." action={<Button variant="outline" onClick={() => feed.refetch()}>Try again</Button>} />
       ) : visible.length === 0 ? (
         <EmptyState message={scope === "friends" ? "No daily posts from friends yet." : "Nobody posted today. Be first."} />
       ) : (
@@ -51,7 +56,7 @@ export function DailyFeed({ scope }: { scope: "friends" | "discover" | "all" }) 
             imageUrls={images.data}
             isMine={p.user_id === user?.id}
             username={profiles.data?.[p.user_id]?.username}
-            emoji={profiles.data?.[p.user_id]?.avatar_emoji ?? "🔒"}
+            avatarUrl={profiles.data?.[p.user_id]?.avatar_url}
           />
         ))
       )}
@@ -65,7 +70,12 @@ function DailyComposer() {
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
 
-  const previews = files.map((f) => URL.createObjectURL(f));
+  const [previews, setPreviews] = useState<string[]>([]);
+  useEffect(() => {
+    const urls = files.map((f) => URL.createObjectURL(f));
+    setPreviews(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
 
   return (
     <div className="rounded-2xl border border-border bg-card p-3">
@@ -80,16 +90,17 @@ function DailyComposer() {
               <img src={src} alt="" className="h-full w-full object-cover" />
               <button
                 onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}
-                className="absolute right-1 top-1 rounded-full bg-background/80 p-1 text-foreground"
-                aria-label="Remove"
+                className="tap absolute right-0 top-0"
+                aria-label={`Remove photo ${i + 1}`}
               >
-                <X className="h-3 w-3" />
+                <span className="rounded-full bg-background/80 p-1.5"><X className="h-4 w-4" /></span>
               </button>
             </div>
           ))}
         </div>
       )}
       <Input
+        aria-label="Caption"
         placeholder="Say something about your day (optional)"
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
@@ -136,13 +147,13 @@ function DailyCard({
   imageUrls,
   isMine,
   username,
-  emoji,
+  avatarUrl,
 }: {
   post: DailyPostRow;
   imageUrls: Record<string, string> | undefined;
   isMine: boolean;
   username?: string;
-  emoji: string;
+  avatarUrl?: string | null;
 }) {
   const del = useDeleteDailyPost();
   return (
@@ -151,25 +162,24 @@ function DailyCard({
         <Link
           to="/u/$username"
           params={{ username: username ?? "" }}
-          className="flex items-center gap-2 hover:opacity-80"
+          className="flex min-h-11 items-center gap-2 hover:text-primary"
         >
-          <span className="text-base">{emoji}</span>
+          <Avatar name={username} url={avatarUrl} size="sm" />
           <span className="text-sm font-medium">@{username ?? "user"}</span>
           <span className="text-xs text-muted-foreground">
             · {new Date(post.created_at).toLocaleDateString()}
           </span>
         </Link>
         {isMine && (
-          <button
-            onClick={() => {
-              if (confirm("Delete this post?")) del.mutate(post);
-            }}
-            className="text-muted-foreground hover:text-destructive"
-            aria-label="Delete"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          <ConfirmDialog
+            trigger={(open) => <Button variant="ghost" size="icon" aria-label="Delete this daily" onClick={open}><Trash2 /></Button>}
+            title="Delete this daily?"
+            description="The photos, comments and reactions go with it."
+            confirmLabel="Delete"
+            onConfirm={() => del.mutateAsync(post)}
+          />
         )}
+        {!isMine && <ReportButton type="daily" id={post.id} userId={post.user_id} compact />}
       </div>
       <div className={`grid gap-0.5 ${post.image_paths.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
         {post.image_paths.map((p) => {
@@ -177,7 +187,7 @@ function DailyCard({
           return (
             <div key={p} className="flex aspect-square items-center justify-center bg-muted">
               {src ? (
-                <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <img src={src} alt={post.caption ?? `Photo from ${username ?? "a friend"}’s day`} className="h-full w-full object-cover" loading="lazy" />
               ) : (
                 imageUrls && <span className="text-sm text-muted-foreground">Photo unavailable</span>
               )}
@@ -209,7 +219,8 @@ function DailyComments({ postId }: { postId: string }) {
     <div className="border-t border-border px-3 py-2">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+        aria-expanded={open}
+        className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <MessageCircle className="h-3.5 w-3.5" />
         {list.length > 0 ? `${list.length} comment${list.length === 1 ? "" : "s"}` : "Comment"}
@@ -229,10 +240,10 @@ function DailyComments({ postId }: { postId: string }) {
                 {canDelete && (
                   <button
                     onClick={() => del.mutate(c.id)}
-                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                    className="tap -my-2 shrink-0 text-muted-foreground hover:text-destructive"
                     aria-label="Delete comment"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -251,11 +262,12 @@ function DailyComments({ postId }: { postId: string }) {
             <Input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              aria-label="Comment"
               placeholder="Add a comment…"
               maxLength={300}
               className="flex-1"
             />
-            <Button type="submit" size="sm" disabled={!draft.trim() || add.isPending}>
+            <Button type="submit" size="sm" aria-label="Post comment" disabled={!draft.trim() || add.isPending}>
               {add.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
             </Button>
           </form>

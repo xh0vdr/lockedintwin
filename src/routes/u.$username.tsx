@@ -1,238 +1,44 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { BackButton } from "@/components/BackButton";
-import { TopBar } from "@/components/TopBar";
-import { EmptyState, LoadingState } from "@/components/ui/state";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/ui/button";
-import { Flame, Trophy, Lock, MessageSquare, UserPlus, Check } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useGoals } from "@/lib/api/goals";
-import { useGoalPostCounts } from "@/lib/api/posts";
-import { CountdownTimer } from "@/components/CountdownTimer";
-import {
-  useRelationStatus,
-  useSendFriendRequest,
-  useRespondFriendRequest,
-  useFriendRequests,
-  useRemoveFriend,
-} from "@/lib/api/friends";
-import { useIsAdmin } from "@/lib/api/admin";
-import type { ProfileCard } from "@/lib/api/goals";
-
-export const Route = createFileRoute("/u/$username")({
-  component: UserProfilePage,
-  head: () => ({ meta: [
-    { title: "Circle Profile — LOCKEDIN" },
-    { name: "description", content: "View someone’s profile and manage your connection." },
-    { property: "og:title", content: "Circle Profile — LOCKEDIN" },
-    { property: "og:description", content: "View someone’s profile and manage your connection." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
-});
-
-function UserProfilePage() {
-  const { username } = Route.useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const profileQ = useQuery({
-    queryKey: ["profile-by-username", username],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .rpc("get_profile_card_by_username", { _username: username })
-        .maybeSingle();
-      if (error) throw error;
-      return data as ProfileCard | null;
-    },
-  });
-
-  const profile = profileQ.data;
-  const isMe = profile?.id === user?.id;
-
-  const allGoals = useGoals();
-  const counts = useGoalPostCounts();
-  const theirGoals = (allGoals.data ?? []).filter((g) => g.user_id === profile?.id);
-  const now = Date.now();
-  const active = theirGoals.filter((g) => new Date(g.deadline).getTime() > now);
-  const revealed = theirGoals.filter((g) => new Date(g.deadline).getTime() <= now);
-  const totalSealed = theirGoals.reduce((acc, g) => acc + (counts.data?.[g.id] ?? 0), 0);
-
-  const status = useRelationStatus(profile?.id);
-  const send = useSendFriendRequest();
-  const remove = useRemoveFriend();
-  const respond = useRespondFriendRequest();
-  const reqs = useFriendRequests();
-  const isAdmin = useIsAdmin();
-  const canSeeLocks = status === "friends" || isAdmin.data === true;
-  const row = (reqs.data ?? []).find(
-    (r) =>
-      profile &&
-      ((r.sender_id === user?.id && r.receiver_id === profile.id) ||
-        (r.sender_id === profile.id && r.receiver_id === user?.id))
-  );
-
-  if (profileQ.isLoading) {
-    return (
-      <div>
-        <TopBar title="Profile" />
-        <LoadingState />
-      </div>
-    );
-  }
-
-  if (!profile) {
-    return (
-      <div>
-        <TopBar title="Not found" />
-        <div className="surface-subtle mx-5 mt-6 rounded-2xl px-4 py-8 text-center text-sm text-muted-foreground">
-          No user with that handle.
-        </div>
-      </div>
-    );
-  }
-
-  if (isMe) {
-    if (typeof window !== "undefined") navigate({ to: "/profile" });
-    return null;
-  }
-
-  return (
-    <div>
-      <TopBar
-        title={`@${profile.username}`}
-        subtitle={profile.display_name ?? "their vault"}
-        right={
-          <BackButton />
-        }
-      />
-
-      <section className="px-5 pt-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={profile.username} url={profile.avatar_url} size="lg" />
-          <div className="flex-1">
-            <h2 className="font-display text-3xl leading-tight">@{profile.username}</h2>
-            {profile.display_name && (
-              <p className="mt-1 text-sm text-muted-foreground">{profile.display_name}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-3 gap-2">
-          <Stat icon={Trophy} label="Score" value={(profile.vault_score ?? 0).toLocaleString()} />
-          <Stat icon={Flame} label="Streak" value={`${profile.streak ?? 0}d`} />
-          <Stat icon={Lock} label="Sealed" value={canSeeLocks ? String(totalSealed) : "—"} />
-        </div>
-
-        <div className="mt-4 flex gap-2">
-          {status === "friends" ? (
-            <>
-              <Link
-                to="/messages/$friendId"
-                params={{ friendId: profile.id }}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
-              >
-                <MessageSquare className="h-4 w-4" /> Message
-              </Link>
-              <Button variant="outline" onClick={() => remove.mutate(profile.id)}>
-                Unfriend
-              </Button>
-            </>
-          ) : status === "outgoing" ? (
-            <Button variant="outline" className="flex-1" disabled>
-              Request sent
-            </Button>
-          ) : status === "incoming" && row ? (
-            <Button
-              className="flex-1"
-              onClick={() => respond.mutate({ id: row.id, accept: true })}
-            >
-              <Check className="mr-1 h-4 w-4" /> Accept request
-            </Button>
-          ) : (
-            <Button
-              className="flex-1"
-              onClick={() => send.mutate(profile.id)}
-              disabled={send.isPending}
-            >
-              <UserPlus className="mr-1 h-4 w-4" /> Add friend
-            </Button>
-          )}
-        </div>
-      </section>
-
-      {!canSeeLocks && !reqs.isLoading && !isAdmin.isLoading && (
-        <section className="mt-8 px-5 pb-12">
-          <EmptyState message={`Only friends can see what @${profile.username} is locking in.`} />
-        </section>
-      )}
-
-      {canSeeLocks && <>
-      <section className="mt-8 px-5">
-        <h3 className="mb-3 label-section">
-          In progress · {active.length}
-        </h3>
-        {active.length === 0 ? (
-          <EmptyState message="No active locks." />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {active.map((g) => (
-              <div key={g.id} className="surface flex items-center justify-between rounded-2xl px-4 py-3">
-                <div>
-                  <div className="label-meta">{g.category}</div>
-                  <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {counts.data?.[g.id] ?? 0} sealed
-                  </div>
-                </div>
-                <CountdownTimer target={new Date(g.deadline).getTime()} size="sm" />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="mt-8 px-5 pb-12">
-        <h3 className="mb-3 label-section">
-          Revealed · {revealed.length}
-        </h3>
-        {revealed.length === 0 ? (
-          <EmptyState message="Nothing revealed yet." />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {revealed.map((g) => (
-              <Link
-                to="/reveal/$goalId"
-                params={{ goalId: g.id }}
-                key={g.id}
-                className="surface flex items-center justify-between rounded-2xl px-4 py-3 transition-colors hover:border-foreground/40"
-              >
-                <div>
-                  <div className="label-meta">{g.category}</div>
-                  <div className="mt-0.5 text-sm font-medium">{g.title}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {counts.data?.[g.id] ?? 0} posts unlocked
-                  </div>
-                </div>
-                <Check className="h-4 w-4 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-      </>}
-    </div>
-  );
-}
-
-function Stat({ icon: Icon, label, value }: { icon: typeof Flame; label: string; value: string }) {
-  return (
-    <div className="surface rounded-2xl px-3 py-3">
-      <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-      <div className="mt-2 font-display text-2xl leading-none">{value}</div>
-      <div className="mt-1 label-meta">{label}</div>
-    </div>
-  );
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { Check, MessageSquare, UserPlus } from 'lucide-react';
+import { TopBar } from '@/components/TopBar';
+import { BackButton } from '@/components/BackButton';
+import { Avatar } from '@/components/Avatar';
+import { Button } from '@/components/ui/button';
+import { EmptyState, LoadingState } from '@/components/ui/state';
+import { CommitmentCard } from '@/components/CommitmentCard';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ReportButton } from '@/components/ReportButton';
+import { useAuth } from '@/hooks/useAuth';
+import { useServerClock } from '@/hooks/useServerClock';
+import { useGoals } from '@/lib/api/goals';
+import { useGoalPostCounts } from '@/lib/api/posts';
+import { useProfileCard } from '@/lib/api/settings';
+import { useBlockPerson, useBlocks } from '@/lib/api/social';
+import { useFriendRequests, useRelationStatus, useRemoveFriend, useRespondFriendRequest, useSendFriendRequest } from '@/lib/api/friends';
+import { commitmentState } from '@/lib/domain/commitment';
+import { friendlyError } from '@/lib/connection-error';
+import { toast } from 'sonner';
+export const Route = createFileRoute('/u/$username')({ component: PersonPage,
+  head: () => ({ meta: [{ title: 'Profile — LOCKEDIN' }, { name: 'description', content: 'Someone in your circle, and what they have shared with you.' }, { property: 'og:title', content: 'Profile — LOCKEDIN' }, { property: 'og:description', content: 'Someone in your circle, and what they have shared with you.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }) });
+function PersonPage() {
+  const { username } = Route.useParams(); const { user } = useAuth(); const now = useServerClock(); const card = useProfileCard(username); const person = card.data; const goals = useGoals(); const counts = useGoalPostCounts();
+  const status = useRelationStatus(person?.id); const requests = useFriendRequests(); const send = useSendFriendRequest(); const respond = useRespondFriendRequest(); const remove = useRemoveFriend(); const block = useBlockPerson(); const blocks = useBlocks();
+  const back = <BackButton />; const failed = { onError: (e: Error) => toast.error(friendlyError(e)) };
+  if (card.isLoading || requests.isLoading) return <><TopBar title="Profile" right={back} /><LoadingState label="Loading profile" /></>;
+  if (!person) return <><TopBar title="Profile" right={back} /><div className="p-5"><EmptyState message={card.isError ? 'This profile couldn’t load.' : 'Nobody here with that username.'} action={card.isError ? <Button onClick={() => card.refetch()}>Try again</Button> : undefined} /></div></>;
+  const blocked = blocks.data?.some(b => b.blocked_id === person.id) ?? false; const me = person.id === user?.id; const row = requests.data?.find(r => r.sender_id === person.id && r.receiver_id === user?.id);
+  const shared = (goals.data ?? []).filter(g => g.user_id === person.id); const open = shared.filter(g => commitmentState(g, now) !== 'revealed'); const revealed = shared.filter(g => commitmentState(g, now) === 'revealed').reverse();
+  const list = (title: string, rows: typeof shared) => rows.length > 0 && <section><h3 className="font-display text-2xl">{title}</h3><div className="mt-4 grid gap-4 lg:grid-cols-2">{rows.map(g => <CommitmentCard key={g.id} goal={g} now={now} count={counts.data?.[g.id] ?? 0} />)}</div></section>;
+  return <div><TopBar title={`@${person.username}`} right={back} /><div className="space-y-8 px-5 py-7">
+    <header className="flex items-center gap-4"><Avatar name={person.username} url={person.avatar_url} size="lg" /><div className="min-w-0"><h2 className="truncate font-display text-4xl leading-tight">{person.display_name || person.username}</h2><p className="text-sm text-muted-foreground">{me ? 'This is how others see you' : blocked ? 'You blocked them' : status === 'friends' ? 'In your circle' : status === 'outgoing' ? 'Request sent' : status === 'incoming' ? 'Wants to join your circle' : status === 'declined' ? 'Your request wasn’t accepted' : 'Not in your circle'}</p></div></header>
+    {me ? <Button asChild variant="outline"><Link to="/profile">Go to your page</Link></Button> : <div className="flex flex-wrap gap-2">
+      {blocked ? <Button variant="outline" loading={block.isPending} onClick={() => block.mutate({ id: person.id, unblock: true }, failed)}>Unblock</Button>
+        : status === 'friends' ? <><Button asChild><Link to="/messages/$friendId" params={{ friendId: person.id }}><MessageSquare />Message</Link></Button><ConfirmDialog trigger={o => <Button variant="outline" onClick={o}>Remove friend</Button>} title={`Remove @${person.username}?`} description="You both lose access to what you shared with each other. Becoming friends again doesn’t bring it back." confirmLabel="Remove friend" onConfirm={() => remove.mutateAsync(person.id)} /></>
+        : status === 'incoming' && row ? <><Button loading={respond.isPending} onClick={() => respond.mutate({ id: row.id, accept: true }, failed)}><Check />Accept</Button><Button variant="outline" disabled={respond.isPending} onClick={() => respond.mutate({ id: row.id, accept: false }, failed)}>Decline</Button></>
+        : status === 'outgoing' ? <Button variant="outline" loading={remove.isPending} onClick={() => remove.mutate(person.id, failed)}>Cancel request</Button>
+        : status === 'none' && <Button loading={send.isPending} onClick={() => send.mutate(person.id, failed)}><UserPlus />Add to your circle</Button>}
+    </div>}
+    {!me && !blocked && (status === 'friends' ? <>{goals.isLoading ? <LoadingState /> : shared.length === 0 ? <EmptyState message={`@${person.username} hasn’t shared a commitment with you yet.`} /> : <>{list('In progress', open)}{list('Revealed', revealed)}</>}</> : <EmptyState message="You’ll see what they choose to share once you’re in each other’s circle." />)}
+    {!me && <div className="flex flex-wrap gap-2 border-t border-border pt-5"><ReportButton type="user" id={person.id} userId={person.id} />{!blocked && <ConfirmDialog trigger={o => <Button variant="ghost" size="sm" onClick={o}>Block</Button>} title={`Block @${person.username}?`} description="They leave your circle, lose access to everything you shared, and can’t find or add you. They aren’t told." confirmLabel="Block" onConfirm={async () => { await block.mutateAsync({ id: person.id }); toast.success(`@${person.username} is blocked. You can undo this in Settings.`); }} />}</div>}
+  </div></div>;
 }

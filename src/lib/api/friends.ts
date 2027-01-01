@@ -40,7 +40,7 @@ export function useFriendRequests() {
         () => {
           qc.invalidateQueries({ queryKey: ["friend-requests", user.id] });
           qc.invalidateQueries({ queryKey: ["friend-ids", user.id] });
-          qc.invalidateQueries({ queryKey: ["feed-posts"] });
+          qc.invalidateQueries({ queryKey: ["goals"] });
         }
       )
       .subscribe();
@@ -96,6 +96,11 @@ export function useSendFriendRequest() {
           .eq("id", incoming.id);
         if (error) throw error;
         return;
+      }
+      // I once declined them; asking them now starts over.
+      if (incoming?.status === "declined") {
+        const { error } = await supabase.from("friend_requests").delete().eq("id", incoming.id);
+        if (error) throw error;
       }
       const { error } = await supabase
         .from("friend_requests")
@@ -167,6 +172,7 @@ export function useRelationStatus(otherId: string | undefined): RelationStatus {
   );
   if (!row) return "none";
   if (row.status === "accepted") return "friends";
-  if (row.status === "declined") return "declined";
+  // Whoever declined may still change their mind; the other person may not keep asking.
+  if (row.status === "declined") return row.sender_id === user.id ? "declined" : "none";
   return row.sender_id === user.id ? "outgoing" : "incoming";
 }

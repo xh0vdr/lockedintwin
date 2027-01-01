@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 export function useSettings() {
   const { user } = useAuth();
@@ -15,6 +16,16 @@ export function useSaveSettings() {
     const { error } = await supabase.from('user_settings').upsert({ ...input, user_id: user.id }); if (error) throw error;
   }, onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); }});
 }
+/** Days and streaks follow the person's own timezone, so note the device's the first time they come in. */
+export function useFirstVisitTimezone() {
+  const { user } = useAuth(); const qc = useQueryClient(); const settings = useSettings(); const missing = settings.data?.updated_at === '';
+  useEffect(() => {
+    if (!user || !missing) return;
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    supabase.from('user_settings').upsert({ user_id: user.id, timezone }, { onConflict: 'user_id', ignoreDuplicates: true })
+      .then(({ error }) => { if (!error) qc.invalidateQueries({ queryKey: ['settings'] }); });
+  }, [user, missing, qc]);
+}
 export function useHistory(page = 0, q = '') {
   const { user } = useAuth();
   return useQuery({ queryKey: ['history', user?.id, page, q], enabled: !!user, queryFn: async () => {
@@ -27,8 +38,8 @@ export function useHistory(page = 0, q = '') {
 export function useMyReflections() {
   const { user } = useAuth();
   return useQuery({ queryKey: ['reflections', 'mine', user?.id], enabled: !!user, queryFn: async () => {
-    const { data, error } = await supabase.from('reflections').select('id,goal_id,challenge_id,outcome,body,created_at').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(100);
-    if (error) throw error; return data;
+    const { data, error } = await supabase.from('reflections').select('id,goal_id,challenge_id,outcome,body,created_at,goals(title),team_challenges(title)').eq('user_id', user!.id).order('created_at', { ascending: false }).limit(100);
+    if (error) throw error; return data.map(({ goals, team_challenges, ...r }) => ({ ...r, title: goals?.title ?? team_challenges?.title ?? 'A commitment' }));
   }});
 }
 export function useProfileCard(username: string) {

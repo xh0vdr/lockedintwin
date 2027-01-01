@@ -6,7 +6,7 @@ export function useDraft(kind: string) {
   const { user } = useAuth();
   return useQuery({ queryKey: ['draft', user?.id, kind], enabled: !!user, queryFn: async () => {
     const { data, error } = await supabase.from('drafts').select('body').eq('user_id', user!.id).eq('kind', kind).maybeSingle();
-    if (error) throw error; return data?.body as Record<string, unknown> | null;
+    if (error) throw error; return (data?.body ?? null) as Record<string, unknown> | null;
   }});
 }
 export function useSaveDraft(kind: string) {

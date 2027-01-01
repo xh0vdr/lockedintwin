@@ -80,7 +80,7 @@ export function useMyTeamInvites() {
   return useQuery({
     queryKey: ["team-invites", user?.id],
     queryFn: async () => {
-      if (!user) return [] as TeamInviteRow[];
+      if (!user) return [];
       const { data, error } = await supabase
         .from("team_invites")
         .select("*")
@@ -88,7 +88,13 @@ export function useMyTeamInvites() {
         .eq("status", "pending")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as TeamInviteRow[];
+      const ids = data.map((i) => i.challenge_id);
+      if (ids.length === 0) return [];
+      // An invited person may read what they are invited to.
+      const { data: about, error: aErr } = await supabase
+        .from("team_challenges").select("id, title, description, deadline").in("id", ids);
+      if (aErr) throw aErr;
+      return (data as TeamInviteRow[]).map((i) => ({ ...i, challenge: about.find((c) => c.id === i.challenge_id) ?? null }));
     },
     enabled: !!user,
   });
@@ -187,11 +193,10 @@ export function useCreateChallenge() {
       title: string;
       description?: string;
       category: string;
-      deadlineDays: number;
+      deadline: string;
       inviteeIds: string[];
     }) => {
       if (!user) throw new Error("not signed in");
-      const deadline = new Date(Date.now() + input.deadlineDays * 86400_000).toISOString();
       const { data: ch, error } = await supabase
         .from("team_challenges")
         .insert({
@@ -199,7 +204,7 @@ export function useCreateChallenge() {
           title: input.title,
           description: input.description || null,
           category: input.category,
-          deadline,
+          deadline: input.deadline,
         })
         .select()
         .single();
@@ -248,6 +253,8 @@ export function useInviteToTeam() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // The screen shows this error itself.
+    meta: { showsOwnError: true },
     mutationFn: async ({ challengeId, userIds }: { challengeId: string; userIds: string[] }) => {
       if (!user) throw new Error("not signed in");
       if (userIds.length === 0) return;

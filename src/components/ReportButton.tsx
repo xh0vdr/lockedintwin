@@ -8,10 +8,10 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { useReport, type ReportInput } from '@/lib/api/social';
 import { friendlyError } from '@/lib/connection-error';
 import { toast } from 'sonner';
-export function ReportButton({ type, id, userId }: { type: ReportInput['target_type']; id: string; userId?: string }) {
+export function ReportButton({ type, id, userId, compact = false }: { type: ReportInput['target_type']; id: string; userId?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false); const [reason, setReason] = useState('other'); const [details, setDetails] = useState('');
   const report = useReport();
-  return <><Button variant="ghost" size="sm" onClick={() => setOpen(true)}><Flag />Report</Button>
+  return <>{compact ? <Button variant="ghost" size="icon" aria-label={`Report this ${type}`} onClick={() => setOpen(true)}><Flag /></Button> : <Button variant="ghost" size="sm" onClick={() => setOpen(true)}><Flag />Report</Button>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogTitle>Report this {type === 'user' ? 'person' : type}</DialogTitle>
       <DialogDescription>Only you and admins can see your report. It does not open sealed evidence.</DialogDescription>
       <Field label="Reason"><Select value={reason} onValueChange={setReason}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>

@@ -6,6 +6,9 @@ import { Label } from "@/components/ui/label";
 
 type ControlProps = { id: string; "aria-describedby"?: string; "aria-invalid"?: true };
 
+/** Lets a composite control, such as a select, put the field's id on the part people focus. */
+export const FieldControlContext = React.createContext<ControlProps | null>(null);
+
 /** A persistent label, optional hint and error around one form control. */
 export function Field({
   label,
@@ -24,14 +27,15 @@ export function Field({
   const id = children.props.id ?? autoId;
   const messageId = `${id}-message`;
   const message = error ?? hint;
+  const control: ControlProps = {
+    id,
+    ...(message ? { "aria-describedby": messageId } : {}),
+    ...(error ? { "aria-invalid": true as const } : {}),
+  };
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <Label htmlFor={id}>{label}</Label>
-      {React.cloneElement(children, {
-        id,
-        ...(message ? { "aria-describedby": messageId } : {}),
-        ...(error ? { "aria-invalid": true as const } : {}),
-      })}
+      <FieldControlContext.Provider value={control}>{React.cloneElement(children, control)}</FieldControlContext.Provider>
       {message && (
         <p
           id={messageId}

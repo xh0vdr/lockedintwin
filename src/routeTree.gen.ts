@@ -15,10 +15,13 @@ import { Route as CircleRouteImport } from './routes/circle'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as DropsRouteImport } from './routes/drops'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as HistoryRouteImport } from './routes/history'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as GroupIndexRouteImport } from './routes/group.index'
 import { Route as GroupIdRouteImport } from './routes/group.$id'
 import { Route as LockIdRouteImport } from './routes/lock.$id'
@@ -59,6 +62,11 @@ const FriendsRoute = FriendsRouteImport.update({
   path: '/friends',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
@@ -74,9 +82,19 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupIndexRoute = GroupIndexRouteImport.update({
@@ -134,10 +152,13 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/welcome': typeof WelcomeRoute
   '/group/$id': typeof GroupIdRoute
   '/lock/$id': typeof LockIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
@@ -155,10 +176,13 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/welcome': typeof WelcomeRoute
   '/group/$id': typeof GroupIdRoute
   '/lock/$id': typeof LockIdRoute
   '/messages/$friendId': typeof MessagesFriendIdRoute
@@ -177,10 +201,13 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/drops': typeof DropsRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/welcome': typeof WelcomeRoute
   '/group/$id': typeof GroupIdRoute
   '/lock/$id': typeof LockIdRoute
   '/messages_/$friendId': typeof MessagesFriendIdRoute
@@ -200,10 +227,13 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/history'
     | '/messages'
     | '/notifications'
     | '/profile'
+    | '/settings'
     | '/sitemap.xml'
+    | '/welcome'
     | '/group/$id'
     | '/lock/$id'
     | '/messages/$friendId'
@@ -221,10 +251,13 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/history'
     | '/messages'
     | '/notifications'
     | '/profile'
+    | '/settings'
     | '/sitemap.xml'
+    | '/welcome'
     | '/group/$id'
     | '/lock/$id'
     | '/messages/$friendId'
@@ -242,10 +275,13 @@ export interface FileRouteTypes {
     | '/create'
     | '/drops'
     | '/friends'
+    | '/history'
     | '/messages'
     | '/notifications'
     | '/profile'
+    | '/settings'
     | '/sitemap.xml'
+    | '/welcome'
     | '/group/$id'
     | '/lock/$id'
     | '/messages_/$friendId'
@@ -264,10 +300,13 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   DropsRoute: typeof DropsRoute
   FriendsRoute: typeof FriendsRoute
+  HistoryRoute: typeof HistoryRoute
   MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
+  SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  WelcomeRoute: typeof WelcomeRoute
   GroupIdRoute: typeof GroupIdRoute
   LockIdRoute: typeof LockIdRoute
   MessagesFriendIdRoute: typeof MessagesFriendIdRoute
@@ -323,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FriendsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/messages': {
       id: '/messages'
       path: '/messages'
@@ -344,11 +390,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/group/': {
@@ -424,10 +484,13 @@ const rootRouteChildren: RootRouteChildren = {
   CreateRoute: CreateRoute,
   DropsRoute: DropsRoute,
   FriendsRoute: FriendsRoute,
+  HistoryRoute: HistoryRoute,
   MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
+  SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  WelcomeRoute: WelcomeRoute,
   GroupIdRoute: GroupIdRoute,
   LockIdRoute: LockIdRoute,
   MessagesFriendIdRoute: MessagesFriendIdRoute,

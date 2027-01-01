@@ -8,10 +8,13 @@ export function dateKey(iso: string | number, timezone: string) {
   const p = new Intl.DateTimeFormat('en', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
   return `${p.find(v => v.type === 'year')!.value}-${p.find(v => v.type === 'month')!.value}-${p.find(v => v.type === 'day')!.value}`;
 }
-export function activityWeek(dates: string[], now: number, timezone: string) {
+/** How someone says a commitment went. Never derived from how much they sealed. */
+export const OUTCOMES = { completed: 'Completed', partial: 'Partly completed', not_completed: 'Not completed' } as const;
+/** The last seven calendar days in the person's timezone. `days` are the server's recorded sealing days (YYYY-MM-DD). */
+export function calendarWeek(days: string[], now: number, timezone: string) {
   const today = dateKey(now, timezone);
   const end = new Date(today + 'T12:00:00Z');
-  const recorded = new Set(dates.map(d => dateKey(d, timezone)));
+  const recorded = new Set(days);
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(end.getTime() - (6 - i) * 86400000);
     const key = day.toISOString().slice(0, 10);

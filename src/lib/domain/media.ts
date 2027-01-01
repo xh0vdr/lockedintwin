@@ -12,7 +12,10 @@ export function isVideoUrl(url: string) {
 }
 export async function validateMedia(file: Blob, audio = false) {
   if (file.size <= 0 || file.size > MAX_FILE_BYTES) throw new Error('Each file must be between 1 byte and 50 MB.');
-  const kind = mediaSignature(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
+  const bytes = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  // Most browsers cannot show these, so the people you share with would see nothing.
+  if (/^ftyp(heic|heix|hevc|mif1)/.test(String.fromCharCode(...bytes.slice(4, 12)))) throw new Error('This photo is in a format most phones can’t open (HEIC). Save it as JPG and add it again.');
+  const kind = mediaSignature(bytes);
   if (!kind || (audio && kind === 'image')) throw new Error('This file is not a supported photo, video or audio recording.');
   return kind;
 }

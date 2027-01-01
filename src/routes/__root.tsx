@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
+import { Link, Outlet, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { BottomNav } from "@/components/BottomNav";
@@ -7,6 +7,7 @@ import { AuthScreen } from "@/components/AuthScreen";
 import { ConnectionGuard, OutageScreen } from "@/components/ConnectionGuard";
 import { LoadingState } from "@/components/ui/state";
 import { Button } from "@/components/ui/button";
+import { useFirstVisitTimezone } from "@/lib/api/settings";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 
@@ -98,6 +99,7 @@ function AuthGate() {
   if (!user) return <AuthScreen />;
   return (
     <div
+      key={user.id}
       className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background lg:max-w-none lg:pl-56"
       onPointerDownCapture={(e) => tapHaptic(e.target)}
     >
@@ -107,8 +109,14 @@ function AuthGate() {
         </ConnectionGuard>
       </main>
       <BottomNav />
+      <FirstVisit />
     </div>
   );
+}
+
+function FirstVisit() {
+  useFirstVisitTimezone();
+  return null;
 }
 
 function NotFound() {
@@ -116,7 +124,8 @@ function NotFound() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div>
         <h1 className="font-display text-7xl text-primary">404</h1>
-        <p className="mt-2 text-sm text-muted-foreground">This page doesn't exist</p>
+        <p className="mt-2 text-sm text-muted-foreground">This page doesn't exist.</p>
+        <Button asChild className="mt-5"><Link to="/">Back to your vault</Link></Button>
       </div>
     </div>
   );

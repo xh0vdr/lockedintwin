@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendWebPush } from "@/lib/web-push.server";
+import { alertUrl, describeAlert } from "@/lib/domain/alerts";
 
 type NotificationRow = {
   id: string;
@@ -17,41 +18,9 @@ type PushSub = {
   auth: string;
 };
 
-function buildPayload(n: NotificationRow): { title: string; body: string; url: string; tag: string } {
-  const d = (n.data ?? {}) as Record<string, string | number>;
-  const actor = d.actor_username ? `@${d.actor_username}` : "Someone";
-  const goalTitle = (d.goal_title as string) ?? "";
-  switch (n.type) {
-    case "friend_sealed":
-      return { title: "New seal", body: `${actor} sealed${goalTitle ? ` "${goalTitle}"` : " something"}`, url: "/", tag: `seal-${d.post_id}` };
-    case "friend_added_to_seal":
-      return { title: "Another seal added", body: `${actor} added to${goalTitle ? ` "${goalTitle}"` : " their seal"}`, url: "/", tag: `seal-${d.post_id}` };
-    case "friend_daily":
-      return { title: "New daily", body: `${actor} posted a daily`, url: "/?tab=daily", tag: `daily-${d.post_id}` };
-    case "daily_comment":
-      return { title: "New comment", body: `${actor}: ${(d.body as string) ?? ""}`.slice(0, 140), url: "/?tab=daily", tag: `dc-${d.post_id}` };
-    case "daily_reaction":
-      return { title: "New reaction", body: `${actor} reacted to your daily`, url: "/?tab=daily", tag: `dr-${d.post_id}` };
-    case "friend_request":
-      return { title: "Friend request", body: `${actor} wants to be friends`, url: "/friends", tag: `fr-${d.request_id}` };
-    case "friend_accepted":
-      return { title: "Friend accepted", body: `${actor} accepted your request`, url: "/friends", tag: `fa-${d.request_id}` };
-    case "reminder":
-      return { title: "Daily reminder", body: `Don't break your streak — ${(d.hours_left as number) ?? 0}h left`, url: "/", tag: "reminder" };
-    case "streak_warning":
-      return { title: "Streak about to end", body: `You haven't posted today — your ${d.streak ?? ""}-day streak is at risk`, url: "/", tag: "streak-warning" };
-    case "team_invite":
-      return { title: "Challenge invite", body: `${actor} invited you to "${d.challenge_title ?? "a challenge"}"`, url: "/group", tag: `ti-${d.invite_id}` };
-    case "team_member_joined":
-      return { title: "New teammate", body: `${actor} joined "${d.challenge_title ?? "your challenge"}"`, url: `/group/${d.challenge_id}`, tag: `tj-${d.challenge_id}-${d.actor_id}` };
-    case "team_member_completed":
-    case "team_seal_added":
-      return { title: "New group seal", body: `${actor} sealed for "${d.challenge_title ?? "your challenge"}"`, url: `/group/${d.challenge_id}`, tag: `ts-${d.post_id}` };
-    case "buddy_missed":
-      return { title: "Buddy missed", body: `${actor} hasn't posted today`, url: "/notifications", tag: `bm-${d.friend_id}` };
-    default:
-      return { title: "LOCKEDIN", body: "New activity", url: "/notifications", tag: n.id };
-  }
+function buildPayload(n: NotificationRow) {
+  const alert = describeAlert(n.id, n.type, n.data);
+  return { title: alert.title, body: alert.body, url: alertUrl(alert), tag: alert.tag };
 }
 
 const Body = z.object({ notification_id: z.string().uuid(), ticket: z.string().uuid() });
