@@ -35,7 +35,7 @@ function ChallengeDetail() {
   const detail = useTeamChallengeDetail(id); const isAdmin = useIsAdmin(); const leave = useLeaveChallenge(id); const adminRemove = useAdminRemove();
   const [inviting, setInviting] = useState(false); const fetchReveal = useServerFn(fetchRevealedChallenge);
   const revealed = !!detail.data && +new Date(detail.data.challenge.deadline) <= now; const isMember = !!detail.data?.members.some(m => m.user_id === user?.id);
-  const reveal = useQuery({ queryKey: ['challenge-reveal', id], queryFn: () => fetchReveal({ data: { challengeId: id } }), enabled: isMember });
+  const reveal = useQuery({ queryKey: ['challenge-reveal', id, revealed], queryFn: () => fetchReveal({ data: { challengeId: id } }), enabled: isMember });
   const reflections = useReflections(id, true); const waiting = detail.data?.invites.filter(i => i.status === 'pending') ?? []; const waitingCards = useProfiles(waiting.map(i => i.receiver_id));
   const back = <BackButton />;
   if (detail.isLoading) return <><TopBar title="Group challenge" right={back} /><LoadingState label="Loading the challenge" /></>;

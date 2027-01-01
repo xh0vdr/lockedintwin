@@ -24,11 +24,11 @@ export const Route = createFileRoute('/reveal/$goalId')({ component: RevealScree
 const fullDate = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: 'medium' });
 function RevealScreen() {
   const { goalId } = Route.useParams(); const fetcher = useServerFn(fetchRevealedGoal);
-  const reveal = useQuery({ queryKey: ['reveal', goalId], queryFn: () => fetcher({ data: { goalId } }) });
+  const reveal = useQuery({ queryKey: ['reveal', goalId], queryFn: () => fetcher({ data: { goalId } }), refetchInterval: query => query.state.data?.revealed && !query.state.data.locked ? false : 1000 });
   const togglePin = useTogglePin(); const setHighlight = useSetHighlight(goalId);
   const [opened, setOpened] = useState<boolean | null>(null); const seenKey = `lockedin-opened-${goalId}`;
-  useEffect(() => { setOpened(localStorage.getItem(seenKey) === '1'); }, [seenKey]);
-  const open = () => { localStorage.setItem(seenKey, '1'); setOpened(true); window.scrollTo({ top: 0 }); };
+  useEffect(() => { setOpened(sessionStorage.getItem(seenKey) === '1'); }, [seenKey]);
+  const open = () => { sessionStorage.setItem(seenKey, '1'); setOpened(true); window.scrollTo({ top: 0 }); };
   const back = <BackButton fallback="/drops" />;
   if (reveal.isLoading || opened === null) return <><TopBar title="Reveal" right={back} /><LoadingState label="Opening the reveal" /></>;
   const data = reveal.data;

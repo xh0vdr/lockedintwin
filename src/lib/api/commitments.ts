@@ -18,8 +18,11 @@ export function useViewers(id: string | undefined) {
 export function useShareGoal(id: string) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: async (v: { userId: string; access: 'reveal'|'progress'; partner: boolean; remove?: boolean }) => {
+    const match = () => supabase.from('goal_viewers').select('user_id').eq('goal_id', id).eq('user_id', v.userId).maybeSingle();
+    const { data: existing, error } = await match(); if (error) throw error;
     const result = v.remove ? await supabase.from('goal_viewers').delete().eq('goal_id', id).eq('user_id', v.userId) :
-      await supabase.from('goal_viewers').upsert({ goal_id: id, user_id: v.userId, access: v.access, is_partner: v.partner });
+      existing ? await supabase.from('goal_viewers').update({ access: v.access, is_partner: v.partner }).eq('goal_id', id).eq('user_id', v.userId) :
+      await supabase.from('goal_viewers').insert({ goal_id: id, user_id: v.userId, access: v.access, is_partner: v.partner });
     if (result.error) throw result.error;
   }, onSuccess: () => { qc.invalidateQueries({ queryKey: ['goal-viewers'] }); qc.invalidateQueries({ queryKey: ['goals'] }); qc.invalidateQueries({ queryKey: ['reveal'] }); }});
 }

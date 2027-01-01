@@ -13,13 +13,13 @@ export function MediaPreview({ file, onRemove }: { file: File; onRemove: () => v
     <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
       {isVideo ? (
         <video
-          src={url}
+          src={url || undefined}
           controls
           playsInline
           className="absolute inset-0 h-full w-full object-contain"
         />
       ) : (
-        <img src={url} alt="Attachment preview" className="absolute inset-0 h-full w-full object-contain" />
+        <img src={url || undefined} alt="Attachment preview" className="absolute inset-0 h-full w-full object-contain" />
       )}
       {isVideo && (
         <div className="pointer-events-none absolute left-1 top-1 rounded bg-background/80 px-1.5 py-0.5 text-xs text-foreground backdrop-blur">
